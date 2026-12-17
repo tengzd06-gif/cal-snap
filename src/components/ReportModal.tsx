@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, Flame, Scale, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Flame, Scale, Utensils, X } from 'lucide-react';
 import { getLogsInDateRange } from '../lib/db';
 import { getTodayDateString } from '../lib/storage';
 import type { ExerciseEntry, FoodEntry, MacroTargets, WeightEntry } from '../types';
@@ -21,6 +21,7 @@ interface DaySummary {
 }
 
 interface PersonaResult {
+  key: 'active' | 'protein' | 'solid' | 'ready';
   title: string;
   quote: string;
   tags: string[];
@@ -62,8 +63,9 @@ function getReportPersona(params: {
 
   if (loggedDays === 0) {
     return {
+      key: 'ready',
       title: '蓄力待发中',
-      quote: '拍下第一餐或记一次体重，解锁你的专属复盘称号。',
+      quote: '拍下第一餐或记一次体重，召唤更轻盈的自己。',
       tags: ['准备就绪', '轻盈启程', '3秒拍卡'],
       stampLabel: 'READY',
     };
@@ -71,17 +73,19 @@ function getReportPersona(params: {
 
   if (totalBurn >= 1200) {
     return {
+      key: 'active',
       title: '汗水永动机',
-      quote: '你不是在消耗热量，是在用汗水雕刻另一个自己。',
-      tags: ['燃脂达人', '活力满满', weightDelta && weightDelta < 0 ? '稳步减重' : '坚持运动'],
+      quote: '你不是在运动，你是在用汗水召唤另一个自己。',
+      tags: ['运动热情MAX', '燃脂达人', weightDelta && weightDelta < 0 ? '稳步减重' : '坚持运动'],
       stampLabel: 'ACTIVE',
     };
   }
 
   if (proteinTarget > 0 && avgProtein >= proteinTarget * 0.85 && loggedDays >= 3) {
     return {
+      key: 'protein',
       title: '高蛋白信徒',
-      quote: '每一克蛋白质，都在为更紧致的线条投赞成票。',
+      quote: '每一克蛋白质，都在为未来的线条投赞成票。',
       tags: ['蛋白充足', `打卡${loggedDays}天`, '干净饮食'],
       stampLabel: 'PRO',
     };
@@ -89,6 +93,7 @@ function getReportPersona(params: {
 
   if (onTargetDays >= Math.max(2, Math.ceil(loggedDays * 0.7))) {
     return {
+      key: 'solid',
       title: '热量精算师',
       quote: '吃得明白、练得踏实，稳稳把节奏握在手里。',
       tags: [`达标${onTargetDays}天`, '自律在线', '节奏大师'],
@@ -97,11 +102,28 @@ function getReportPersona(params: {
   }
 
   return {
+    key: 'ready',
     title: '轻盈打卡人',
     quote: '记录本身就是改变的开始，不焦虑、慢慢来。',
     tags: [`记录${loggedDays}天`, '保持觉察', '持续进步'],
     stampLabel: 'KEEP',
   };
+}
+
+function ReceiptDivider() {
+  return (
+    <div className="relative flex h-5 items-center bg-white">
+      <span
+        aria-hidden="true"
+        className="absolute -left-2.5 h-5 w-5 rounded-full bg-[#F7F5F0]"
+      />
+      <div className="mx-4 w-full border-t border-dashed border-[#E5E1D8]" />
+      <span
+        aria-hidden="true"
+        className="absolute -right-2.5 h-5 w-5 rounded-full bg-[#F7F5F0]"
+      />
+    </div>
+  );
 }
 
 function drawRoundedRect(
@@ -130,7 +152,7 @@ function WeightTrendChart({ logs }: { logs: WeightEntry[] }) {
     return (
       <div className="flex items-center justify-between py-3">
         <span className="text-xs text-stone-500">{logs[0].date.slice(5)}</span>
-        <span className="text-lg font-bold tabular-nums text-[#5B8291]">
+        <span className="text-lg font-bold tabular-nums text-[#234E3E]">
           {logs[0].weightKg.toFixed(1)} kg
         </span>
         <span className="text-[11px] text-stone-400">再记 1 天即可生成趋势线</span>
@@ -162,18 +184,17 @@ function WeightTrendChart({ logs }: { logs: WeightEntry[] }) {
 
   return (
     <svg className="mt-2 w-full overflow-visible" viewBox={`0 0 ${width} ${height}`}>
-      {/* Subtle dashed baseline */}
       <line
         x1={padX}
         y1={padTop + plotH / 2}
         x2={width - padX}
         y2={padTop + plotH / 2}
-        stroke="#ECE9E0"
+        stroke="#DCECE8"
         strokeDasharray="3 3"
       />
       <polyline
         fill="none"
-        stroke="#5B8291"
+        stroke="#234E3E"
         strokeWidth="2.5"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -181,7 +202,7 @@ function WeightTrendChart({ logs }: { logs: WeightEntry[] }) {
       />
       {points.map((p) => (
         <g key={p.date}>
-          <circle cx={p.x} cy={p.y} r="4" fill="#FFFFFF" stroke="#5B8291" strokeWidth="2.2" />
+          <circle cx={p.x} cy={p.y} r="4" fill="#FFFFFF" stroke="#234E3E" strokeWidth="2.2" />
           <text
             x={p.x}
             y={p.y - 9}
@@ -359,6 +380,7 @@ export function ReportModal({
   if (!isOpen) return null;
 
   const canGoNext = tab === 'month' ? monthOffset < 0 : weekOffset < 0;
+  const bowlCount = Math.min(5, Math.max(1, Math.round((stats.weightRiceBowls || stats.riceBowls) / 10)));
 
   const handleSaveCardImage = async () => {
     setExporting(true);
@@ -372,34 +394,32 @@ export function ReportModal({
       ctx.fillStyle = '#F7F5F0';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      const grad = ctx.createRadialGradient(375, 0, 20, 375, 0, 480);
-      grad.addColorStop(0, 'rgba(217,119,69,0.12)');
-      grad.addColorStop(1, 'rgba(247,245,240,0)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 750, 500);
-
-      // Ticket Card Header
-      ctx.fillStyle = '#234E3E';
-      drawRoundedRect(ctx, 44, 48, 662, 62, 20);
+      // Connected white ticket card
+      ctx.fillStyle = '#FFFFFF';
+      drawRoundedRect(ctx, 44, 48, 662, 920, 32);
       ctx.fill();
+
+      // Pine green banner
+      ctx.fillStyle = '#234E3E';
+      drawRoundedRect(ctx, 44, 48, 662, 68, 28);
+      ctx.fill();
+      ctx.fillRect(44, 88, 662, 28);
+
       ctx.fillStyle = '#F7F5F0';
       ctx.font = '600 22px system-ui, -apple-system, sans-serif';
-      ctx.fillText(`拍卡 · ${tab === 'month' ? '健康月报' : '健康周报'}  ${period.label}`, 72, 87);
+      ctx.fillText(`健康${tab === 'month' ? '月报' : '周报'}  ${period.label}`, 76, 91);
+      ctx.fillText('拍卡 CalSnap', 540, 91);
 
-      // Persona White Ticket Body
-      ctx.fillStyle = '#FFFFFF';
-      drawRoundedRect(ctx, 44, 126, 662, 220, 28);
-      ctx.fill();
-
+      // Persona title & quote
       ctx.fillStyle = '#234E3E';
       ctx.font = '700 44px system-ui, -apple-system, sans-serif';
-      ctx.fillText(persona.title, 76, 194);
+      ctx.fillText(persona.title, 76, 182);
 
       ctx.fillStyle = '#57534E';
-      ctx.font = '500 21px system-ui, -apple-system, sans-serif';
-      ctx.fillText(persona.quote.slice(0, 26), 76, 238);
+      ctx.font = '500 20px system-ui, -apple-system, sans-serif';
+      ctx.fillText(persona.quote.slice(0, 26), 76, 224);
       if (persona.quote.length > 26) {
-        ctx.fillText(persona.quote.slice(26), 76, 268);
+        ctx.fillText(persona.quote.slice(26), 76, 252);
       }
 
       // Tags
@@ -407,19 +427,15 @@ export function ReportModal({
       persona.tags.forEach((tag) => {
         ctx.fillStyle = '#1C1917';
         const w = tag.length * 20 + 28;
-        drawRoundedRect(ctx, tagX, 290, w, 36, 12);
+        drawRoundedRect(ctx, tagX, 278, w, 36, 10);
         ctx.fill();
         ctx.fillStyle = '#F7F5F0';
         ctx.font = '600 17px system-ui, -apple-system, sans-serif';
-        ctx.fillText(tag, tagX + 14, 314);
+        ctx.fillText(tag, tagX + 14, 302);
         tagX += w + 12;
       });
 
-      // Summary card
-      ctx.fillStyle = '#FFFFFF';
-      drawRoundedRect(ctx, 44, 368, 662, 280, 28);
-      ctx.fill();
-
+      // Summary section
       const metricItems = [
         { label: '打卡 / 达标', val: `${stats.loggedDays}天 · ${stats.onTargetDays}达标`, color: '#234E3E' },
         { label: '日均净摄入', val: `${stats.avgNet} kcal`, color: '#5B8291' },
@@ -438,7 +454,7 @@ export function ReportModal({
         const col = idx % 2;
         const row = Math.floor(idx / 2);
         const x = 80 + col * 320;
-        const y = 424 + row * 116;
+        const y = 390 + row * 110;
         ctx.fillStyle = '#78716C';
         ctx.font = '500 20px system-ui, -apple-system, sans-serif';
         ctx.fillText(m.label, x, y);
@@ -448,36 +464,32 @@ export function ReportModal({
         ctx.fillText(m.val, x, y + 46);
       });
 
-      // Rice bowl pill
-      ctx.fillStyle = '#FDF3EC';
-      drawRoundedRect(ctx, 44, 668, 662, 72, 22);
+      ctx.fillStyle = '#EEF7F5';
+      drawRoundedRect(ctx, 76, 614, 598, 66, 18);
       ctx.fill();
       ctx.fillStyle = '#234E3E';
-      ctx.font = '600 23px system-ui, -apple-system, sans-serif';
+      ctx.font = '600 22px system-ui, -apple-system, sans-serif';
       ctx.fillText(
         `累计运动消耗 ≈ ${stats.riceBowls} 碗米饭（150g/碗）`,
-        80,
-        712,
+        104,
+        655,
       );
 
-      // Footprint card
-      ctx.fillStyle = '#FFFFFF';
-      drawRoundedRect(ctx, 44, 760, 662, 220, 28);
-      ctx.fill();
+      // Footprint
       ctx.fillStyle = '#78716C';
       ctx.font = '600 19px system-ui, -apple-system, sans-serif';
-      ctx.fillText('每日足迹（深松针绿达标 · 焦糖橙略超）', 80, 804);
+      ctx.fillText('每日足迹（深松针绿达标 · 焦糖橙略超）', 80, 730);
 
       if (tab === 'month') {
         daysList.forEach((d, idx) => {
           const pos = period.firstWeekdayMon + idx;
           const col = pos % 7;
           const row = Math.floor(pos / 7);
-          const cx = 94 + col * 78;
-          const cy = 836 + row * 32;
+          const cx = 96 + col * 78;
+          const cy = 762 + row * 34;
           ctx.fillStyle = d.hasLog ? (d.onTarget ? '#234E3E' : '#D97745') : '#E7E5E4';
           ctx.beginPath();
-          ctx.arc(cx + 12, cy + 10, 11, 0, Math.PI * 2);
+          ctx.arc(cx + 12, cy + 10, 12, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = d.hasLog ? '#FFFFFF' : '#A8A29E';
           ctx.font = '600 12px system-ui, -apple-system, sans-serif';
@@ -487,9 +499,9 @@ export function ReportModal({
         });
       } else {
         daysList.forEach((d, idx) => {
-          const y = 842 + idx * 20;
+          const y = 768 + idx * 26;
           ctx.fillStyle = '#57534E';
-          ctx.font = '500 16px system-ui, -apple-system, sans-serif';
+          ctx.font = '500 17px system-ui, -apple-system, sans-serif';
           ctx.fillText(`周${WEEKDAYS_MON[idx]} (${d.ymd.slice(5)})`, 80, y);
           ctx.fillStyle = d.hasLog ? (d.onTarget ? '#234E3E' : '#D97745') : '#A8A29E';
           ctx.fillText(
@@ -502,7 +514,7 @@ export function ReportModal({
 
       ctx.fillStyle = '#A8A29E';
       ctx.font = '500 18px system-ui, -apple-system, sans-serif';
-      ctx.fillText('拍卡 CalSnap · 极简饮食与运动手账', 48, 1014);
+      ctx.fillText('拍卡 CalSnap · 极简饮食与运动手账', 48, 1012);
 
       const blob = await new Promise<Blob | null>((resolve) =>
         canvas.toBlob(resolve, 'image/png'),
@@ -536,10 +548,10 @@ export function ReportModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[28px] bg-[#F7F5F0] text-stone-900 shadow-2xl sm:rounded-[28px]"
+        className="flex h-[92dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[28px] bg-[#F7F5F0] text-stone-900 shadow-2xl sm:rounded-[28px]"
       >
         {/* Top Switcher */}
-        <div className="relative flex items-center justify-center px-5 pt-4 pb-2.5">
+        <div className="relative flex items-center justify-center px-5 pt-4 pb-2">
           <div className="inline-flex items-center rounded-full bg-[#ECE9E0] p-1">
             <button
               type="button"
@@ -572,7 +584,7 @@ export function ReportModal({
         </div>
 
         {/* Period Nav */}
-        <div className="flex items-center justify-between px-5 pb-3">
+        <div className="flex items-center justify-between px-5 pb-2.5">
           <button
             type="button"
             aria-label="上一周期"
@@ -599,28 +611,43 @@ export function ReportModal({
           </button>
         </div>
 
-        <div className="flex-1 space-y-3.5 overflow-y-auto px-4 pb-4">
-          {/* 1. Persona Ticket Card with Notches & Original SVG Stamp */}
-          <div className="relative overflow-hidden rounded-[24px] bg-white shadow-[0_2px_16px_rgba(35,40,32,0.04)]">
-            <div className="flex items-center justify-between bg-[#234E3E] px-4 py-2 text-[11px] font-medium text-[#F7F5F0]">
-              <span>{tab === 'week' ? '健康周报' : '健康月报'} · {period.label}</span>
-              <span className="font-semibold tracking-wider opacity-85">CalSnap</span>
+        <div className="flex-1 space-y-3 overflow-y-auto px-4 pb-5">
+          {stats.loggedDays === 0 && (
+            <div className="rounded-full bg-[#FBEBD4] px-4 py-1.5 text-center text-[11px] font-medium text-[#9A5B25]">
+              当前暂无记录，记录饮食或体重后将生成真实统计
+            </div>
+          )}
+
+          {/* Continuous Connected Long Receipt Ticket */}
+          <div className="overflow-hidden rounded-[26px] bg-white shadow-[0_4px_24px_rgba(35,40,32,0.06)]">
+            {/* Section 1: Banner + Dot-Matrix Persona */}
+            <div
+              className="flex items-center justify-between px-4 py-2.5 text-xs font-medium text-[#F7F5F0]"
+              style={{
+                backgroundColor: '#234E3E',
+                backgroundImage:
+                  'repeating-linear-gradient(-45deg, rgba(255,255,255,0.06) 0px, rgba(255,255,255,0.06) 8px, transparent 8px, transparent 16px)',
+              }}
+            >
+              <span>
+                {tab === 'week' ? '健康周报' : '健康月报'}{' '}
+                <strong className="ml-1 font-semibold opacity-90">{period.label}</strong>
+              </span>
+              <span className="rounded-md bg-white/15 px-2 py-0.5 text-[11px] font-semibold">
+                拍卡
+              </span>
             </div>
 
-            <div className="relative p-4">
-              {/* Decorative Ticket Notches */}
-              <span
-                aria-hidden="true"
-                className="absolute -bottom-2.5 -left-2.5 h-5 w-5 rounded-full bg-[#F7F5F0]"
-              />
-              <span
-                aria-hidden="true"
-                className="absolute -right-2.5 -bottom-2.5 h-5 w-5 rounded-full bg-[#F7F5F0]"
-              />
-
-              <div className="flex items-start justify-between gap-3">
+            <div
+              className="px-4 pt-4 pb-3"
+              style={{
+                backgroundImage: 'radial-gradient(#E5E2D9 1px, transparent 1px)',
+                backgroundSize: '14px 14px',
+              }}
+            >
+              <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
-                  <h3 className="text-2xl font-bold tracking-tight text-[#234E3E]">
+                  <h3 className="text-[26px] font-bold tracking-tight text-[#234E3E] leading-tight">
                     {persona.title}
                   </h3>
                   <p className="mt-1.5 text-xs leading-relaxed text-stone-500">
@@ -628,9 +655,9 @@ export function ReportModal({
                   </p>
                 </div>
 
-                {/* Original CalSnap SVG Stamp */}
+                {/* Original Stamp */}
                 <svg
-                  className="h-14 w-14 shrink-0 -rotate-12 opacity-85"
+                  className="h-12 w-12 shrink-0 -rotate-12 opacity-75"
                   viewBox="0 0 64 64"
                   aria-hidden="true"
                 >
@@ -643,14 +670,7 @@ export function ReportModal({
                     strokeWidth="1.5"
                     strokeDasharray="3 2"
                   />
-                  <circle
-                    cx="32"
-                    cy="32"
-                    r="22"
-                    fill="none"
-                    stroke="#D97745"
-                    strokeWidth="1.2"
-                  />
+                  <circle cx="32" cy="32" r="22" fill="none" stroke="#D97745" strokeWidth="1.2" />
                   <text
                     x="32"
                     y="35"
@@ -665,195 +685,208 @@ export function ReportModal({
                 </svg>
               </div>
 
-              <div className="mt-3.5 flex flex-wrap gap-1.5">
-                {persona.tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-lg bg-stone-900 px-2.5 py-1 text-[11px] font-semibold text-[#F7F5F0]"
-                  >
-                    {tag}
-                  </span>
-                ))}
+              {/* Character Illustration + Right-Aligned Staggered Dark-Green Tags */}
+              <div className="mt-2 flex items-center justify-between gap-2">
+                <img
+                  src={`./personas/${persona.key}.jpg`}
+                  alt={persona.title}
+                  className="h-36 w-36 shrink-0 object-contain mix-blend-multiply"
+                />
+
+                <div className="flex flex-col items-end gap-2">
+                  {persona.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-r-md border-l-4 border-[#4A7C66] bg-stone-900 px-3 py-1 text-[11px] font-semibold text-[#F7F5F0] shadow-xs"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* 2. Weight Trend Card */}
-          <div className="rounded-[24px] bg-white p-4 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5">
-                <Scale className="h-4 w-4 text-[#5B8291]" />
-                <span className="text-xs font-semibold text-stone-700">体重趋势</span>
+            <ReceiptDivider />
+
+            {/* Section 2: Weight Trend with Soft Mint/Cyan Gradient */}
+            <div className="bg-gradient-to-b from-white to-[#EEF7F5] px-4 py-3">
+              <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-stone-700">
+                <Scale className="h-3.5 w-3.5 text-[#5B8291]" />
+                <span>体重趋势</span>
               </div>
-              {stats.weightDelta !== null && (
-                <div className="flex items-baseline gap-2">
-                  <span
-                    className={`text-base font-bold tabular-nums ${
-                      stats.weightDelta <= 0 ? 'text-[#234E3E]' : 'text-[#D97745]'
-                    }`}
-                  >
-                    {stats.weightDelta > 0 ? `+${stats.weightDelta}` : stats.weightDelta} kg
-                  </span>
-                  {stats.weightRiceBowls > 0 && (
-                    <span className="text-[11px] text-stone-400">
-                      ≈ {stats.weightRiceBowls} 碗米饭
+
+              <div className="mt-3 flex items-center justify-between px-1">
+                <div>
+                  <div className="flex items-baseline gap-1">
+                    <span
+                      className={`text-2xl font-bold tabular-nums ${
+                        stats.weightDelta !== null && stats.weightDelta <= 0
+                          ? 'text-[#234E3E]'
+                          : 'text-stone-900'
+                      }`}
+                    >
+                      {stats.weightDelta !== null
+                        ? `${stats.weightDelta > 0 ? `+${stats.weightDelta}` : stats.weightDelta}`
+                        : '--'}
                     </span>
-                  )}
+                    <span className="text-xs text-stone-500">kg</span>
+                  </div>
+                  <p className="text-[11px] text-stone-400">体重变化</p>
+                </div>
+
+                <span className="text-lg text-stone-300">≈</span>
+
+                <div className="text-right">
+                  <div className="flex items-center justify-end gap-1 text-base leading-none">
+                    {Array.from({ length: bowlCount }).map((_, idx) => (
+                      <span key={idx} aria-hidden="true">
+                        🍚
+                      </span>
+                    ))}
+                  </div>
+                  <p className="mt-1 text-[11px] text-stone-500">
+                    运动约 {stats.riceBowls} 碗米饭
+                  </p>
+                </div>
+              </div>
+
+              <WeightTrendChart logs={weightLogs} />
+            </div>
+
+            <ReceiptDivider />
+
+            {/* Section 3: Diet & Exercise Records + Calendar/Week List */}
+            <div className="bg-white px-4 pt-2 pb-4">
+              <div className="flex items-center justify-center gap-1.5 pb-3 text-xs font-semibold text-stone-700">
+                <Utensils className="h-3.5 w-3.5 text-[#234E3E]" />
+                <span>饮食与运动记录</span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 rounded-2xl bg-[#F7F5F0] p-3 text-center">
+                <div>
+                  <p className="text-[10px] text-stone-400">打卡 / 达标</p>
+                  <p className="mt-0.5 text-sm font-bold tabular-nums text-stone-900">
+                    {stats.loggedDays}
+                    <span className="text-stone-300">/</span>
+                    <span className="text-[#234E3E]">{stats.onTargetDays}</span>
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-stone-400">日均净摄入</p>
+                  <p className="mt-0.5 text-sm font-bold tabular-nums text-[#5B8291]">
+                    {stats.avgNet}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-stone-400">运动消耗</p>
+                  <p className="mt-0.5 inline-flex items-center gap-0.5 text-sm font-bold tabular-nums text-[#D97745]">
+                    <Flame className="h-3 w-3" />
+                    {stats.totalBurn}
+                  </p>
+                </div>
+              </div>
+
+              {tab === 'month' ? (
+                <div className="mt-4">
+                  <div className="grid grid-cols-7 pb-1.5 text-center text-[11px] font-medium text-stone-400">
+                    {WEEKDAYS_MON.map((w) => (
+                      <span key={w}>{w}</span>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-7 gap-1">
+                    {Array.from({ length: period.firstWeekdayMon }).map((_, i) => (
+                      <span key={`pad-${i}`} />
+                    ))}
+                    {daysList.map((d, idx) => {
+                      const isFuture = d.ymd > todayStr;
+                      return (
+                        <button
+                          key={d.ymd}
+                          type="button"
+                          disabled={isFuture}
+                          onClick={() => {
+                            onSelectDate(d.ymd);
+                            onClose();
+                          }}
+                          className={`flex flex-col items-center justify-center rounded-xl py-1 transition ${
+                            isFuture
+                              ? 'opacity-30'
+                              : 'active:scale-95 active:bg-[#F7F5F0]'
+                          }`}
+                        >
+                          <span
+                            className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${
+                              d.hasLog
+                                ? d.onTarget
+                                  ? 'bg-[#234E3E] text-white'
+                                  : 'bg-[#D97745] text-white'
+                                : 'text-stone-700'
+                            }`}
+                          >
+                            {idx + 1}
+                          </span>
+                          <span className="mt-0.5 h-3 text-[9px] tabular-nums text-stone-400">
+                            {d.burn > 0
+                              ? `-${Math.round(d.burn)}`
+                              : d.hasLog
+                                ? `${Math.round(d.net)}`
+                                : ''}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-3 divide-y divide-[#F1EFE9]">
+                  {daysList.map((d, idx) => {
+                    const isFuture = d.ymd > todayStr;
+                    const summary = dayMap.get(d.ymd);
+                    return (
+                      <button
+                        key={d.ymd}
+                        type="button"
+                        disabled={isFuture}
+                        onClick={() => {
+                          onSelectDate(d.ymd);
+                          onClose();
+                        }}
+                        className="flex w-full items-center justify-between py-2.5 text-left transition active:bg-[#F7F5F0] disabled:opacity-35"
+                      >
+                        <div>
+                          <span className="text-xs font-semibold text-stone-900">
+                            周{WEEKDAYS_MON[idx]}
+                          </span>
+                          <span className="ml-2 text-[11px] text-stone-400">
+                            {d.ymd.slice(5)}
+                          </span>
+                        </div>
+
+                        {summary?.hasLog ? (
+                          <div className="text-right tabular-nums">
+                            <span
+                              className={`text-xs font-bold ${
+                                summary.onTarget ? 'text-[#234E3E]' : 'text-[#D97745]'
+                              }`}
+                            >
+                              净 {Math.round(summary.net)} kcal
+                            </span>
+                            {summary.burn > 0 && (
+                              <span className="ml-2 text-[11px] text-[#D97745]">
+                                运动 -{Math.round(summary.burn)}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-[11px] text-stone-300">未记录</span>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
-            <WeightTrendChart logs={weightLogs} />
           </div>
-
-          {/* 3. Summary Metrics Card */}
-          <div className="rounded-[24px] bg-white p-4 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-2xl bg-[#F7F5F0] p-3">
-                <p className="text-[11px] text-stone-500">打卡 / 达标</p>
-                <p className="mt-1 text-lg font-bold tabular-nums text-stone-900">
-                  {stats.loggedDays}
-                  <span className="text-xs font-normal text-stone-400"> 天</span>
-                  <span className="mx-1 text-stone-300">·</span>
-                  <span className="text-[#234E3E]">{stats.onTargetDays}</span>
-                  <span className="text-xs font-normal text-stone-400"> 达标</span>
-                </p>
-              </div>
-
-              <div className="rounded-2xl bg-[#F7F5F0] p-3">
-                <p className="text-[11px] text-stone-500">日均净摄入</p>
-                <p className="mt-1 text-lg font-bold tabular-nums text-[#5B8291]">
-                  {stats.avgNet}{' '}
-                  <span className="text-xs font-normal text-stone-400">kcal</span>
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-3 flex items-center justify-between rounded-2xl bg-[#FDF3EC] px-3.5 py-2.5">
-              <div className="flex items-center gap-2">
-                <Flame className="h-4 w-4 text-[#D97745]" />
-                <span className="text-xs font-medium text-stone-700">
-                  累计运动{' '}
-                  <strong className="tabular-nums text-[#D97745]">{stats.totalBurn}</strong>{' '}
-                  kcal
-                </span>
-              </div>
-              <span className="text-xs font-semibold text-[#234E3E]">
-                🍚 ≈ {stats.riceBowls} 碗米饭
-              </span>
-            </div>
-          </div>
-
-          {/* 4. Calendar or Weekly Breakdown */}
-          {tab === 'month' ? (
-            <div className="rounded-[24px] bg-white p-4 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
-              <div className="grid grid-cols-7 pb-2 text-center text-[11px] font-medium text-stone-400">
-                {WEEKDAYS_MON.map((w) => (
-                  <span key={w}>{w}</span>
-                ))}
-              </div>
-
-              <div className="grid grid-cols-7 gap-1">
-                {Array.from({ length: period.firstWeekdayMon }).map((_, i) => (
-                  <span key={`pad-${i}`} />
-                ))}
-                {daysList.map((d, idx) => {
-                  const isFuture = d.ymd > todayStr;
-                  return (
-                    <button
-                      key={d.ymd}
-                      type="button"
-                      disabled={isFuture}
-                      onClick={() => {
-                        onSelectDate(d.ymd);
-                        onClose();
-                      }}
-                      className={`flex flex-col items-center justify-center rounded-xl py-1.5 transition ${
-                        isFuture
-                          ? 'opacity-30'
-                          : 'active:scale-95 active:bg-[#F7F5F0]'
-                      }`}
-                    >
-                      <span
-                        className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${
-                          d.hasLog
-                            ? d.onTarget
-                              ? 'bg-[#234E3E] text-white'
-                              : 'bg-[#D97745] text-white'
-                            : 'text-stone-700'
-                        }`}
-                      >
-                        {idx + 1}
-                      </span>
-                      <span className="mt-0.5 h-3 text-[9px] tabular-nums text-stone-400">
-                        {d.burn > 0
-                          ? `-${Math.round(d.burn)}`
-                          : d.hasLog
-                            ? `${Math.round(d.net)}`
-                            : ''}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="mt-3 flex items-center justify-center gap-4 border-t border-[#F1EFE9] pt-2.5 text-[11px] text-stone-400">
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-[#234E3E]" /> 达标
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-[#D97745]" /> 略超
-                </span>
-                <span>点击日期可跳转查看</span>
-              </div>
-            </div>
-          ) : (
-            <div className="divide-y divide-[#F1EFE9] overflow-hidden rounded-[24px] bg-white shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
-              {daysList.map((d, idx) => {
-                const isFuture = d.ymd > todayStr;
-                const summary = dayMap.get(d.ymd);
-                return (
-                  <button
-                    key={d.ymd}
-                    type="button"
-                    disabled={isFuture}
-                    onClick={() => {
-                      onSelectDate(d.ymd);
-                      onClose();
-                    }}
-                    className="flex w-full items-center justify-between px-4 py-3 text-left transition active:bg-[#F7F5F0] disabled:opacity-35"
-                  >
-                    <div>
-                      <span className="text-sm font-semibold text-stone-900">
-                        周{WEEKDAYS_MON[idx]}
-                      </span>
-                      <span className="ml-2 text-xs text-stone-400">
-                        {d.ymd.slice(5)}
-                      </span>
-                    </div>
-
-                    {summary?.hasLog ? (
-                      <div className="text-right tabular-nums">
-                        <span
-                          className={`text-sm font-bold ${
-                            summary.onTarget ? 'text-[#234E3E]' : 'text-[#D97745]'
-                          }`}
-                        >
-                          净 {Math.round(summary.net)} kcal
-                        </span>
-                        {summary.burn > 0 && (
-                          <span className="ml-2 text-xs text-[#D97745]">
-                            运动 -{Math.round(summary.burn)}
-                          </span>
-                        )}
-                      </div>
-                    ) : (
-                      <span className="text-xs text-stone-300">未记录</span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          )}
         </div>
 
         <div className="border-t border-stone-200/70 bg-white px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -864,7 +897,7 @@ export function ReportModal({
             className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#234E3E] py-3.5 text-sm font-semibold text-white transition active:scale-[0.99] disabled:opacity-50"
           >
             <Download className="h-4 w-4" />
-            <span>{exporting ? '生成中...' : '保存打卡卡片图'}</span>
+            <span>{exporting ? '生成中...' : '保存长票据打卡图'}</span>
           </button>
         </div>
       </div>

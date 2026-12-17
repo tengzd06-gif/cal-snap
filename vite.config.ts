@@ -10,7 +10,16 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'],
+      includeAssets: [
+        'icon.svg',
+        'apple-touch-icon.png',
+        'icon-192.png',
+        'icon-512.png',
+        'personas/active.jpg',
+        'personas/protein.jpg',
+        'personas/solid.jpg',
+        'personas/ready.jpg',
+      ],
       manifest: {
         name: '拍卡 CalSnap',
         short_name: '拍卡',
