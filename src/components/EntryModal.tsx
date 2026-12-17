@@ -182,7 +182,7 @@ function FoodDeckBody({
   const [query, setQuery] = useState('');
 
   const [selectedPreset, setSelectedPreset] = useState<FoodPreset | null>(null);
-  const [amount, setAmount] = useState(150);
+  const [amountInput, setAmountInput] = useState('150');
 
   const [name, setName] = useState(initial?.name ?? '');
   const [calories, setCalories] = useState(initial ? String(initial.calories) : '');
@@ -246,8 +246,10 @@ function FoodDeckBody({
 
   const handleSelectPreset = (preset: FoodPreset) => {
     setSelectedPreset(preset);
-    setAmount(preset.defaultAmount);
+    setAmountInput(String(preset.defaultAmount));
   };
+
+  const amount = Math.max(0, Number(amountInput) || 0);
 
   const handleConfirmPreset = async () => {
     if (!selectedPreset) return;
@@ -325,8 +327,6 @@ function FoodDeckBody({
   };
 
   const previewScaled = selectedPreset ? scaleFoodPreset(selectedPreset, amount) : null;
-  const sliderMax = selectedPreset?.unitType === 'g' ? 400 : 5;
-  const sliderStep = selectedPreset?.unitType === 'g' ? 10 : 0.5;
 
   return (
     <>
@@ -652,21 +652,36 @@ function FoodDeckBody({
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
-            <input
-              type="range"
-              min={sliderStep}
-              max={sliderMax}
-              step={sliderStep}
-              value={Math.min(sliderMax, amount)}
-              onChange={(e) => setAmount(Number(e.target.value))}
-              className="h-2 flex-1 cursor-pointer accent-[#234E3E]"
-            />
-            <span className="w-14 text-right text-xs font-semibold tabular-nums text-stone-700">
-              {selectedPreset.unitType === 'g'
-                ? `${Math.round(amount)}g`
-                : `${Number(amount.toFixed(1))}${selectedPreset.unitLabel}`}
-            </span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              {(selectedPreset.unitType === 'g' ? [100, 150, 200] : [0.5, 1, 2]).map((val) => (
+                <button
+                  key={val}
+                  type="button"
+                  onClick={() => setAmountInput(String(val))}
+                  className={`rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
+                    Number(amountInput) === val
+                      ? 'bg-[#234E3E] text-white'
+                      : 'bg-[#F7F5F0] text-stone-600'
+                  }`}
+                >
+                  {val}
+                  {selectedPreset.unitLabel === 'g' ? 'g' : selectedPreset.unitLabel}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-1 rounded-xl bg-[#F7F5F0] px-2.5 py-1.5">
+              <input
+                type="number"
+                step="any"
+                min="0"
+                value={amountInput}
+                onChange={(e) => setAmountInput(e.target.value)}
+                className="w-14 bg-transparent text-right text-sm font-bold tabular-nums text-stone-900 outline-none"
+              />
+              <span className="text-xs text-stone-500">{selectedPreset.unitLabel}</span>
+            </div>
           </div>
 
           <button
@@ -789,7 +804,8 @@ function ExerciseDeckBody({
   const [customMode, setCustomMode] = useState(Boolean(initial));
   const [query, setQuery] = useState('');
   const [selectedPreset, setSelectedPreset] = useState<ExercisePreset | null>(null);
-  const [minutes, setMinutes] = useState(30);
+  const [minutesInput, setMinutesInput] = useState('30');
+  const minutes = Math.max(1, Math.round(Number(minutesInput) || 30));
 
   const [name, setName] = useState(initial?.name ?? '');
   const [calories, setCalories] = useState(initial ? String(initial.calories) : '');
@@ -918,7 +934,7 @@ function ExerciseDeckBody({
                   type="button"
                   onClick={() => {
                     setSelectedPreset(preset);
-                    setMinutes(preset.defaultMinutes);
+                    setMinutesInput(String(preset.defaultMinutes));
                   }}
                   className={`flex flex-col justify-between rounded-[20px] bg-white p-3.5 text-left shadow-[0_1px_8px_rgba(35,40,32,0.03)] transition active:scale-[0.98] ${
                     isSelected ? 'ring-2 ring-[#D97745]' : ''
@@ -953,19 +969,34 @@ function ExerciseDeckBody({
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
-            <input
-              type="range"
-              min={5}
-              max={120}
-              step={5}
-              value={Math.min(120, minutes)}
-              onChange={(e) => setMinutes(Number(e.target.value))}
-              className="h-2 flex-1 cursor-pointer accent-[#D97745]"
-            />
-            <span className="w-14 text-right text-xs font-semibold tabular-nums text-stone-700">
-              {minutes} 分钟
-            </span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              {[15, 30, 45, 60].map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setMinutesInput(String(m))}
+                  className={`rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
+                    Number(minutesInput) === m
+                      ? 'bg-[#D97745] text-white'
+                      : 'bg-[#F7F5F0] text-stone-600'
+                  }`}
+                >
+                  {m}分
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-1 rounded-xl bg-[#F7F5F0] px-2.5 py-1.5">
+              <input
+                type="number"
+                min="1"
+                value={minutesInput}
+                onChange={(e) => setMinutesInput(e.target.value)}
+                className="w-12 bg-transparent text-right text-sm font-bold tabular-nums text-stone-900 outline-none"
+              />
+              <span className="text-xs text-stone-500">分钟</span>
+            </div>
           </div>
 
           <button
