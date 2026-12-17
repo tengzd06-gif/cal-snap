@@ -107,7 +107,7 @@ export default function App() {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-zinc-950 text-zinc-50">
-      <header className="flex items-center justify-between px-5 pt-4 pb-2">
+      <header className="flex items-center justify-between px-5 pt-[max(1rem,calc(0.5rem+env(safe-area-inset-top)))] pb-2">
         <div>
           <h1 className="text-lg font-semibold tracking-tight">拍卡 CalSnap</h1>
           <p className="text-xs text-zinc-400">

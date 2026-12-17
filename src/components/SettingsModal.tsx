@@ -175,7 +175,7 @@ export function SettingsModal({
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-zinc-950/95 backdrop-blur-sm">
       <div className="mx-auto flex h-full w-full max-w-md flex-col">
-        <header className="flex items-center justify-between border-b border-zinc-800/80 px-5 py-4">
+        <header className="flex items-center justify-between border-b border-zinc-800/80 px-5 pt-[max(1rem,calc(0.5rem+env(safe-area-inset-top)))] pb-4">
           <h2 className="text-base font-semibold">设置与目标</h2>
           <button
             type="button"
