@@ -101,21 +101,29 @@ export function SettingsModal({
   const [backupMsg, setBackupMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const [gender, setGender] = useState<Gender>('male');
-  const [age, setAge] = useState(26);
-  const [heightCm, setHeightCm] = useState(175);
-  const [weightKg, setWeightKg] = useState(initialWeightKg);
+  const [ageInput, setAgeInput] = useState('26');
+  const [heightInput, setHeightInput] = useState('175');
+  const [weightInput, setWeightInput] = useState(String(initialWeightKg));
   const [activity, setActivity] = useState<ActivityLevel>('moderate');
   const [goal, setGoal] = useState<GoalMode>('cut');
 
   // AI Long/Short-Term Goal Plan state
   const [goalPlan, setGoalPlan] = useState<GoalPlan | null>(() => loadGoalPlan());
-  const [targetWeightKg, setTargetWeightKg] = useState(
-    () => loadGoalPlan()?.targetWeightKg ?? Math.max(40, initialWeightKg - 5),
+  const [targetWeightInput, setTargetWeightInput] = useState(() =>
+    String(loadGoalPlan()?.targetWeightKg ?? Math.max(40, initialWeightKg - 5)),
   );
-  const [targetWeeks, setTargetWeeks] = useState(() => loadGoalPlan()?.targetWeeks ?? 12);
+  const [targetWeeksInput, setTargetWeeksInput] = useState(() =>
+    String(loadGoalPlan()?.targetWeeks ?? 12),
+  );
   const [goalNote, setGoalNote] = useState(() => loadGoalPlan()?.note ?? '');
   const [planningGoal, setPlanningGoal] = useState(false);
   const [planError, setPlanError] = useState<string | null>(null);
+
+  const age = Math.max(12, Number(ageInput) || 25);
+  const heightCm = Math.max(100, Number(heightInput) || 170);
+  const weightKg = Math.min(300, Math.max(30, Number(weightInput) || 68));
+  const targetWeightKg = Math.min(300, Math.max(30, Number(targetWeightInput) || 60));
+  const targetWeeks = Math.max(1, Math.round(Number(targetWeeksInput) || 12));
 
   useEffect(() => {
     if (!isOpen) return;
@@ -529,8 +537,8 @@ export function SettingsModal({
                         <input
                           type="number"
                           step="0.1"
-                          value={targetWeightKg}
-                          onChange={(e) => setTargetWeightKg(Number(e.target.value))}
+                          value={targetWeightInput}
+                          onChange={(e) => setTargetWeightInput(e.target.value)}
                           className="w-full rounded-xl bg-white px-3 py-2 text-xs font-semibold outline-none"
                         />
                       </label>
@@ -539,8 +547,8 @@ export function SettingsModal({
                         <input
                           type="number"
                           min="1"
-                          value={targetWeeks}
-                          onChange={(e) => setTargetWeeks(Number(e.target.value))}
+                          value={targetWeeksInput}
+                          onChange={(e) => setTargetWeeksInput(e.target.value)}
                           className="w-full rounded-xl bg-white px-3 py-2 text-xs font-semibold outline-none"
                         />
                       </label>
@@ -559,8 +567,8 @@ export function SettingsModal({
                         <span className="text-[11px] text-stone-500">年龄</span>
                         <input
                           type="number"
-                          value={age}
-                          onChange={(e) => setAge(Number(e.target.value))}
+                          value={ageInput}
+                          onChange={(e) => setAgeInput(e.target.value)}
                           className="w-full rounded-xl bg-white px-3 py-2 text-xs font-medium outline-none"
                         />
                       </label>
@@ -568,8 +576,8 @@ export function SettingsModal({
                         <span className="text-[11px] text-stone-500">身高 (cm)</span>
                         <input
                           type="number"
-                          value={heightCm}
-                          onChange={(e) => setHeightCm(Number(e.target.value))}
+                          value={heightInput}
+                          onChange={(e) => setHeightInput(e.target.value)}
                           className="w-full rounded-xl bg-white px-3 py-2 text-xs font-medium outline-none"
                         />
                       </label>
@@ -578,8 +586,8 @@ export function SettingsModal({
                         <input
                           type="number"
                           step="0.1"
-                          value={weightKg}
-                          onChange={(e) => setWeightKg(Number(e.target.value))}
+                          value={weightInput}
+                          onChange={(e) => setWeightInput(e.target.value)}
                           className="w-full rounded-xl bg-white px-3 py-2 text-xs font-medium outline-none"
                         />
                       </label>
@@ -688,8 +696,8 @@ export function SettingsModal({
                     <input
                       type="number"
                       step="0.1"
-                      value={weightKg}
-                      onChange={(e) => setWeightKg(Number(e.target.value))}
+                      value={weightInput}
+                      onChange={(e) => setWeightInput(e.target.value)}
                       className="w-24 text-right text-sm font-semibold tabular-nums outline-none"
                     />
                   </label>
