@@ -10,8 +10,8 @@ export interface FoodEstimation {
 }
 
 const SYSTEM_PROMPT = `你是一位专业的健身营养师与食物热量估算助手。
-请根据用户拍摄的食物照片或食品包装袋/营养成分表，识别食物内容并计算热量（kcal）与三大营养素（碳水、蛋白质、脂肪，单位克）：
-1. 如果是日常食物照片：估算整份食物的总热量与三大营养素。
+请根据用户提供的食物照片、食品包装袋/营养成分表，或一句话食物描述，识别食物内容并计算热量（kcal）与三大营养素（碳水、蛋白质、脂肪，单位克）：
+1. 如果是日常食物照片或文字描述：估算整份食物的总热量与三大营养素。
 2. 如果是食品包装袋或营养成分表：优先读取标签真实数据；若能量单位为千焦（kJ），必须除以 4.184 换算为千卡（kcal）；若能看清净含量则按整包/整瓶折算，看不清则按标签基准（如每100g/每份）返回并在 note 中写明。
 必须只返回纯 JSON 对象，不要包含任何多余文字或解释，字段格式严格如下：
 {
@@ -40,8 +40,8 @@ function extractJsonObject(raw: string): Record<string, unknown> {
   }
 }
 
-export async function estimateFoodFromImage(
-  imageDataUrl: string,
+async function requestFoodEstimation(
+  userContent: unknown,
   settings: AISettings,
 ): Promise<FoodEstimation> {
   const baseUrl = settings.baseUrl.trim().replace(/\/+$/, '');
@@ -68,19 +68,7 @@ export async function estimateFoodFromImage(
         max_tokens: 400,
         messages: [
           { role: 'system', content: SYSTEM_PROMPT },
-          {
-            role: 'user',
-            content: [
-              {
-                type: 'text',
-                text: '请识别这张照片里的食物并估算总热量和碳水、蛋白质、脂肪克数，仅返回 JSON。',
-              },
-              {
-                type: 'image_url',
-                image_url: { url: imageDataUrl },
-              },
-            ],
-          },
+          { role: 'user', content: userContent },
         ],
       }),
     });
@@ -96,7 +84,7 @@ export async function estimateFoodFromImage(
       throw new Error('请求过于频繁或额度不足（HTTP 429）');
     }
     const errText = await res.text().catch(() => '');
-    throw new Error(`识图请求失败（HTTP ${res.status}）${errText ? `: ${errText.slice(0, 120)}` : ''}`);
+    throw new Error(`AI 请求失败（HTTP ${res.status}）${errText ? `: ${errText.slice(0, 120)}` : ''}`);
   }
 
   const data = (await res.json()) as {
@@ -117,4 +105,33 @@ export async function estimateFoodFromImage(
     fat: Math.max(0, Math.round(Number(parsed.fat) || 0)),
     note: typeof parsed.note === 'string' && parsed.note.trim() ? parsed.note.trim() : undefined,
   };
+}
+
+export function estimateFoodFromImage(
+  imageDataUrl: string,
+  settings: AISettings,
+): Promise<FoodEstimation> {
+  return requestFoodEstimation(
+    [
+      {
+        type: 'text',
+        text: '请识别这张照片里的食物并估算总热量和碳水、蛋白质、脂肪克数，仅返回 JSON。',
+      },
+      {
+        type: 'image_url',
+        image_url: { url: imageDataUrl },
+      },
+    ],
+    settings,
+  );
+}
+
+export function estimateFoodFromText(
+  description: string,
+  settings: AISettings,
+): Promise<FoodEstimation> {
+  return requestFoodEstimation(
+    `请根据以下饮食描述估算总热量和碳水、蛋白质、脂肪克数，仅返回 JSON：${description.trim()}`,
+    settings,
+  );
 }

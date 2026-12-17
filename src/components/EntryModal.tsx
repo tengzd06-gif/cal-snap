@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Flame, Search, Utensils, X } from 'lucide-react';
+import { Camera, Flame, Loader2, Search, Sparkles, Utensils, X } from 'lucide-react';
 import {
   EXERCISE_PRESETS,
   FOOD_PRESETS,
@@ -9,7 +9,9 @@ import {
   type ExercisePreset,
   type FoodPreset,
 } from '../data/presets';
+import { estimateFoodFromText } from '../lib/ai';
 import { getRecentFoods } from '../lib/db';
+import { loadAISettings } from '../lib/storage';
 import type { ExerciseEntry, FoodEntry } from '../types';
 
 export type EntryModalState =
@@ -50,6 +52,7 @@ export function EntryModal({
   onClose,
   onSaveFood,
   onSaveExercise,
+  onTriggerAI,
 }: EntryModalProps) {
   const [mode, setMode] = useState<'food' | 'exercise'>(state?.mode ?? 'food');
 
@@ -122,6 +125,7 @@ export function EntryModal({
             selectedDate={selectedDate}
             onClose={onClose}
             onSave={onSaveFood}
+            onTriggerAI={onTriggerAI}
           />
         ) : (
           <ExerciseDeckBody
@@ -142,11 +146,13 @@ function FoodDeckBody({
   selectedDate,
   onClose,
   onSave,
+  onTriggerAI,
 }: {
   initial?: FoodEntry;
   selectedDate: string;
   onClose: () => void;
   onSave: (entry: FoodEntry) => Promise<void>;
+  onTriggerAI: () => void;
 }) {
   const [customMode, setCustomMode] = useState(Boolean(initial));
   const [activeTab, setActiveTab] = useState<'全部' | '最近' | FoodPreset['category']>('全部');
@@ -162,6 +168,33 @@ function FoodDeckBody({
   const [protein, setProtein] = useState(initial ? String(initial.protein) : '0');
   const [fat, setFat] = useState(initial ? String(initial.fat) : '0');
   const [saving, setSaving] = useState(false);
+
+  // 1-line AI text estimation helper
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiNote, setAiNote] = useState<string | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
+
+  const handleAiEstimate = async () => {
+    const text = aiPrompt.trim();
+    if (!text) return;
+    setAiLoading(true);
+    setAiError(null);
+    setAiNote(null);
+    try {
+      const est = await estimateFoodFromText(text, loadAISettings());
+      setName(est.name);
+      setCalories(String(est.calories));
+      setCarbs(String(est.carbs));
+      setProtein(String(est.protein));
+      setFat(String(est.fat));
+      setAiNote(est.note ?? 'AI 已自动填入，可直接微调后记入');
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : 'AI 估算失败，请重试');
+    } finally {
+      setAiLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (initial) return;
@@ -380,6 +413,66 @@ function FoodDeckBody({
                 />
               </label>
             </div>
+
+            {!initial && (
+              <div className="space-y-3 rounded-[22px] bg-white p-4 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#234E3E]">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>懒得自己算？一句话让 AI 帮你填</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onTriggerAI();
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full bg-[#F7F5F0] px-2.5 py-1 text-[11px] font-medium text-stone-600 active:scale-95"
+                  >
+                    <Camera className="h-3 w-3" />
+                    <span>拍照识别</span>
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={aiPrompt}
+                    onChange={(e) => setAiPrompt(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        void handleAiEstimate();
+                      }
+                    }}
+                    placeholder="如：两个水煮蛋加一杯无糖拿铁"
+                    className="min-w-0 flex-1 rounded-xl bg-[#F7F5F0] px-3 py-2 text-xs text-stone-900 placeholder:text-stone-400 outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={aiLoading || !aiPrompt.trim()}
+                    onClick={() => void handleAiEstimate()}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#234E3E] px-3.5 py-2 text-xs font-semibold text-white transition active:scale-95 disabled:opacity-40"
+                  >
+                    {aiLoading ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        <span>估算中</span>
+                      </>
+                    ) : (
+                      <span>AI 填表</span>
+                    )}
+                  </button>
+                </div>
+
+                {aiNote && (
+                  <p className="text-[11px] text-[#234E3E]">{aiNote}</p>
+                )}
+                {aiError && (
+                  <p className="text-[11px] text-[#C85A32]">{aiError}</p>
+                )}
+              </div>
+            )}
           </form>
         ) : activeTab === '最近' ? (
           recentFoods.length === 0 ? (
