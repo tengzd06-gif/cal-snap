@@ -1,6 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#09090b" />
-  <circle cx="256" cy="256" r="144" fill="none" stroke="#27272a" stroke-width="28" />
-  <circle cx="256" cy="256" r="144" fill="none" stroke="#10b981" stroke-width="28" stroke-linecap="round" stroke-dasharray="680 905" transform="rotate(-90 256 256)" />
-  <path d="M268 176l-52 88h44l-12 72 52-88h-44l12-72z" fill="#10b981" />
+  <rect width="512" height="512" fill="#234E3E" />
+  <circle
+    cx="256"
+    cy="266"
+    r="140"
+    fill="none"
+    stroke="#F7F5F0"
+    stroke-opacity="0.16"
+    stroke-width="32"
+    stroke-linecap="round"
+    stroke-dasharray="586 880"
+    transform="rotate(150 256 266)"
+  />
+  <circle
+    cx="256"
+    cy="266"
+    r="140"
+    fill="none"
+    stroke="#F7F5F0"
+    stroke-width="32"
+    stroke-linecap="round"
+    stroke-dasharray="488 880"
+    transform="rotate(150 256 266)"
+  />
+  <circle cx="256" cy="266" r="62" fill="none" stroke="#F7F5F0" stroke-opacity="0.88" stroke-width="12" />
+  <circle cx="256" cy="266" r="37" fill="#D97745" />
 </svg>
