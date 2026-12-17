@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import {
   BookmarkPlus,
   CalendarPlus,
+  Camera,
   Check,
   ChevronDown,
   FolderHeart,
@@ -21,6 +22,9 @@ import {
   type DietModeId,
 } from '../data/dietTemplates';
 import { FOOD_PRESETS } from '../data/presets';
+import { estimateFoodFromImage } from '../lib/ai';
+import { getRecentFoods } from '../lib/db';
+import { processFoodImage } from '../lib/image';
 import { MEAL_LABELS, buildTimestampForDate, formatTimeHHMM, resolveMealType } from '../lib/mealTime';
 import {
   getTodayDateString,
@@ -199,10 +203,57 @@ export function DietPage({
   const [foodQuery, setFoodQuery] = useState('');
   const [manualName, setManualName] = useState('');
   const [manualKcal, setManualKcal] = useState('');
-  const [manualCarbs, setManualCarbs] = useState('0');
-  const [manualProtein, setManualProtein] = useState('0');
-  const [manualFat, setManualFat] = useState('0');
+  const [manualCarbs, setManualCarbs] = useState('');
+  const [manualProtein, setManualProtein] = useState('');
+  const [manualFat, setManualFat] = useState('');
+  const [recentFoods, setRecentFoods] = useState<FoodEntry[]>([]);
+  const [photoLoading, setPhotoLoading] = useState(false);
+  const [photoErr, setPhotoErr] = useState<string | null>(null);
+  const mealPhotoInputRef = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
+
+  useEffect(() => {
+    if (!editingMeal) return;
+    void getRecentFoods(10).then(setRecentFoods);
+  }, [editingMeal]);
+
+  const handleMealPhotoSelected = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!aiSettings.apiKey.trim()) {
+      setPhotoErr('请先到「我的 → AI 识图引擎」填写 API Key');
+      return;
+    }
+    setPhotoLoading(true);
+    setPhotoErr(null);
+    try {
+      const processed = await processFoodImage(file);
+      const est = await estimateFoodFromImage(processed.aiDataUrl, aiSettings);
+      setDraftItems((prev) => [
+        ...prev,
+        {
+          name: est.name,
+          unitType: 'serving',
+          unitLabel: '份',
+          defaultAmount: 1,
+          baseAmount: 1,
+          calories: est.calories,
+          carbs: est.carbs,
+          protein: est.protein,
+          fat: est.fat,
+          fiber: est.fiber,
+          sodiumMg: est.sodiumMg,
+          potassiumMg: est.potassiumMg,
+        },
+      ]);
+      onNotify(`已识别并加入：${est.name}`);
+    } catch (err) {
+      setPhotoErr(err instanceof Error ? err.message : '识图失败，请重试');
+    } finally {
+      setPhotoLoading(false);
+    }
+  };
 
   // Target total kcal & macros scaling override
   const [customDraftMap, setCustomDraftMap] = useState<Record<string, CustomMacroDraft>>({});
@@ -1271,7 +1322,74 @@ export function DietPage({
                 </button>
 
                 {addFoodOpen && (
-                  <div className="mt-2.5 space-y-2.5 border-t border-[#F1EFE9] pt-2.5">
+                  <div className="mt-2.5 space-y-3 border-t border-[#F1EFE9] pt-2.5">
+                    {/* Photo AI quick add */}
+                    <div className="space-y-1.5">
+                      <input
+                        ref={mealPhotoInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => void handleMealPhotoSelected(e)}
+                        className="hidden"
+                      />
+                      <button
+                        type="button"
+                        disabled={photoLoading}
+                        onClick={() => mealPhotoInputRef.current?.click()}
+                        className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#EEF4F1] py-2 text-xs font-semibold text-[#234E3E] transition active:scale-[0.99] disabled:opacity-60"
+                      >
+                        {photoLoading ? (
+                          <>
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            <span>AI 识图中...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Camera className="h-3.5 w-3.5" />
+                            <span>拍照 / 选图识餐加入本餐</span>
+                          </>
+                        )}
+                      </button>
+                      {photoErr && <p className="text-[11px] text-[#C85A32]">{photoErr}</p>}
+                    </div>
+
+                    {/* Recent foods from '记一笔' */}
+                    {recentFoods.length > 0 && (
+                      <div className="space-y-1.5">
+                        <p className="text-[10px] font-medium text-stone-400">最近常吃</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {recentFoods.map((rf) => (
+                            <button
+                              key={rf.id}
+                              type="button"
+                              onClick={() => {
+                                setDraftItems((prev) => [
+                                  ...prev,
+                                  {
+                                    name: rf.name,
+                                    unitType: 'serving',
+                                    unitLabel: '份',
+                                    defaultAmount: 1,
+                                    baseAmount: 1,
+                                    calories: Math.round(rf.calories),
+                                    carbs: Math.round(rf.carbs),
+                                    protein: Math.round(rf.protein),
+                                    fat: Math.round(rf.fat),
+                                    fiber: Math.round(rf.fiber ?? 0),
+                                    sodiumMg: Math.round(rf.sodiumMg ?? 0),
+                                    potassiumMg: Math.round(rf.potassiumMg ?? 0),
+                                  },
+                                ]);
+                              }}
+                              className="rounded-full bg-[#FDF3EC] px-2.5 py-1 text-[11px] font-medium text-[#D97745] transition active:scale-95"
+                            >
+                              + {rf.name} ({Math.round(rf.calories)})
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
                     <div className="relative">
                       <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-stone-400" />
                       <input
@@ -1297,31 +1415,49 @@ export function DietPage({
                       ))}
                     </div>
 
-                    <div className="space-y-1.5 border-t border-[#F1EFE9] pt-2">
+                    <div className="space-y-2 border-t border-[#F1EFE9] pt-2.5">
                       <p className="text-[10px] font-medium text-stone-400">或手写自添一项</p>
                       <div className="grid grid-cols-5 gap-1.5">
                         <input
                           type="text"
                           value={manualName}
                           onChange={(e) => setManualName(e.target.value)}
-                          placeholder="食物名"
-                          className="col-span-2 rounded-xl bg-[#F7F5F0] px-2.5 py-1.5 text-[11px] outline-none"
+                          placeholder="食物名称（如：鸡腿饭）"
+                          className="col-span-3 rounded-xl bg-[#F7F5F0] px-2.5 py-2 text-[11px] outline-none"
                         />
                         <input
                           type="number"
                           min="0"
                           value={manualKcal}
                           onChange={(e) => setManualKcal(e.target.value)}
-                          placeholder="kcal"
-                          className="rounded-xl bg-[#F7F5F0] px-2 py-1.5 text-[11px] outline-none"
+                          placeholder="热量 kcal"
+                          className="col-span-2 rounded-xl bg-[#F7F5F0] px-2.5 py-2 text-[11px] outline-none"
+                        />
+                      </div>
+                      <div className="grid grid-cols-4 gap-1.5">
+                        <input
+                          type="number"
+                          min="0"
+                          value={manualCarbs}
+                          onChange={(e) => setManualCarbs(e.target.value)}
+                          placeholder="碳水 g"
+                          className="rounded-xl bg-[#F7F5F0] px-2 py-2 text-[11px] outline-none"
                         />
                         <input
                           type="number"
                           min="0"
                           value={manualProtein}
                           onChange={(e) => setManualProtein(e.target.value)}
-                          placeholder="蛋g"
-                          className="rounded-xl bg-[#F7F5F0] px-2 py-1.5 text-[11px] outline-none"
+                          placeholder="蛋白 g"
+                          className="rounded-xl bg-[#F7F5F0] px-2 py-2 text-[11px] outline-none"
+                        />
+                        <input
+                          type="number"
+                          min="0"
+                          value={manualFat}
+                          onChange={(e) => setManualFat(e.target.value)}
+                          placeholder="脂肪 g"
+                          className="rounded-xl bg-[#F7F5F0] px-2 py-2 text-[11px] outline-none"
                         />
                         <button
                           type="button"
@@ -1346,11 +1482,11 @@ export function DietPage({
                             ]);
                             setManualName('');
                             setManualKcal('');
-                            setManualCarbs('0');
-                            setManualProtein('0');
-                            setManualFat('0');
+                            setManualCarbs('');
+                            setManualProtein('');
+                            setManualFat('');
                           }}
-                          className="rounded-xl bg-[#234E3E] text-[11px] font-semibold text-white"
+                          className="rounded-xl bg-[#234E3E] text-[11px] font-semibold text-white transition active:scale-95"
                         >
                           加入
                         </button>
