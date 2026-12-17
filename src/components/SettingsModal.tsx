@@ -38,6 +38,7 @@ import {
   loadAIUsage,
   loadPrivacyLock,
   resetAIUsage,
+  saveAIPricePerMillion,
   saveAISettings,
   saveMacroTargets,
   savePrivacyLock,
@@ -143,6 +144,22 @@ export function SettingsModal({
 
   const hasApiKey = settings.apiKey.trim().length > 0;
   const totalRecords = logCounts.food + logCounts.exercise + logCounts.weight;
+
+  const todayTokens = usage.todayPromptTokens + usage.todayCompletionTokens;
+  const monthTokens = usage.monthPromptTokens + usage.monthCompletionTokens;
+  const totalTokens = usage.totalPromptTokens + usage.totalCompletionTokens;
+  const monthCostCny = (monthTokens / 1_000_000) * usage.pricePerMillionCny;
+  const totalCostCny = (totalTokens / 1_000_000) * usage.pricePerMillionCny;
+
+  const formatTokenCount = (n: number) => {
+    if (n >= 10000) return `${(n / 1000).toFixed(1)}k`;
+    if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
+    return String(n);
+  };
+
+  const usageMenuSummary = `本月 ${usage.monthCount} 次 · ${formatTokenCount(monthTokens)}${
+    usage.pricePerMillionCny > 0 ? ` ≈ ¥${monthCostCny.toFixed(2)}` : ''
+  }`;
 
   const persistProfileAndAI = (closeAfter = false) => {
     const cleanedSettings: AISettings = {
@@ -330,7 +347,7 @@ export function SettingsModal({
                 <MenuRow
                   icon={<Activity className="h-4 w-4 text-[#5B8291]" />}
                   title="AI 用量统计"
-                  summary={`本月 ${usage.monthCount} 次`}
+                  summary={usageMenuSummary}
                   onClick={() => setView('usage')}
                 />
               </div>
@@ -705,29 +722,81 @@ export function SettingsModal({
           {view === 'usage' && (
             <div className="space-y-4">
               <div className="grid grid-cols-3 gap-2.5">
-                <div className="rounded-[20px] bg-white p-4 text-center shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
-                  <p className="text-[11px] text-stone-400">今日调用</p>
-                  <p className="mt-1 text-2xl font-bold tabular-nums text-stone-900">
+                <div className="rounded-[20px] bg-white p-3.5 text-center shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                  <p className="text-[11px] text-stone-400">今日</p>
+                  <p className="mt-1 text-xl font-bold tabular-nums text-stone-900">
                     {usage.todayCount}
+                    <span className="ml-0.5 text-[10px] font-normal text-stone-400">次</span>
+                  </p>
+                  <p className="mt-0.5 text-[11px] tabular-nums text-stone-500">
+                    {formatTokenCount(todayTokens)} tok
                   </p>
                 </div>
-                <div className="rounded-[20px] bg-white p-4 text-center shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
-                  <p className="text-[11px] text-stone-400">本月调用</p>
-                  <p className="mt-1 text-2xl font-bold tabular-nums text-[#234E3E]">
+                <div className="rounded-[20px] bg-white p-3.5 text-center shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                  <p className="text-[11px] text-stone-400">本月</p>
+                  <p className="mt-1 text-xl font-bold tabular-nums text-[#234E3E]">
                     {usage.monthCount}
+                    <span className="ml-0.5 text-[10px] font-normal text-stone-400">次</span>
+                  </p>
+                  <p className="mt-0.5 text-[11px] tabular-nums text-[#234E3E]/80">
+                    {formatTokenCount(monthTokens)} tok
                   </p>
                 </div>
-                <div className="rounded-[20px] bg-white p-4 text-center shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
-                  <p className="text-[11px] text-stone-400">累计调用</p>
-                  <p className="mt-1 text-2xl font-bold tabular-nums text-[#5B8291]">
+                <div className="rounded-[20px] bg-white p-3.5 text-center shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                  <p className="text-[11px] text-stone-400">累计</p>
+                  <p className="mt-1 text-xl font-bold tabular-nums text-[#5B8291]">
                     {usage.totalCount}
+                    <span className="ml-0.5 text-[10px] font-normal text-stone-400">次</span>
+                  </p>
+                  <p className="mt-0.5 text-[11px] tabular-nums text-[#5B8291]/80">
+                    {formatTokenCount(totalTokens)} tok
                   </p>
                 </div>
               </div>
 
-              <div className="rounded-[22px] bg-white p-4 text-xs leading-relaxed text-stone-500">
-                统计口径为本机成功完成的「拍照识图」与「一句话 AI 填表」次数，仅保存在本地用于估算自有 API Key 消耗。
+              {/* Token Breakdown & Optional Price Estimator */}
+              <div className="space-y-3 rounded-[22px] bg-white p-4 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-stone-500">本月输入 / 输出 Token</span>
+                  <span className="font-semibold tabular-nums text-stone-800">
+                    {usage.monthPromptTokens.toLocaleString()} /{' '}
+                    {usage.monthCompletionTokens.toLocaleString()}
+                  </span>
+                </div>
+
+                <label className="flex items-center justify-between gap-3 rounded-xl bg-[#F7F5F0] px-3.5 py-2.5">
+                  <span className="text-xs text-stone-600">参考单价 (元 / 百万Token)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.1"
+                    value={usage.pricePerMillionCny || ''}
+                    onChange={(e) => {
+                      const val = Math.max(0, Number(e.target.value) || 0);
+                      saveAIPricePerMillion(val);
+                      setUsage(loadAIUsage());
+                    }}
+                    placeholder="选填，如 2"
+                    className="w-24 bg-transparent text-right text-xs font-semibold tabular-nums text-stone-900 placeholder:text-stone-400 outline-none"
+                  />
+                </label>
+
+                {usage.pricePerMillionCny > 0 && (
+                  <div className="flex items-center justify-between rounded-xl bg-[#EEF4F1] px-3.5 py-2.5 text-xs">
+                    <span className="font-medium text-[#234E3E]">本月预估花费</span>
+                    <span className="font-bold tabular-nums text-[#234E3E]">
+                      ≈ ¥{monthCostCny.toFixed(3)}
+                      <span className="ml-2 font-normal text-stone-500">
+                        (累计 ¥{totalCostCny.toFixed(3)})
+                      </span>
+                    </span>
+                  </div>
+                )}
               </div>
+
+              <p className="px-1 text-[11px] leading-relaxed text-stone-400">
+                仅统计接口实际返回的 usage Token；若部分中转站未返回 usage，则仅计入调用次数、Token 记为 0。
+              </p>
 
               <button
                 type="button"
@@ -737,7 +806,7 @@ export function SettingsModal({
                 }}
                 className="w-full rounded-2xl bg-white py-3 text-xs font-semibold text-[#C85A32] active:scale-[0.99]"
               >
-                清零计数
+                清零次数与 Token
               </button>
             </div>
           )}

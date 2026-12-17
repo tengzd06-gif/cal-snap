@@ -10,9 +10,16 @@ export const DEFAULT_WEIGHT_KG = 68;
 export interface AIUsageStats {
   todayDate: string;
   todayCount: number;
+  todayPromptTokens: number;
+  todayCompletionTokens: number;
   monthKey: string;
   monthCount: number;
+  monthPromptTokens: number;
+  monthCompletionTokens: number;
   totalCount: number;
+  totalPromptTokens: number;
+  totalCompletionTokens: number;
+  pricePerMillionCny: number;
 }
 
 export interface PrivacyLockConfig {
@@ -124,46 +131,100 @@ export function saveUserWeight(weightKg: number): void {
 export function loadAIUsage(): AIUsageStats {
   const today = getTodayDateString();
   const monthKey = today.slice(0, 7);
+  const empty: AIUsageStats = {
+    todayDate: today,
+    todayCount: 0,
+    todayPromptTokens: 0,
+    todayCompletionTokens: 0,
+    monthKey,
+    monthCount: 0,
+    monthPromptTokens: 0,
+    monthCompletionTokens: 0,
+    totalCount: 0,
+    totalPromptTokens: 0,
+    totalCompletionTokens: 0,
+    pricePerMillionCny: 0,
+  };
   try {
     const raw = localStorage.getItem(AI_USAGE_KEY);
-    if (!raw) {
-      return { todayDate: today, todayCount: 0, monthKey, monthCount: 0, totalCount: 0 };
-    }
+    if (!raw) return empty;
     const parsed = JSON.parse(raw) as Partial<AIUsageStats>;
+    const sameDay = parsed.todayDate === today;
+    const sameMonth = parsed.monthKey === monthKey;
     return {
       todayDate: today,
-      todayCount: parsed.todayDate === today ? Number(parsed.todayCount) || 0 : 0,
+      todayCount: sameDay ? Number(parsed.todayCount) || 0 : 0,
+      todayPromptTokens: sameDay ? Number(parsed.todayPromptTokens) || 0 : 0,
+      todayCompletionTokens: sameDay ? Number(parsed.todayCompletionTokens) || 0 : 0,
       monthKey,
-      monthCount: parsed.monthKey === monthKey ? Number(parsed.monthCount) || 0 : 0,
+      monthCount: sameMonth ? Number(parsed.monthCount) || 0 : 0,
+      monthPromptTokens: sameMonth ? Number(parsed.monthPromptTokens) || 0 : 0,
+      monthCompletionTokens: sameMonth ? Number(parsed.monthCompletionTokens) || 0 : 0,
       totalCount: Number(parsed.totalCount) || 0,
+      totalPromptTokens: Number(parsed.totalPromptTokens) || 0,
+      totalCompletionTokens: Number(parsed.totalCompletionTokens) || 0,
+      pricePerMillionCny: Math.max(0, Number(parsed.pricePerMillionCny) || 0),
     };
   } catch {
-    return { todayDate: today, todayCount: 0, monthKey, monthCount: 0, totalCount: 0 };
+    return empty;
   }
 }
 
-export function recordAIUsage(): void {
+export function recordAIUsage(usage?: {
+  promptTokens?: number;
+  completionTokens?: number;
+  totalTokens?: number;
+}): void {
   const current = loadAIUsage();
+  const p = Math.max(0, Math.round(Number(usage?.promptTokens) || 0));
+  const c = Math.max(0, Math.round(Number(usage?.completionTokens) || 0));
+  const totalFallback =
+    p === 0 && c === 0 ? Math.max(0, Math.round(Number(usage?.totalTokens) || 0)) : 0;
+
   const next: AIUsageStats = {
     todayDate: current.todayDate,
     todayCount: current.todayCount + 1,
+    todayPromptTokens: current.todayPromptTokens + p + totalFallback,
+    todayCompletionTokens: current.todayCompletionTokens + c,
     monthKey: current.monthKey,
     monthCount: current.monthCount + 1,
+    monthPromptTokens: current.monthPromptTokens + p + totalFallback,
+    monthCompletionTokens: current.monthCompletionTokens + c,
     totalCount: current.totalCount + 1,
+    totalPromptTokens: current.totalPromptTokens + p + totalFallback,
+    totalCompletionTokens: current.totalCompletionTokens + c,
+    pricePerMillionCny: current.pricePerMillionCny,
+  };
+  localStorage.setItem(AI_USAGE_KEY, JSON.stringify(next));
+}
+
+export function saveAIPricePerMillion(priceCny: number): void {
+  const current = loadAIUsage();
+  const next: AIUsageStats = {
+    ...current,
+    pricePerMillionCny: Math.max(0, Number(priceCny) || 0),
   };
   localStorage.setItem(AI_USAGE_KEY, JSON.stringify(next));
 }
 
 export function resetAIUsage(): void {
+  const current = loadAIUsage();
   const today = getTodayDateString();
   localStorage.setItem(
     AI_USAGE_KEY,
     JSON.stringify({
       todayDate: today,
       todayCount: 0,
+      todayPromptTokens: 0,
+      todayCompletionTokens: 0,
       monthKey: today.slice(0, 7),
       monthCount: 0,
+      monthPromptTokens: 0,
+      monthCompletionTokens: 0,
       totalCount: 0,
+      totalPromptTokens: 0,
+      totalCompletionTokens: 0,
+      pricePerMillionCny: current.pricePerMillionCny,
     }),
   );
 }

@@ -90,6 +90,11 @@ async function requestFoodEstimation(
 
   const data = (await res.json()) as {
     choices?: Array<{ message?: { content?: string | null } }>;
+    usage?: {
+      prompt_tokens?: number;
+      completion_tokens?: number;
+      total_tokens?: number;
+    };
   };
   const content = data.choices?.[0]?.message?.content;
   if (!content) {
@@ -97,7 +102,11 @@ async function requestFoodEstimation(
   }
 
   const parsed = extractJsonObject(content);
-  recordAIUsage();
+  recordAIUsage({
+    promptTokens: data.usage?.prompt_tokens,
+    completionTokens: data.usage?.completion_tokens,
+    totalTokens: data.usage?.total_tokens,
+  });
 
   return {
     name: typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim() : '识别食物',
