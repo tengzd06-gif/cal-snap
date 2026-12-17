@@ -111,9 +111,14 @@ export function SnapReviewModal({
             />
             <div className="min-w-0 flex-1 space-y-1.5">
               {status === 'analyzing' && (
-                <div className="flex items-center gap-2 text-xs font-medium text-[#34C759]">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>正在识别食物与估算营养...</span>
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-xs font-medium text-[#234E3E]">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>正在识别食物与估算营养...</span>
+                  </div>
+                  <p className="text-[11px] text-stone-400">
+                    支持单餐与多道菜同框，单盘近拍更准
+                  </p>
                 </div>
               )}
 

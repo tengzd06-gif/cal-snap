@@ -12,8 +12,9 @@ export interface FoodEstimation {
 
 const SYSTEM_PROMPT = `你是一位专业的健身营养师与食物热量估算助手。
 请根据用户提供的食物照片、食品包装袋/营养成分表，或一句话食物描述，识别食物内容并计算热量（kcal）与三大营养素（碳水、蛋白质、脂肪，单位克）：
-1. 如果是日常食物照片或文字描述：估算整份食物的总热量与三大营养素。
-2. 如果是食品包装袋或营养成分表：优先读取标签真实数据；若能量单位为千焦（kJ），必须除以 4.184 换算为千卡（kcal）；若能看清净含量则按整包/整瓶折算，看不清则按标签基准（如每100g/每份）返回并在 note 中写明。
+1. 如果是单道日常食物或文字描述：估算整份食物的总热量与三大营养素。
+2. 如果照片中有多道菜（如几菜一汤或拼盘）：将所有可见菜品合并估算为一餐总和，name 用 "+" 简短串联主要菜名（如：炒青菜+番茄蛋汤+蛋炒饭），calories/carbs/protein/fat 为各菜品之和。
+3. 如果是食品包装袋或营养成分表：优先读取标签真实数据；若能量单位为千焦（kJ），必须除以 4.184 换算为千卡（kcal）；若能看清净含量则按整包/整瓶折算，看不清则按标签基准（如每100g/每份）返回并在 note 中写明。
 必须只返回纯 JSON 对象，不要包含任何多余文字或解释，字段格式严格如下：
 {
   "name": "简短中文食物名称（如：照烧鸡腿饭）",
@@ -66,7 +67,7 @@ async function requestFoodEstimation(
       body: JSON.stringify({
         model,
         temperature: 0.2,
-        max_tokens: 400,
+        max_tokens: 1500,
         messages: [
           { role: 'system', content: SYSTEM_PROMPT },
           { role: 'user', content: userContent },
@@ -89,16 +90,48 @@ async function requestFoodEstimation(
   }
 
   const data = (await res.json()) as {
-    choices?: Array<{ message?: { content?: string | null } }>;
+    choices?: Array<{
+      finish_reason?: string | null;
+      message?: {
+        content?: string | Array<{ type?: string; text?: string }> | null;
+        reasoning_content?: string | null;
+      };
+    }>;
     usage?: {
       prompt_tokens?: number;
       completion_tokens?: number;
       total_tokens?: number;
     };
   };
-  const content = data.choices?.[0]?.message?.content;
+
+  const choice = data.choices?.[0];
+  const rawContent = choice?.message?.content;
+  let content = '';
+
+  if (typeof rawContent === 'string') {
+    content = rawContent.trim();
+  } else if (Array.isArray(rawContent)) {
+    content = rawContent
+      .map((part) => (typeof part?.text === 'string' ? part.text : ''))
+      .join('')
+      .trim();
+  }
+
+  if (!content && typeof choice?.message?.reasoning_content === 'string') {
+    const match = choice.message.reasoning_content.match(/\{[\s\S]*\}/);
+    if (match) {
+      content = match[0];
+    }
+  }
+
   if (!content) {
-    throw new Error('模型返回内容为空，请重试');
+    const reason = choice?.finish_reason;
+    if (reason === 'length') {
+      throw new Error('模型思考内容过长被截断，请重试或单盘近拍（finish_reason: length）');
+    }
+    throw new Error(
+      reason ? `模型返回内容为空（finish_reason: ${reason}）` : '模型返回内容为空，请重试',
+    );
   }
 
   const parsed = extractJsonObject(content);
