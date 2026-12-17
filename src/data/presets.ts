@@ -1,6 +1,7 @@
 export interface FoodPreset {
   id: string;
   name: string;
+  emoji?: string;
   category: '蛋白' | '主食' | '蔬果' | '饮品油脂';
   unitType: 'g' | 'serving';
   unitLabel: string; // e.g. 'g' or '个' / '勺' / '杯'
@@ -10,6 +11,66 @@ export interface FoodPreset {
   carbs: number;
   protein: number;
   fat: number;
+}
+
+const FOOD_EMOJI_MAP: Record<string, string> = {
+  'chicken-breast': '🍗',
+  'boiled-egg': '🥚',
+  'egg-white': '🥚',
+  'whey-protein': '🥤',
+  'lean-beef': '🥩',
+  shrimp: '🦐',
+  salmon: '🐟',
+  tofu: '🧈',
+  'skim-milk': '🥛',
+  'greek-yogurt': '🥣',
+  'cooked-rice': '🍚',
+  'brown-rice': '🌾',
+  oats: '🥣',
+  'sweet-potato': '🍠',
+  'whole-wheat-bread': '🍞',
+  corn: '🌽',
+  'soba-noodles': '🍜',
+  broccoli: '🥦',
+  banana: '🍌',
+  apple: '🍎',
+  'tomato-cucumber': '🥗',
+  americano: '☕',
+  latte: '🥛',
+  almonds: '🥜',
+  avocado: '🥑',
+  'olive-oil': '🫒',
+};
+
+export function getFoodEmoji(id: string): string {
+  return FOOD_EMOJI_MAP[id] ?? '🍽️';
+}
+
+/**
+ * Compute a 1..5 nutrition score & color ('green' | 'amber') from real macros.
+ */
+export function getNutritionRating(item: {
+  calories: number;
+  protein: number;
+  fat: number;
+}): { score: number; tone: 'green' | 'amber' } {
+  const cal = Math.max(1, item.calories);
+  const proteinRatio = (item.protein * 4) / cal;
+  const fatRatio = (item.fat * 9) / cal;
+
+  if (fatRatio > 0.55) {
+    return { score: 2, tone: 'amber' };
+  }
+  if (proteinRatio >= 0.45 && fatRatio < 0.3) {
+    return { score: 5, tone: 'green' };
+  }
+  if (proteinRatio >= 0.2 || cal <= 120) {
+    return { score: 4, tone: 'green' };
+  }
+  if (fatRatio > 0.35) {
+    return { score: 3, tone: 'amber' };
+  }
+  return { score: 4, tone: 'green' };
 }
 
 export interface ExercisePreset {

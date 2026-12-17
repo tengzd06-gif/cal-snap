@@ -350,6 +350,7 @@ export default function App() {
         onClose={() => setEntryModal(null)}
         onSaveFood={handleSaveFood}
         onSaveExercise={handleSaveExercise}
+        onTriggerAI={() => setSnapSheetOpen(true)}
       />
     </div>
   );
