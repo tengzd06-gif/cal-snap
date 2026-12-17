@@ -19,7 +19,6 @@ import {
   Sparkles,
   Upload,
   User,
-  X,
 } from 'lucide-react';
 import type {
   ActivityLevel,
@@ -34,6 +33,7 @@ import type {
 import { generateGoalPlan, testAIConnection } from '../lib/ai';
 import { exportAllLogs, getLogsInDateRange, replaceAllLogs } from '../lib/db';
 import type { StreakSummary } from '../lib/streak';
+import { EdgeSwipeBack } from './EdgeSwipeBack';
 import { StreakCard } from './StreakCard';
 import {
   PROVIDER_PRESETS,
@@ -396,37 +396,35 @@ export function SettingsModal({
     setLockMsg(enabled ? '隐私锁已开启，下次打开生效' : '隐私锁已关闭');
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[#F7F5F0] text-stone-900">
-      <div className="mx-auto flex h-full w-full max-w-md flex-col">
-        {/* Header */}
-        <header className="flex items-center justify-between px-5 pt-[max(1rem,calc(0.5rem+env(safe-area-inset-top)))] pb-3">
-          {view === 'menu' ? (
-            <h2 className="text-xl font-bold tracking-tight text-stone-900">
-              {VIEW_TITLES[view]}
-            </h2>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setView('menu')}
-              className="inline-flex items-center gap-1 text-sm font-semibold text-[#234E3E] active:opacity-70"
-            >
-              <ChevronLeft className="h-4 w-4" />
-              <span>{VIEW_TITLES[view]}</span>
-            </button>
-          )}
+  if (!isOpen) return null;
 
+  const isSubView = view !== 'menu';
+
+  const headerAndContent = (
+    <div className="mx-auto flex h-full w-full max-w-md flex-col">
+      {/* Header */}
+      <header className="flex items-center justify-between px-5 pt-[max(1rem,calc(0.5rem+env(safe-area-inset-top)))] pb-3">
+        {!isSubView ? (
+          <h2 className="text-[22px] font-bold tracking-tight text-stone-900">
+            {VIEW_TITLES[view]}
+          </h2>
+        ) : (
           <button
             type="button"
-            onClick={onClose}
-            aria-label="关闭设置"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-stone-500 shadow-[0_1px_6px_rgba(35,40,32,0.05)] transition active:scale-95"
+            onClick={() => setView('menu')}
+            className="inline-flex items-center gap-1 text-sm font-semibold text-[#234E3E] active:opacity-70"
           >
-            <X className="h-4 w-4" />
+            <ChevronLeft className="h-4 w-4" />
+            <span>{VIEW_TITLES[view]}</span>
           </button>
-        </header>
+        )}
+      </header>
 
-        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-2 pb-8">
+      <div
+        className={`flex-1 space-y-4 overflow-y-auto px-5 py-2 ${
+          isSubView ? 'pb-[max(2rem,env(safe-area-inset-bottom))]' : 'pb-24'
+        }`}
+      >
           {view === 'menu' && (
             <>
               <StreakCard
@@ -1173,7 +1171,7 @@ export function SettingsModal({
 
           {view === 'about' && (
             <div className="rounded-[24px] bg-white p-5 space-y-2.5">
-              <h3 className="text-base font-bold text-[#234E3E]">拍卡 CalSnap · v1.2</h3>
+              <h3 className="text-base font-bold text-[#234E3E]">拍卡 CalSnap · v1.0.0</h3>
               <p className="text-xs leading-relaxed text-stone-500">
                 面向手机端优先的极简热量、营养与体重记录 PWA 工具。坚持零后端、无会员、无广告，所有数据仅保存在当前设备本地（localStorage + IndexedDB），AI 请求由浏览器直连你自填的 API。
               </p>
@@ -1181,6 +1179,22 @@ export function SettingsModal({
           )}
         </div>
       </div>
+  );
+
+  if (isSubView) {
+    return (
+      <EdgeSwipeBack
+        onBack={() => setView('menu')}
+        className="fixed inset-0 z-50 flex flex-col bg-[#F7F5F0] text-stone-900"
+      >
+        {headerAndContent}
+      </EdgeSwipeBack>
+    );
+  }
+
+  return (
+    <div className="flex flex-1 flex-col text-stone-900">
+      {headerAndContent}
     </div>
   );
 }

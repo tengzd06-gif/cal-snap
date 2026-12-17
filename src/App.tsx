@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
-import { BarChart3, Camera, Droplets, Flame, Image as ImageIcon, Plus, User } from 'lucide-react';
+import { BarChart3, Camera, Flame, Home, Image as ImageIcon, Plus, User } from 'lucide-react';
 import { CalorieDashboard } from './components/CalorieDashboard';
 import { DateNav } from './components/DateNav';
 import { EntryModal, type EntryModalState } from './components/EntryModal';
@@ -9,6 +9,7 @@ import { NutritionDetailModal } from './components/NutritionDetailModal';
 import { ReportModal } from './components/ReportModal';
 import { SettingsModal } from './components/SettingsModal';
 import { SnapReviewModal } from './components/SnapReviewModal';
+import { SplashScreen } from './components/SplashScreen';
 import {
   deleteExerciseLog,
   deleteFoodLog,
@@ -49,8 +50,7 @@ export default function App() {
     computeStreakSummary([], [], getTodayDateString()),
   );
 
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [reportOpen, setReportOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<'today' | 'report' | 'me'>('today');
   const [detailOpen, setDetailOpen] = useState(false);
   const [entryModal, setEntryModal] = useState<EntryModalState>(null);
   const [snapSheetOpen, setSnapSheetOpen] = useState(false);
@@ -204,61 +204,106 @@ export default function App() {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-[#F7F5F0] bg-[radial-gradient(ellipse_at_top,rgba(217,119,69,0.09),transparent_52%)] text-stone-900">
-      <header className="flex items-end justify-between px-5 pt-[max(0.875rem,calc(0.5rem+env(safe-area-inset-top)))] pb-2">
-        <div>
-          <p className="text-[11px] font-medium tracking-wide text-stone-400">
-            {headerDateText}
-          </p>
-          <h1 className="mt-0.5 text-[26px] font-bold tracking-tight text-stone-900 leading-none">
-            拍卡
-          </h1>
-        </div>
+      <SplashScreen />
 
-        <div className="flex items-center gap-1.5">
-          <DateNav selectedDate={selectedDate} onChangeDate={setSelectedDate} />
+      {activeTab === 'today' && (
+        <>
+          <header className="flex items-end justify-between px-5 pt-[max(0.875rem,calc(0.5rem+env(safe-area-inset-top)))] pb-2">
+            <div>
+              <p className="text-[11px] font-medium tracking-wide text-stone-400">
+                {headerDateText}
+              </p>
+              <h1 className="mt-0.5 text-[26px] font-bold tracking-tight text-stone-900 leading-none">
+                拍卡
+              </h1>
+            </div>
 
-          <button
-            type="button"
-            aria-label="连续打卡记录"
-            onClick={() => setSettingsOpen(true)}
-            className={`inline-flex h-9 items-center gap-1 rounded-full px-2.5 text-xs font-bold tabular-nums shadow-[0_1px_6px_rgba(35,40,32,0.05)] transition active:scale-95 ${
-              streakSummary.todayChecked
-                ? 'bg-[#FDF3EC] text-[#D97745]'
-                : 'bg-white text-stone-500'
-            }`}
-          >
-            <Flame
-              className={`h-3.5 w-3.5 ${
-                streakSummary.currentStreak > 0 ? 'fill-[#D97745]/25 text-[#D97745]' : ''
-              }`}
+            <div className="flex items-center gap-1.5">
+              <DateNav selectedDate={selectedDate} onChangeDate={setSelectedDate} />
+
+              <button
+                type="button"
+                aria-label="连续打卡记录"
+                onClick={() => setActiveTab('me')}
+                className={`inline-flex h-9 items-center gap-1 rounded-full px-2.5 text-xs font-bold tabular-nums shadow-[0_1px_6px_rgba(35,40,32,0.05)] transition active:scale-95 ${
+                  streakSummary.todayChecked
+                    ? 'bg-[#FDF3EC] text-[#D97745]'
+                    : 'bg-white text-stone-500'
+                }`}
+              >
+                <Flame
+                  className={`h-3.5 w-3.5 ${
+                    streakSummary.currentStreak > 0 ? 'fill-[#D97745]/25 text-[#D97745]' : ''
+                  }`}
+                />
+                <span>{streakSummary.currentStreak}</span>
+              </button>
+            </div>
+          </header>
+
+          <main className="flex-1 space-y-4 px-5 pt-2 pb-28">
+            <CalorieDashboard
+              targets={targets}
+              totalIntake={totals.totalIntake}
+              totalBurn={totals.totalBurn}
+              totalCarbs={totals.totalCarbs}
+              totalProtein={totals.totalProtein}
+              totalFat={totals.totalFat}
+              totalSodium={totals.totalSodium}
+              waterMl={waterMl}
+              onOpenDetail={() => setDetailOpen(true)}
+              onQuickDrink={() => void handleAdjustWater(250)}
             />
-            <span>{streakSummary.currentStreak}</span>
-          </button>
-        </div>
-      </header>
 
-      <main className="flex-1 space-y-4 px-5 pt-2 pb-28">
-        <CalorieDashboard
+            <LogList
+              items={unifiedLogs}
+              onEditFood={(entry) => setEntryModal({ mode: 'food', initial: entry })}
+              onDeleteFood={(id) => void handleDeleteFood(id)}
+              onEditExercise={(entry) => setEntryModal({ mode: 'exercise', initial: entry })}
+              onDeleteExercise={(id) => void handleDeleteExercise(id)}
+              onQuickLogFood={(preset) => void handleQuickLogFood(preset)}
+            />
+          </main>
+        </>
+      )}
+
+      {activeTab === 'report' && (
+        <ReportModal
+          isOpen
           targets={targets}
-          totalIntake={totals.totalIntake}
-          totalBurn={totals.totalBurn}
-          totalCarbs={totals.totalCarbs}
-          totalProtein={totals.totalProtein}
-          totalFat={totals.totalFat}
-          totalSodium={totals.totalSodium}
-          waterMl={waterMl}
-          onOpenDetail={() => setDetailOpen(true)}
+          onClose={() => setActiveTab('today')}
+          onSelectDate={(ymd) => {
+            setSelectedDate(ymd);
+            setActiveTab('today');
+          }}
         />
+      )}
 
-        <LogList
-          items={unifiedLogs}
-          onEditFood={(entry) => setEntryModal({ mode: 'food', initial: entry })}
-          onDeleteFood={(id) => void handleDeleteFood(id)}
-          onEditExercise={(entry) => setEntryModal({ mode: 'exercise', initial: entry })}
-          onDeleteExercise={(id) => void handleDeleteExercise(id)}
-          onQuickLogFood={(preset) => void handleQuickLogFood(preset)}
+      {activeTab === 'me' && (
+        <SettingsModal
+          isOpen
+          initialSettings={aiSettings}
+          initialTargets={targets}
+          initialWeightKg={weightKg}
+          streakSummary={streakSummary}
+          onJumpToDate={(ymd) => {
+            setSelectedDate(ymd);
+            setActiveTab('today');
+          }}
+          onClose={() => setActiveTab('today')}
+          onSave={(nextSettings, nextTargets, nextWeightKg) => {
+            setAiSettings(nextSettings);
+            setTargets(nextTargets);
+            setWeightKg(nextWeightKg);
+          }}
+          onRestored={() => {
+            setAiSettings(loadAISettings());
+            setTargets(loadMacroTargets());
+            setWeightKg(loadUserWeight());
+            void refreshLogs(selectedDate);
+          }}
         />
-      </main>
+      )}
 
       {toast && (
         <div className="fixed bottom-24 left-1/2 z-40 -translate-x-1/2 rounded-full bg-zinc-900 px-4 py-2 text-xs text-white shadow-lg">
@@ -287,20 +332,28 @@ export default function App() {
         <div className="grid grid-cols-5 items-center">
           <button
             type="button"
+            onClick={() => setActiveTab('today')}
+            className={`flex flex-col items-center justify-center gap-1 py-1 text-[10px] transition active:opacity-60 ${
+              activeTab === 'today'
+                ? 'font-semibold text-[#234E3E]'
+                : 'font-medium text-stone-400'
+            }`}
+          >
+            <Home
+              className={`h-[20px] w-[20px] stroke-[1.8] ${
+                activeTab === 'today' ? 'text-[#234E3E]' : 'text-stone-500'
+              }`}
+            />
+            <span>今日</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setEntryModal({ mode: 'food' })}
             className="flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium text-stone-500 transition active:opacity-60"
           >
             <Plus className="h-[20px] w-[20px] stroke-[1.8] text-stone-700" />
             <span>记一笔</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => void handleAdjustWater(250)}
-            className="flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium text-stone-500 transition active:scale-95"
-          >
-            <Droplets className="h-[20px] w-[20px] stroke-[1.8] text-[#5B8291]" />
-            <span>喝水</span>
           </button>
 
           <button
@@ -316,20 +369,36 @@ export default function App() {
 
           <button
             type="button"
-            onClick={() => setReportOpen(true)}
-            className="flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium text-stone-500 transition active:opacity-60"
+            onClick={() => setActiveTab('report')}
+            className={`flex flex-col items-center justify-center gap-1 py-1 text-[10px] transition active:opacity-60 ${
+              activeTab === 'report'
+                ? 'font-semibold text-[#234E3E]'
+                : 'font-medium text-stone-400'
+            }`}
           >
-            <BarChart3 className="h-[20px] w-[20px] stroke-[1.8] text-stone-700" />
+            <BarChart3
+              className={`h-[20px] w-[20px] stroke-[1.8] ${
+                activeTab === 'report' ? 'text-[#234E3E]' : 'text-stone-500'
+              }`}
+            />
             <span>周报</span>
           </button>
 
           <button
             type="button"
-            onClick={() => setSettingsOpen(true)}
-            className="relative flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium text-stone-500 transition active:opacity-60"
+            onClick={() => setActiveTab('me')}
+            className={`relative flex flex-col items-center justify-center gap-1 py-1 text-[10px] transition active:opacity-60 ${
+              activeTab === 'me'
+                ? 'font-semibold text-[#234E3E]'
+                : 'font-medium text-stone-400'
+            }`}
           >
             <span className="relative">
-              <User className="h-[20px] w-[20px] stroke-[1.8] text-stone-700" />
+              <User
+                className={`h-[20px] w-[20px] stroke-[1.8] ${
+                  activeTab === 'me' ? 'text-[#234E3E]' : 'text-stone-500'
+                }`}
+              />
               {!aiSettings.apiKey.trim() && (
                 <span
                   aria-hidden="true"
@@ -359,7 +428,7 @@ export default function App() {
                   type="button"
                   onClick={() => {
                     setSnapSheetOpen(false);
-                    setSettingsOpen(true);
+                    setActiveTab('me');
                   }}
                   className="font-semibold text-[#007AFF]"
                 >
@@ -406,39 +475,9 @@ export default function App() {
           selectedDate={selectedDate}
           onClose={() => setCapturedImage(null)}
           onSave={handleSaveFood}
-          onOpenSettings={() => setSettingsOpen(true)}
+          onOpenSettings={() => setActiveTab('me')}
         />
       )}
-
-      {settingsOpen && (
-        <SettingsModal
-          isOpen={settingsOpen}
-          initialSettings={aiSettings}
-          initialTargets={targets}
-          initialWeightKg={weightKg}
-          streakSummary={streakSummary}
-          onJumpToDate={(ymd) => setSelectedDate(ymd)}
-          onClose={() => setSettingsOpen(false)}
-          onSave={(nextSettings, nextTargets, nextWeightKg) => {
-            setAiSettings(nextSettings);
-            setTargets(nextTargets);
-            setWeightKg(nextWeightKg);
-          }}
-          onRestored={() => {
-            setAiSettings(loadAISettings());
-            setTargets(loadMacroTargets());
-            setWeightKg(loadUserWeight());
-            void refreshLogs(selectedDate);
-          }}
-        />
-      )}
-
-      <ReportModal
-        isOpen={reportOpen}
-        targets={targets}
-        onClose={() => setReportOpen(false)}
-        onSelectDate={(ymd) => setSelectedDate(ymd)}
-      />
 
       <NutritionDetailModal
         isOpen={detailOpen}

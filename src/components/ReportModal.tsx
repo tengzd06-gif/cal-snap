@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, Flame, Scale, Utensils, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Flame, Scale, Utensils } from 'lucide-react';
 import { getLogsInDateRange } from '../lib/db';
 import { getTodayDateString } from '../lib/storage';
 import type { ExerciseEntry, FoodEntry, MacroTargets, WeightEntry } from '../types';
@@ -542,16 +542,9 @@ export function ReportModal({
   };
 
   return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-stone-950/25 backdrop-blur-xs sm:items-center"
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="flex h-[92dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[28px] bg-[#F7F5F0] text-stone-900 shadow-2xl sm:rounded-[28px]"
-      >
-        {/* Top Switcher */}
-        <div className="relative flex items-center justify-center px-5 pt-4 pb-2">
+    <div className="flex flex-1 flex-col pb-24 text-stone-900">
+      {/* Top Switcher */}
+      <div className="relative flex items-center justify-center px-5 pt-[max(0.875rem,calc(0.5rem+env(safe-area-inset-top)))] pb-2">
           <div className="inline-flex items-center rounded-full bg-[#ECE9E0] p-1">
             <button
               type="button"
@@ -572,15 +565,6 @@ export function ReportModal({
               月报
             </button>
           </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="关闭复盘"
-            className="absolute right-4 flex h-8 w-8 items-center justify-center rounded-full bg-white text-stone-500 shadow-xs active:scale-95"
-          >
-            <X className="h-4 w-4" />
-          </button>
         </div>
 
         {/* Period Nav */}
@@ -889,7 +873,7 @@ export function ReportModal({
           </div>
         </div>
 
-        <div className="border-t border-stone-200/70 bg-white px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="px-5 pt-3">
           <button
             type="button"
             disabled={exporting}
@@ -901,6 +885,5 @@ export function ReportModal({
           </button>
         </div>
       </div>
-    </div>
   );
 }

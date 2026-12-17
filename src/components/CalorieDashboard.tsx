@@ -11,6 +11,7 @@ interface CalorieDashboardProps {
   totalSodium: number;
   waterMl: number;
   onOpenDetail: () => void;
+  onQuickDrink: () => void;
 }
 
 interface MacroColumnProps {
@@ -76,6 +77,7 @@ export function CalorieDashboard({
   totalSodium,
   waterMl,
   onOpenDetail,
+  onQuickDrink,
 }: CalorieDashboardProps) {
   const netCalories = totalIntake - totalBurn;
   const remaining = targets.calories - netCalories;
@@ -92,14 +94,21 @@ export function CalorieDashboard({
   const activeLength = arcLength * progress;
 
   return (
-    <button
-      type="button"
+    <div
+      role="button"
+      tabIndex={0}
       onClick={onOpenDetail}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onOpenDetail();
+        }
+      }}
       aria-label="查看微营养与饮水详情"
-      className="relative block w-full rounded-[28px] bg-white px-5 pt-4 pb-5 text-left shadow-[0_2px_20px_rgba(35,40,32,0.04)] transition active:scale-[0.99]"
+      className="relative block w-full cursor-pointer rounded-[28px] bg-white px-5 pt-4 pb-5 text-left shadow-[0_2px_20px_rgba(35,40,32,0.04)] transition active:scale-[0.99]"
     >
-      {/* Subtle Top-Right Detail Hint */}
-      <div className="flex items-center justify-end gap-1 text-[11px] font-medium text-stone-400">
+      {/* Subtle Top-Right Water Quick +250 & Detail Hint */}
+      <div className="flex items-center justify-end gap-1.5 text-[11px] font-medium text-stone-400">
         {isSodiumOver && (
           <span
             aria-hidden="true"
@@ -108,6 +117,16 @@ export function CalorieDashboard({
         )}
         <Droplets className="h-3 w-3 text-[#5B8291]" />
         <span className="tabular-nums">{waterMl}ml</span>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onQuickDrink();
+          }}
+          className="rounded-full bg-[#EEF5F7] px-2 py-0.5 text-[10px] font-semibold text-[#5B8291] transition active:scale-95"
+        >
+          +250
+        </button>
         <ChevronRight className="h-3.5 w-3.5 text-stone-300" />
       </div>
 
@@ -204,6 +223,6 @@ export function CalorieDashboard({
           barColor="bg-[#D97745]"
         />
       </div>
-    </button>
+    </div>
   );
 }

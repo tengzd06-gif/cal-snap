@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Droplets, Sparkles, X } from 'lucide-react';
+import { ChevronLeft, Droplets, Sparkles } from 'lucide-react';
 import { streamDailyNutritionAnalysis } from '../lib/ai';
 import type { AISettings, FoodEntry, MacroTargets } from '../types';
+import { EdgeSwipeBack } from './EdgeSwipeBack';
 
 interface NutritionDetailModalProps {
   isOpen: boolean;
@@ -150,30 +151,22 @@ export function NutritionDetailModal({
   };
 
   return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-stone-950/25 backdrop-blur-xs sm:items-center"
+    <EdgeSwipeBack
+      onBack={onClose}
+      className="fixed inset-0 z-50 flex flex-col bg-[#F7F5F0] text-stone-900"
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[28px] bg-[#F7F5F0] text-stone-900 shadow-2xl sm:rounded-[28px]"
-      >
-        <div className="flex items-center justify-between px-5 pt-4 pb-3">
-          <div>
-            <p className="text-[11px] font-medium text-stone-400">{selectedDate}</p>
-            <h2 className="text-lg font-bold tracking-tight text-stone-900">
-              微营养与饮水详情
-            </h2>
-          </div>
+      <div className="mx-auto flex h-full w-full max-w-md flex-col">
+        <header className="flex items-center justify-between px-5 pt-[max(1rem,calc(0.5rem+env(safe-area-inset-top)))] pb-3">
           <button
             type="button"
             onClick={onClose}
-            aria-label="关闭详情"
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-stone-500 shadow-xs transition active:scale-95"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-[#234E3E] active:opacity-70"
           >
-            <X className="h-4 w-4" />
+            <ChevronLeft className="h-4 w-4" />
+            <span>微营养与饮水详情</span>
           </button>
-        </div>
+          <span className="text-[11px] font-medium text-stone-400">{selectedDate}</span>
+        </header>
 
         <div className="flex-1 space-y-3.5 overflow-y-auto px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           {/* 1. Micronutrients */}
@@ -334,6 +327,6 @@ export function NutritionDetailModal({
           </div>
         </div>
       </div>
-    </div>
+    </EdgeSwipeBack>
   );
 }
