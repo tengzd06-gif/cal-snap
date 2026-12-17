@@ -1,11 +1,19 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { Flame, Utensils } from 'lucide-react';
+import { ChevronDown, Flame, Utensils } from 'lucide-react';
 import {
   FOOD_PRESETS,
   QUICK_LOG_FOOD_IDS,
   scaleFoodPreset,
   type FoodPreset,
 } from '../data/presets';
+import {
+  DISPLAY_MEAL_LABELS,
+  DISPLAY_MEAL_SLOTS,
+  computeMealBoundaries,
+  formatTimeHHMM,
+  resolveDisplayMealSlot,
+  type DisplayMealSlot,
+} from '../lib/mealTime';
 import type { ExerciseEntry, FoodEntry } from '../types';
 
 const QUICK_EMOJI: Record<string, string> = {
@@ -26,13 +34,6 @@ interface LogListProps {
   onEditExercise: (entry: ExerciseEntry) => void;
   onDeleteExercise: (id: string) => void;
   onQuickLogFood: (preset: FoodPreset) => void;
-}
-
-function formatTime(ts: number): string {
-  const d = new Date(ts);
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
-  return `${hh}:${mm}`;
 }
 
 interface SwipeRowProps {
@@ -162,6 +163,7 @@ export function LogList({
   onQuickLogFood,
 }: LogListProps) {
   const [openRowKey, setOpenRowKey] = useState<string | null>(null);
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
 
   if (items.length === 0) {
     const quickPresets = QUICK_LOG_FOOD_IDS.map((id) =>
@@ -201,85 +203,231 @@ export function LogList({
     );
   }
 
+  const renderFoodCard = (f: FoodEntry) => {
+    const rowKey = `food-${f.id}`;
+    return (
+      <SwipeToDeleteRow
+        key={rowKey}
+        rowKey={rowKey}
+        isOpen={openRowKey === rowKey}
+        onOpen={setOpenRowKey}
+        onTapContent={() => onEditFood(f)}
+        onDelete={() => onDeleteFood(f.id)}
+      >
+        {f.thumbnail ? (
+          <img
+            src={f.thumbnail}
+            alt={f.name}
+            className="h-12 w-12 shrink-0 rounded-xl object-cover"
+          />
+        ) : (
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#EEF4F1] text-[#234E3E]">
+            <Utensils className="h-5 w-5" />
+          </div>
+        )}
+
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="truncate text-sm font-semibold text-stone-900">{f.name}</p>
+            <span className="shrink-0 text-sm font-bold tabular-nums text-stone-900">
+              +{Math.round(f.calories)}{' '}
+              <span className="text-[11px] font-normal text-stone-400">kcal</span>
+            </span>
+          </div>
+          <div className="mt-1 flex items-center justify-between text-[11px] text-stone-400">
+            <span className="tabular-nums">
+              <span className="text-[#5B8291]">碳{Math.round(f.carbs)}g</span> ·{' '}
+              <span className="text-[#234E3E]">蛋{Math.round(f.protein)}g</span> ·{' '}
+              <span className="text-[#D97745]">脂{Math.round(f.fat)}g</span>
+            </span>
+            <span>{formatTimeHHMM(f.createdAt)}</span>
+          </div>
+        </div>
+      </SwipeToDeleteRow>
+    );
+  };
+
+  const renderExerciseCard = (ex: ExerciseEntry) => {
+    const rowKey = `ex-${ex.id}`;
+    return (
+      <SwipeToDeleteRow
+        key={rowKey}
+        rowKey={rowKey}
+        isOpen={openRowKey === rowKey}
+        onOpen={setOpenRowKey}
+        onTapContent={() => onEditExercise(ex)}
+        onDelete={() => onDeleteExercise(ex.id)}
+      >
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#FDF3EC] text-[#D97745]">
+          <Flame className="h-5 w-5" />
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="truncate text-sm font-semibold text-stone-900">{ex.name}</p>
+            <span className="shrink-0 text-sm font-bold tabular-nums text-[#D97745]">
+              -{Math.round(ex.calories)}{' '}
+              <span className="text-[11px] font-normal text-[#D97745]/70">kcal</span>
+            </span>
+          </div>
+          <div className="mt-1 flex items-center justify-between text-[11px] text-stone-400">
+            <span>运动消耗</span>
+            <span>{formatTimeHHMM(ex.createdAt)}</span>
+          </div>
+        </div>
+      </SwipeToDeleteRow>
+    );
+  };
+
+  const foodEntries: FoodEntry[] = [];
+  const exerciseEntries: ExerciseEntry[] = [];
+
+  for (const item of items) {
+    if (item.kind === 'food') {
+      foodEntries.push(item.data);
+    } else {
+      exerciseEntries.push(item.data);
+    }
+  }
+
+  const { lunchBoundaryMins, dinnerBoundaryMins } = computeMealBoundaries(foodEntries);
+  const foodGroups: Record<DisplayMealSlot, FoodEntry[]> = {
+    breakfast: [],
+    snack_morning: [],
+    lunch: [],
+    snack_afternoon: [],
+    dinner: [],
+    snack_night: [],
+  };
+
+  for (const entry of foodEntries) {
+    const slot = resolveDisplayMealSlot(entry, lunchBoundaryMins, dinnerBoundaryMins);
+    foodGroups[slot].push(entry);
+  }
+
+  const activeGroupKeys = [
+    ...DISPLAY_MEAL_SLOTS.filter((slotKey) => foodGroups[slotKey].length > 0),
+    ...(exerciseEntries.length > 0 ? ['exercise'] : []),
+  ];
+
+  const allCollapsed =
+    activeGroupKeys.length > 0 && activeGroupKeys.every((key) => collapsedGroups[key]);
+
+  const toggleGroup = (key: string) => {
+    setCollapsedGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const toggleAllGroups = () => {
+    const nextValue = !allCollapsed;
+    const nextState: Record<string, boolean> = {};
+    for (const key of activeGroupKeys) {
+      nextState[key] = nextValue;
+    }
+    setCollapsedGroups(nextState);
+  };
+
   return (
-    <div className="space-y-2.5">
-      {items.map((item) => {
-        if (item.kind === 'food') {
-          const f = item.data;
-          const rowKey = `food-${f.id}`;
+    <div className="space-y-3">
+      <div className="flex items-center justify-between px-1">
+        <h2 className="text-xs font-medium tracking-wide text-stone-400">
+          今日流水 ({items.length})
+        </h2>
+        {activeGroupKeys.length > 0 && (
+          <button
+            type="button"
+            onClick={toggleAllGroups}
+            className="text-[11px] font-medium text-stone-400 transition hover:text-stone-600 active:scale-95"
+          >
+            {allCollapsed ? '全部展开' : '全部收起'}
+          </button>
+        )}
+      </div>
+
+      <div className="space-y-3.5">
+        {DISPLAY_MEAL_SLOTS.map((slotKey) => {
+          const list = foodGroups[slotKey];
+          if (list.length === 0) return null;
+          const sorted = [...list].sort((a, b) => b.createdAt - a.createdAt);
+          const sumKcal = sorted.reduce((acc, f) => acc + Math.round(f.calories), 0);
+          const isCollapsed = Boolean(collapsedGroups[slotKey]);
+
           return (
-            <SwipeToDeleteRow
-              key={rowKey}
-              rowKey={rowKey}
-              isOpen={openRowKey === rowKey}
-              onOpen={setOpenRowKey}
-              onTapContent={() => onEditFood(f)}
-              onDelete={() => onDeleteFood(f.id)}
-            >
-              {f.thumbnail ? (
-                <img
-                  src={f.thumbnail}
-                  alt={f.name}
-                  className="h-12 w-12 shrink-0 rounded-xl object-cover"
-                />
-              ) : (
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#EEF4F1] text-[#234E3E]">
-                  <Utensils className="h-5 w-5" />
+            <section key={slotKey} className="space-y-2">
+              <button
+                type="button"
+                onClick={() => toggleGroup(slotKey)}
+                aria-expanded={!isCollapsed}
+                className={`flex w-full items-center justify-between text-left transition ${
+                  isCollapsed
+                    ? 'rounded-2xl bg-white/85 px-3.5 py-2.5 shadow-[0_1px_6px_rgba(35,40,32,0.03)] active:scale-[0.99]'
+                    : 'px-1 py-0.5'
+                }`}
+              >
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600">
+                  <span>{DISPLAY_MEAL_LABELS[slotKey]}</span>
+                  <span className="text-[11px] font-normal text-stone-400">
+                    ({sorted.length})
+                  </span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium tabular-nums text-stone-400">
+                  <span>+{sumKcal} kcal</span>
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                      isCollapsed ? '-rotate-90' : ''
+                    }`}
+                  />
+                </span>
+              </button>
+              {!isCollapsed && <div className="space-y-2.5">{sorted.map(renderFoodCard)}</div>}
+            </section>
+          );
+        })}
+
+        {exerciseEntries.length > 0 && (() => {
+          const isCollapsed = Boolean(collapsedGroups.exercise);
+          const sumBurn = exerciseEntries.reduce(
+            (acc, ex) => acc + Math.round(ex.calories),
+            0,
+          );
+
+          return (
+            <section className="space-y-2">
+              <button
+                type="button"
+                onClick={() => toggleGroup('exercise')}
+                aria-expanded={!isCollapsed}
+                className={`flex w-full items-center justify-between text-left transition ${
+                  isCollapsed
+                    ? 'rounded-2xl bg-white/85 px-3.5 py-2.5 shadow-[0_1px_6px_rgba(35,40,32,0.03)] active:scale-[0.99]'
+                    : 'px-1 py-0.5'
+                }`}
+              >
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D97745]">
+                  <span>运动</span>
+                  <span className="text-[11px] font-normal text-[#D97745]/70">
+                    ({exerciseEntries.length})
+                  </span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium tabular-nums text-[#D97745]/80">
+                  <span>-{sumBurn} kcal</span>
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                      isCollapsed ? '-rotate-90' : ''
+                    }`}
+                  />
+                </span>
+              </button>
+              {!isCollapsed && (
+                <div className="space-y-2.5">
+                  {[...exerciseEntries]
+                    .sort((a, b) => b.createdAt - a.createdAt)
+                    .map(renderExerciseCard)}
                 </div>
               )}
-
-              <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-2">
-                  <p className="truncate text-sm font-semibold text-stone-900">{f.name}</p>
-                  <span className="shrink-0 text-sm font-bold tabular-nums text-stone-900">
-                    +{Math.round(f.calories)}{' '}
-                    <span className="text-[11px] font-normal text-stone-400">kcal</span>
-                  </span>
-                </div>
-                <div className="mt-1 flex items-center justify-between text-[11px] text-stone-400">
-                  <span className="tabular-nums">
-                    <span className="text-[#5B8291]">碳{Math.round(f.carbs)}g</span> ·{' '}
-                    <span className="text-[#234E3E]">蛋{Math.round(f.protein)}g</span> ·{' '}
-                    <span className="text-[#D97745]">脂{Math.round(f.fat)}g</span>
-                  </span>
-                  <span>{formatTime(f.createdAt)}</span>
-                </div>
-              </div>
-            </SwipeToDeleteRow>
+            </section>
           );
-        }
-
-        const ex = item.data;
-        const rowKey = `ex-${ex.id}`;
-        return (
-          <SwipeToDeleteRow
-            key={rowKey}
-            rowKey={rowKey}
-            isOpen={openRowKey === rowKey}
-            onOpen={setOpenRowKey}
-            onTapContent={() => onEditExercise(ex)}
-            onDelete={() => onDeleteExercise(ex.id)}
-          >
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#FDF3EC] text-[#D97745]">
-              <Flame className="h-5 w-5" />
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <div className="flex items-baseline justify-between gap-2">
-                <p className="truncate text-sm font-semibold text-stone-900">{ex.name}</p>
-                <span className="shrink-0 text-sm font-bold tabular-nums text-[#D97745]">
-                  -{Math.round(ex.calories)}{' '}
-                  <span className="text-[11px] font-normal text-[#D97745]/70">kcal</span>
-                </span>
-              </div>
-              <div className="mt-1 flex items-center justify-between text-[11px] text-stone-400">
-                <span>运动消耗</span>
-                <span>{formatTime(ex.createdAt)}</span>
-              </div>
-            </div>
-          </SwipeToDeleteRow>
-        );
-      })}
+        })()}
+      </div>
     </div>
   );
 }

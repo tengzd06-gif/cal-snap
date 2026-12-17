@@ -11,8 +11,15 @@ import {
 } from '../data/presets';
 import { estimateFoodFromText } from '../lib/ai';
 import { getRecentFoods } from '../lib/db';
+import {
+  buildTimestampForDate,
+  formatTimeHHMM,
+  inferMealTypeFromTimestamp,
+  resolveMealType,
+} from '../lib/mealTime';
 import { loadAISettings } from '../lib/storage';
-import type { ExerciseEntry, FoodEntry } from '../types';
+import type { ExerciseEntry, FoodEntry, MealType } from '../types';
+import { MealTimeBar } from './MealTimeBar';
 
 export type EntryModalState =
   | { mode: 'food'; initial?: FoodEntry }
@@ -196,6 +203,12 @@ function FoodDeckBody({
   const [potassiumMg, setPotassiumMg] = useState(
     initial?.potassiumMg !== undefined ? String(initial.potassiumMg) : '0',
   );
+  const [mealType, setMealType] = useState<MealType>(() =>
+    initial ? resolveMealType(initial) : inferMealTypeFromTimestamp(Date.now()),
+  );
+  const [timeValue, setTimeValue] = useState(() =>
+    formatTimeHHMM(initial?.createdAt ?? Date.now()),
+  );
   const [saving, setSaving] = useState(false);
 
   // 1-line AI text estimation helper
@@ -267,8 +280,9 @@ function FoodDeckBody({
         fiber: scaled.fiber,
         sodiumMg: scaled.sodiumMg,
         potassiumMg: scaled.potassiumMg,
+        mealType,
         source: 'manual',
-        createdAt: Date.now(),
+        createdAt: buildTimestampForDate(selectedDate, timeValue),
       });
       onClose();
     } finally {
@@ -290,9 +304,10 @@ function FoodDeckBody({
         fiber: item.fiber,
         sodiumMg: item.sodiumMg,
         potassiumMg: item.potassiumMg,
+        mealType,
         thumbnail: item.thumbnail,
         source: item.source,
-        createdAt: Date.now(),
+        createdAt: buildTimestampForDate(selectedDate, timeValue),
       });
       onClose();
     } finally {
@@ -316,9 +331,14 @@ function FoodDeckBody({
         fiber: Math.max(0, Math.round(Number(fiber) || 0)),
         sodiumMg: Math.max(0, Math.round(Number(sodiumMg) || 0)),
         potassiumMg: Math.max(0, Math.round(Number(potassiumMg) || 0)),
+        mealType,
         thumbnail: initial?.thumbnail,
         source: initial?.source ?? 'manual',
-        createdAt: initial?.createdAt ?? Date.now(),
+        createdAt: buildTimestampForDate(
+          initial?.date ?? selectedDate,
+          timeValue,
+          initial?.createdAt,
+        ),
       });
       onClose();
     } finally {
@@ -684,6 +704,13 @@ function FoodDeckBody({
             </div>
           </div>
 
+          <MealTimeBar
+            mealType={mealType}
+            onChangeMealType={setMealType}
+            timeValue={timeValue}
+            onChangeTime={setTimeValue}
+          />
+
           <button
             type="button"
             disabled={saving}
@@ -694,7 +721,13 @@ function FoodDeckBody({
           </button>
         </div>
       ) : (customMode || initial) ? (
-        <div className="border-t border-stone-200/70 bg-white px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="space-y-3 border-t border-stone-200/70 bg-white px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <MealTimeBar
+            mealType={mealType}
+            onChangeMealType={setMealType}
+            timeValue={timeValue}
+            onChangeTime={setTimeValue}
+          />
           <button
             type="submit"
             form="custom-food-form"
@@ -809,6 +842,9 @@ function ExerciseDeckBody({
 
   const [name, setName] = useState(initial?.name ?? '');
   const [calories, setCalories] = useState(initial ? String(initial.calories) : '');
+  const [timeValue, setTimeValue] = useState(() =>
+    formatTimeHHMM(initial?.createdAt ?? Date.now()),
+  );
   const [saving, setSaving] = useState(false);
 
   const filteredPresets = useMemo(() => {
@@ -829,7 +865,7 @@ function ExerciseDeckBody({
         date: selectedDate,
         name: est.name,
         calories: est.calories,
-        createdAt: Date.now(),
+        createdAt: buildTimestampForDate(selectedDate, timeValue),
       });
       onClose();
     } finally {
@@ -847,7 +883,11 @@ function ExerciseDeckBody({
         date: initial?.date ?? selectedDate,
         name: name.trim(),
         calories: Math.max(0, Math.round(Number(calories) || 0)),
-        createdAt: initial?.createdAt ?? Date.now(),
+        createdAt: buildTimestampForDate(
+          initial?.date ?? selectedDate,
+          timeValue,
+          initial?.createdAt,
+        ),
       });
       onClose();
     } finally {
@@ -999,6 +1039,12 @@ function ExerciseDeckBody({
             </div>
           </div>
 
+          <MealTimeBar
+            timeValue={timeValue}
+            onChangeTime={setTimeValue}
+            accent="amber"
+          />
+
           <button
             type="button"
             disabled={saving}
@@ -1009,7 +1055,12 @@ function ExerciseDeckBody({
           </button>
         </div>
       ) : (customMode || initial) ? (
-        <div className="border-t border-stone-200/70 bg-white px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="space-y-3 border-t border-stone-200/70 bg-white px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <MealTimeBar
+            timeValue={timeValue}
+            onChangeTime={setTimeValue}
+            accent="amber"
+          />
           <button
             type="submit"
             form="custom-ex-form"

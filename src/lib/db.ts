@@ -1,10 +1,11 @@
-import type { ExerciseEntry, FoodEntry, WeightEntry } from '../types';
+import type { ExerciseEntry, FoodEntry, WaterEntry, WeightEntry } from '../types';
 
 const DB_NAME = 'cal-snap-db';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const FOOD_STORE = 'foodLogs';
 const EXERCISE_STORE = 'exerciseLogs';
 const WEIGHT_STORE = 'weightLogs';
+const WATER_STORE = 'waterLogs';
 
 function openDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -23,6 +24,10 @@ function openDB(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(WEIGHT_STORE)) {
         const weightStore = db.createObjectStore(WEIGHT_STORE, { keyPath: 'id' });
         weightStore.createIndex('by-date', 'date', { unique: false });
+      }
+      if (!db.objectStoreNames.contains(WATER_STORE)) {
+        const waterStore = db.createObjectStore(WATER_STORE, { keyPath: 'id' });
+        waterStore.createIndex('by-date', 'date', { unique: false });
       }
     };
 
@@ -103,6 +108,19 @@ export const saveWeightLog = (date: string, weightKg: number) =>
     createdAt: Date.now(),
   });
 
+export async function getWaterLogByDate(date: string): Promise<number> {
+  const items = await getAllByDate<WaterEntry>(WATER_STORE, date);
+  return items[0]?.amountMl ?? 0;
+}
+
+export const saveWaterLog = (date: string, amountMl: number) =>
+  putItem<WaterEntry>(WATER_STORE, {
+    id: date,
+    date,
+    amountMl: Math.max(0, Math.round(amountMl)),
+    createdAt: Date.now(),
+  });
+
 export async function getRecentFoods(limit = 6): Promise<FoodEntry[]> {
   const all = await getAllFromStore<FoodEntry>(FOOD_STORE);
   const sorted = all.sort((a, b) => b.createdAt - a.createdAt);
@@ -141,40 +159,43 @@ export async function exportAllLogs(): Promise<{
   foodLogs: FoodEntry[];
   exerciseLogs: ExerciseEntry[];
   weightLogs: WeightEntry[];
+  waterLogs: WaterEntry[];
 }> {
-  const [foodLogs, exerciseLogs, weightLogs] = await Promise.all([
+  const [foodLogs, exerciseLogs, weightLogs, waterLogs] = await Promise.all([
     getAllFromStore<FoodEntry>(FOOD_STORE),
     getAllFromStore<ExerciseEntry>(EXERCISE_STORE),
     getAllFromStore<WeightEntry>(WEIGHT_STORE),
+    getAllFromStore<WaterEntry>(WATER_STORE),
   ]);
-  return { foodLogs, exerciseLogs, weightLogs };
+  return { foodLogs, exerciseLogs, weightLogs, waterLogs };
 }
 
 export async function replaceAllLogs(
   foodLogs: FoodEntry[],
   exerciseLogs: ExerciseEntry[],
   weightLogs: WeightEntry[] = [],
+  waterLogs: WaterEntry[] = [],
 ): Promise<void> {
   const db = await openDB();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction([FOOD_STORE, EXERCISE_STORE, WEIGHT_STORE], 'readwrite');
+    const tx = db.transaction(
+      [FOOD_STORE, EXERCISE_STORE, WEIGHT_STORE, WATER_STORE],
+      'readwrite',
+    );
     const foodStore = tx.objectStore(FOOD_STORE);
     const exerciseStore = tx.objectStore(EXERCISE_STORE);
     const weightStore = tx.objectStore(WEIGHT_STORE);
+    const waterStore = tx.objectStore(WATER_STORE);
 
     foodStore.clear();
     exerciseStore.clear();
     weightStore.clear();
+    waterStore.clear();
 
-    for (const item of foodLogs) {
-      foodStore.put(item);
-    }
-    for (const item of exerciseLogs) {
-      exerciseStore.put(item);
-    }
-    for (const item of weightLogs) {
-      weightStore.put(item);
-    }
+    for (const item of foodLogs) foodStore.put(item);
+    for (const item of exerciseLogs) exerciseStore.put(item);
+    for (const item of weightLogs) weightStore.put(item);
+    for (const item of waterLogs) waterStore.put(item);
 
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);

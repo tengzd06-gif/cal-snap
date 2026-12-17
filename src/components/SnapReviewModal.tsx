@@ -2,7 +2,13 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Loader2, RefreshCw, Sparkles, X } from 'lucide-react';
 import { estimateFoodFromImage } from '../lib/ai';
 import type { ProcessedImage } from '../lib/image';
-import type { AISettings, FoodEntry } from '../types';
+import {
+  buildTimestampForDate,
+  formatTimeHHMM,
+  inferMealTypeFromTimestamp,
+} from '../lib/mealTime';
+import type { AISettings, FoodEntry, MealType } from '../types';
+import { MealTimeBar } from './MealTimeBar';
 
 interface SnapReviewModalProps {
   image: ProcessedImage;
@@ -36,6 +42,10 @@ export function SnapReviewModal({
   const [fiber, setFiber] = useState('0');
   const [sodiumMg, setSodiumMg] = useState('0');
   const [potassiumMg, setPotassiumMg] = useState('0');
+  const [mealType, setMealType] = useState<MealType>(() =>
+    inferMealTypeFromTimestamp(Date.now()),
+  );
+  const [timeValue, setTimeValue] = useState(() => formatTimeHHMM(Date.now()));
   const [saving, setSaving] = useState(false);
 
   const runEstimation = useCallback(
@@ -91,9 +101,10 @@ export function SnapReviewModal({
         fiber: Math.max(0, Math.round(Number(fiber) || 0)),
         sodiumMg: Math.max(0, Math.round(Number(sodiumMg) || 0)),
         potassiumMg: Math.max(0, Math.round(Number(potassiumMg) || 0)),
+        mealType,
         thumbnail: image.thumbnailDataUrl,
         source: 'ai',
-        createdAt: Date.now(),
+        createdAt: buildTimestampForDate(selectedDate, timeValue),
       });
       onClose();
     } finally {
@@ -344,7 +355,13 @@ export function SnapReviewModal({
           </div>
         </div>
 
-        <div className="border-t border-stone-200/70 bg-white px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="space-y-3 border-t border-stone-200/70 bg-white px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <MealTimeBar
+            mealType={mealType}
+            onChangeMealType={setMealType}
+            timeValue={timeValue}
+            onChangeTime={setTimeValue}
+          />
           <button
             type="submit"
             disabled={saving || status === 'analyzing' || !name.trim()}

@@ -25,6 +25,8 @@ export interface MacroTargets {
   potassiumMg?: number;
 }
 
+export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+
 export interface FoodEntry {
   id: string;
   date: string; // YYYY-MM-DD
@@ -36,6 +38,7 @@ export interface FoodEntry {
   fiber?: number;
   sodiumMg?: number;
   potassiumMg?: number;
+  mealType?: MealType;
   thumbnail?: string; // Compressed base64 data URL
   source: 'ai' | 'manual';
   createdAt: number;
@@ -56,6 +59,13 @@ export interface WeightEntry {
   createdAt: number;
 }
 
+export interface WaterEntry {
+  id: string; // date YYYY-MM-DD (one entry per day)
+  date: string; // YYYY-MM-DD
+  amountMl: number;
+  createdAt: number;
+}
+
 export interface BackupPayload {
   version: 1;
   exportedAt: string;
@@ -64,6 +74,7 @@ export interface BackupPayload {
   foodLogs: FoodEntry[];
   exerciseLogs: ExerciseEntry[];
   weightLogs?: WeightEntry[];
+  waterLogs?: WaterEntry[];
 }
 
 export type Gender = 'male' | 'female';

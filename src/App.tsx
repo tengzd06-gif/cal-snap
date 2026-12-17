@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
-import { BarChart3, Camera, Flame, Image as ImageIcon, Plus, Settings } from 'lucide-react';
+import { BarChart3, Camera, Droplets, Image as ImageIcon, Plus, Settings } from 'lucide-react';
 import { CalorieDashboard } from './components/CalorieDashboard';
 import { DateNav } from './components/DateNav';
 import { EntryModal, type EntryModalState } from './components/EntryModal';
 import { LockScreen } from './components/LockScreen';
 import { LogList, type UnifiedLogItem } from './components/LogList';
+import { NutritionDetailModal } from './components/NutritionDetailModal';
 import { ReportModal } from './components/ReportModal';
 import { SettingsModal } from './components/SettingsModal';
 import { SnapReviewModal } from './components/SnapReviewModal';
@@ -13,12 +14,15 @@ import {
   deleteFoodLog,
   getExerciseLogsByDate,
   getFoodLogsByDate,
+  getWaterLogByDate,
   saveExerciseLog,
   saveFoodLog,
+  saveWaterLog,
   saveWeightLog,
 } from './lib/db';
 import { scaleFoodPreset, type FoodPreset } from './data/presets';
 import { processFoodImage, type ProcessedImage } from './lib/image';
+import { inferMealTypeFromTimestamp } from './lib/mealTime';
 import {
   getTodayDateString,
   loadAISettings,
@@ -38,9 +42,11 @@ export default function App() {
 
   const [foodLogs, setFoodLogs] = useState<FoodEntry[]>([]);
   const [exerciseLogs, setExerciseLogs] = useState<ExerciseEntry[]>([]);
+  const [waterMl, setWaterMl] = useState(0);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(false);
   const [entryModal, setEntryModal] = useState<EntryModalState>(null);
   const [snapSheetOpen, setSnapSheetOpen] = useState(false);
   const [capturedImage, setCapturedImage] = useState<ProcessedImage | null>(null);
@@ -50,12 +56,14 @@ export default function App() {
   const galleryInputRef = useRef<HTMLInputElement>(null);
 
   const refreshLogs = useCallback(async (date: string) => {
-    const [foods, exercises] = await Promise.all([
+    const [foods, exercises, water] = await Promise.all([
       getFoodLogsByDate(date),
       getExerciseLogsByDate(date),
+      getWaterLogByDate(date),
     ]);
     setFoodLogs(foods);
     setExerciseLogs(exercises);
+    setWaterMl(water);
   }, []);
 
   useEffect(() => {
@@ -124,8 +132,23 @@ export default function App() {
     setToast(`已记录体重：${nextWeightKg.toFixed(1)} kg`);
   };
 
+  const handleAdjustWater = async (deltaMl: number) => {
+    const nextMl = Math.max(0, waterMl + deltaMl);
+    await saveWaterLog(selectedDate, nextMl);
+    setWaterMl(nextMl);
+    setToast(deltaMl > 0 ? `喝水 +250ml（今日 ${nextMl}ml）` : `已撤回 250ml（今日 ${nextMl}ml）`);
+  };
+
+  const handleSetWater = async (nextMl: number) => {
+    const clamped = Math.max(0, Math.round(nextMl));
+    await saveWaterLog(selectedDate, clamped);
+    setWaterMl(clamped);
+    setToast(`已更新今日饮水：${clamped}ml`);
+  };
+
   const handleQuickLogFood = async (preset: FoodPreset) => {
     const scaled = scaleFoodPreset(preset, preset.defaultAmount);
+    const now = Date.now();
     await saveFoodLog({
       id: crypto.randomUUID(),
       date: selectedDate,
@@ -137,8 +160,9 @@ export default function App() {
       fiber: scaled.fiber,
       sodiumMg: scaled.sodiumMg,
       potassiumMg: scaled.potassiumMg,
+      mealType: inferMealTypeFromTimestamp(now),
       source: 'manual',
-      createdAt: Date.now(),
+      createdAt: now,
     });
     await refreshLogs(selectedDate);
     setToast(`已记入：${scaled.name}`);
@@ -218,29 +242,19 @@ export default function App() {
           totalCarbs={totals.totalCarbs}
           totalProtein={totals.totalProtein}
           totalFat={totals.totalFat}
-          totalFiber={totals.totalFiber}
           totalSodium={totals.totalSodium}
-          totalPotassium={totals.totalPotassium}
+          waterMl={waterMl}
+          onOpenDetail={() => setDetailOpen(true)}
         />
 
-        <div className="space-y-2">
-          {unifiedLogs.length > 0 && (
-            <div className="flex items-center justify-between px-1">
-              <h2 className="text-xs font-medium tracking-wide text-zinc-400">
-                今日流水 ({unifiedLogs.length})
-              </h2>
-            </div>
-          )}
-
-          <LogList
-            items={unifiedLogs}
-            onEditFood={(entry) => setEntryModal({ mode: 'food', initial: entry })}
-            onDeleteFood={(id) => void handleDeleteFood(id)}
-            onEditExercise={(entry) => setEntryModal({ mode: 'exercise', initial: entry })}
-            onDeleteExercise={(id) => void handleDeleteExercise(id)}
-            onQuickLogFood={(preset) => void handleQuickLogFood(preset)}
-          />
-        </div>
+        <LogList
+          items={unifiedLogs}
+          onEditFood={(entry) => setEntryModal({ mode: 'food', initial: entry })}
+          onDeleteFood={(id) => void handleDeleteFood(id)}
+          onEditExercise={(entry) => setEntryModal({ mode: 'exercise', initial: entry })}
+          onDeleteExercise={(id) => void handleDeleteExercise(id)}
+          onQuickLogFood={(preset) => void handleQuickLogFood(preset)}
+        />
       </main>
 
       {toast && (
@@ -274,7 +288,7 @@ export default function App() {
             className="flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium text-stone-500 transition active:opacity-60"
           >
             <Plus className="h-[21px] w-[21px] stroke-[1.8] text-stone-700" />
-            <span>手动</span>
+            <span>记一笔</span>
           </button>
 
           <button
@@ -290,11 +304,11 @@ export default function App() {
 
           <button
             type="button"
-            onClick={() => setEntryModal({ mode: 'exercise' })}
-            className="flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium text-stone-500 transition active:opacity-60"
+            onClick={() => void handleAdjustWater(250)}
+            className="flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium text-stone-500 transition active:scale-95"
           >
-            <Flame className="h-[21px] w-[21px] stroke-[1.8] text-[#D97745]" />
-            <span>运动</span>
+            <Droplets className="h-[21px] w-[21px] stroke-[1.8] text-[#5B8291]" />
+            <span>喝水</span>
           </button>
         </div>
       </footer>
@@ -393,6 +407,25 @@ export default function App() {
         targets={targets}
         onClose={() => setReportOpen(false)}
         onSelectDate={(ymd) => setSelectedDate(ymd)}
+      />
+
+      <NutritionDetailModal
+        isOpen={detailOpen}
+        selectedDate={selectedDate}
+        aiSettings={aiSettings}
+        targets={targets}
+        foodLogs={foodLogs}
+        totalIntake={totals.totalIntake}
+        totalBurn={totals.totalBurn}
+        totalCarbs={totals.totalCarbs}
+        totalProtein={totals.totalProtein}
+        totalFat={totals.totalFat}
+        totalFiber={totals.totalFiber}
+        totalSodium={totals.totalSodium}
+        totalPotassium={totals.totalPotassium}
+        waterMl={waterMl}
+        onClose={() => setDetailOpen(false)}
+        onSetWater={handleSetWater}
       />
 
       <EntryModal

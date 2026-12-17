@@ -320,3 +320,152 @@ export async function generateGoalPlan(
     generatedAt: getTodayDateString(),
   };
 }
+
+export interface DailyAnalysisRequest {
+  date: string;
+  foodNames: string[];
+  intake: number;
+  burn: number;
+  carbs: number;
+  protein: number;
+  fat: number;
+  fiber: number;
+  sodiumMg: number;
+  potassiumMg: number;
+  waterMl: number;
+  targets: {
+    calories: number;
+    carbs: number;
+    protein: number;
+    fat: number;
+    fiber: number;
+    sodiumMg: number;
+    potassiumMg: number;
+    waterMl: number;
+  };
+}
+
+const DAILY_STREAM_PROMPT = `你是一位温和、务实的运动营养顾问。请简短思考，直接用中文输出今日饮食点评与下一餐建议（不要输出 JSON，不要使用 Markdown # 标题）：
+第一行：一句话总评（15字以内）
+接下来用“• ”开头写出2条具体可执行的微调建议（每条30字以内）。`;
+
+export async function streamDailyNutritionAnalysis(
+  req: DailyAnalysisRequest,
+  settings: AISettings,
+  onChunk: (accumulatedText: string) => void,
+): Promise<void> {
+  const baseUrl = settings.baseUrl.trim().replace(/\/+$/, '');
+  const apiKey = settings.apiKey.trim();
+  const model = settings.model.trim();
+
+  if (!baseUrl || !apiKey || !model) {
+    throw new Error('请先在设置 → AI 识图引擎中填写 Base URL、API Key 和模型名');
+  }
+
+  const userPrompt = `日期：${req.date}
+今日已吃食物：${req.foodNames.length > 0 ? req.foodNames.join('、') : '暂未记录饮食'}
+热量：摄入 ${Math.round(req.intake)} kcal / 运动消耗 ${Math.round(req.burn)} kcal / 净摄入 ${Math.round(req.intake - req.burn)} kcal（目标 ${req.targets.calories} kcal）
+三大营养素：碳水 ${Math.round(req.carbs)}/${req.targets.carbs}g，蛋白 ${Math.round(req.protein)}/${req.targets.protein}g，脂肪 ${Math.round(req.fat)}/${req.targets.fat}g
+微营养素：钠 ${Math.round(req.sodiumMg)}/${req.targets.sodiumMg}mg，钾 ${Math.round(req.potassiumMg)}/${req.targets.potassiumMg}mg，纤维 ${Math.round(req.fiber)}/${req.targets.fiber}g
+饮水：${req.waterMl}/${req.targets.waterMl}ml
+
+请直接输出简评与建议。`;
+
+  let res: Response;
+  try {
+    res = await fetch(`${baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0.3,
+        max_tokens: 1500,
+        stream: true,
+        messages: [
+          { role: 'system', content: DAILY_STREAM_PROMPT },
+          { role: 'user', content: userPrompt },
+        ],
+      }),
+    });
+  } catch {
+    throw new Error('网络请求失败，请检查网络或跨域设置');
+  }
+
+  if (!res.ok) {
+    if (res.status === 401 || res.status === 403) {
+      throw new Error(`API Key 无效或无权限（HTTP ${res.status}）`);
+    }
+    throw new Error(`AI 请求失败（HTTP ${res.status}）`);
+  }
+
+  const contentType = res.headers.get('content-type') ?? '';
+  if (!res.body || contentType.includes('application/json')) {
+    const data = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+      usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
+    };
+    const text = data.choices?.[0]?.message?.content?.trim() ?? '';
+    if (!text) throw new Error('模型返回内容为空，请重试');
+    onChunk(text);
+    recordAIUsage({
+      promptTokens: data.usage?.prompt_tokens,
+      completionTokens: data.usage?.completion_tokens,
+      totalTokens: data.usage?.total_tokens,
+    });
+    return;
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder('utf-8');
+  let buffer = '';
+  let accumulated = '';
+  let recordedUsage = false;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+
+    const lines = buffer.split('\n');
+    buffer = lines.pop() ?? '';
+
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line.startsWith('data:')) continue;
+      const payload = line.slice(5).trim();
+      if (!payload || payload === '[DONE]') continue;
+
+      try {
+        const chunk = JSON.parse(payload) as {
+          choices?: Array<{ delta?: { content?: string } }>;
+          usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
+        };
+        const delta = chunk.choices?.[0]?.delta?.content;
+        if (typeof delta === 'string' && delta.length > 0) {
+          accumulated += delta;
+          onChunk(accumulated);
+        }
+        if (chunk.usage && !recordedUsage) {
+          recordedUsage = true;
+          recordAIUsage({
+            promptTokens: chunk.usage.prompt_tokens,
+            completionTokens: chunk.usage.completion_tokens,
+            totalTokens: chunk.usage.total_tokens,
+          });
+        }
+      } catch {
+        // Ignore partial/malformed SSE chunk
+      }
+    }
+  }
+
+  if (!accumulated.trim()) {
+    throw new Error('模型流式返回内容为空，请重试');
+  }
+  if (!recordedUsage) {
+    recordAIUsage();
+  }
+}

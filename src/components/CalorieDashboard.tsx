@@ -1,3 +1,4 @@
+import { ChevronRight, Droplets } from 'lucide-react';
 import type { MacroTargets } from '../types';
 
 interface CalorieDashboardProps {
@@ -7,9 +8,9 @@ interface CalorieDashboardProps {
   totalCarbs: number;
   totalProtein: number;
   totalFat: number;
-  totalFiber: number;
   totalSodium: number;
-  totalPotassium: number;
+  waterMl: number;
+  onOpenDetail: () => void;
 }
 
 interface MacroColumnProps {
@@ -27,14 +28,21 @@ function MacroColumn({
   accentText,
   barColor,
 }: MacroColumnProps) {
-  const pct = target > 0 ? Math.min(100, Math.round((current / target) * 100)) : 0;
+  const rawPct = target > 0 ? Math.round((current / target) * 100) : 0;
+  const barPct = Math.min(100, rawPct);
   const isOver = target > 0 && current > target;
 
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between text-[11px]">
         <span className={`font-semibold ${accentText}`}>{label}</span>
-        <span className="tabular-nums text-stone-400">{pct}%</span>
+        <span
+          className={`tabular-nums ${
+            isOver ? 'font-semibold text-[#C85A32]' : 'text-stone-400'
+          }`}
+        >
+          {rawPct}%
+        </span>
       </div>
       <div className="flex items-baseline gap-0.5 tabular-nums">
         <span
@@ -51,7 +59,7 @@ function MacroColumn({
           className={`h-full rounded-full transition-all duration-300 ${
             isOver ? 'bg-[#C85A32]' : barColor
           }`}
-          style={{ width: `${pct}%` }}
+          style={{ width: `${barPct}%` }}
         />
       </div>
     </div>
@@ -65,17 +73,15 @@ export function CalorieDashboard({
   totalCarbs,
   totalProtein,
   totalFat,
-  totalFiber,
   totalSodium,
-  totalPotassium,
+  waterMl,
+  onOpenDetail,
 }: CalorieDashboardProps) {
   const netCalories = totalIntake - totalBurn;
   const remaining = targets.calories - netCalories;
   const isOver = remaining < 0;
 
-  const fiberTarget = targets.fiber ?? 25;
   const sodiumTarget = targets.sodiumMg ?? 2000;
-  const potassiumTarget = targets.potassiumMg ?? 2000;
   const isSodiumOver = totalSodium > sodiumTarget;
 
   const radius = 84;
@@ -86,9 +92,27 @@ export function CalorieDashboard({
   const activeLength = arcLength * progress;
 
   return (
-    <section className="rounded-[28px] bg-white px-5 pt-4 pb-5 shadow-[0_2px_20px_rgba(35,40,32,0.04)]">
+    <button
+      type="button"
+      onClick={onOpenDetail}
+      aria-label="查看微营养与饮水详情"
+      className="relative block w-full rounded-[28px] bg-white px-5 pt-4 pb-5 text-left shadow-[0_2px_20px_rgba(35,40,32,0.04)] transition active:scale-[0.99]"
+    >
+      {/* Subtle Top-Right Detail Hint */}
+      <div className="flex items-center justify-end gap-1 text-[11px] font-medium text-stone-400">
+        {isSodiumOver && (
+          <span
+            aria-hidden="true"
+            className="h-1.5 w-1.5 rounded-full bg-[#D97745]"
+          />
+        )}
+        <Droplets className="h-3 w-3 text-[#5B8291]" />
+        <span className="tabular-nums">{waterMl}ml</span>
+        <ChevronRight className="h-3.5 w-3.5 text-stone-300" />
+      </div>
+
       {/* 240° Open Gauge Arc */}
-      <div className="flex flex-col items-center">
+      <div className="-mt-1 flex flex-col items-center">
         <div className="relative flex w-full max-w-[240px] flex-col items-center">
           <svg className="h-[148px] w-[216px]" viewBox="0 0 220 154">
             <defs>
@@ -180,26 +204,6 @@ export function CalorieDashboard({
           barColor="bg-[#D97745]"
         />
       </div>
-
-      {/* Lightweight Micronutrient Strip */}
-      <div className="mt-3.5 border-t border-[#F1EFE9] pt-3">
-        <div className="flex items-center justify-between text-[11px] text-stone-500 tabular-nums">
-          <span className={isSodiumOver ? 'font-semibold text-[#C85A32]' : ''}>
-            钠 {Math.round(totalSodium)}/{sodiumTarget}mg
-          </span>
-          <span>
-            钾 {Math.round(totalPotassium)}/{potassiumTarget}mg
-          </span>
-          <span>
-            纤维 {Math.round(totalFiber)}/{fiberTarget}g
-          </span>
-        </div>
-        {isSodiumOver && (
-          <p className="mt-1.5 text-center text-[10px] font-medium text-[#C85A32]">
-            今日钠摄入偏高，记得多喝水或吃些蔬果补钾
-          </p>
-        )}
-      </div>
-    </section>
+    </button>
   );
 }
