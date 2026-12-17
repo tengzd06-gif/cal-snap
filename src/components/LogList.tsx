@@ -1,4 +1,4 @@
-import { Flame, Plus, Trash2, Utensils, Zap } from 'lucide-react';
+import { Flame, Trash2, Utensils } from 'lucide-react';
 import {
   FOOD_PRESETS,
   QUICK_LOG_FOOD_IDS,
@@ -6,6 +6,13 @@ import {
   type FoodPreset,
 } from '../data/presets';
 import type { ExerciseEntry, FoodEntry } from '../types';
+
+const QUICK_EMOJI: Record<string, string> = {
+  'chicken-breast': '🍗',
+  'boiled-egg': '🥚',
+  'cooked-rice': '🍚',
+  'whey-protein': '🥤',
+};
 
 export type UnifiedLogItem =
   | { kind: 'food'; data: FoodEntry }
@@ -42,39 +49,29 @@ export function LogList({
 
     return (
       <div className="space-y-2.5">
-        <div className="flex items-center gap-1.5 px-1 text-xs text-zinc-400">
-          <Zap className="h-3.5 w-3.5 text-emerald-400" />
-          <span>今日暂无记录 · 一键快记常用餐食</span>
-        </div>
-        <div className="grid grid-cols-2 gap-2.5">
+        <p className="px-1 text-xs font-medium text-zinc-400">常用快记 · 点一下记入今日</p>
+        <div className="flex flex-wrap gap-2">
           {quickPresets.map((preset) => {
             const scaled = scaleFoodPreset(preset, preset.defaultAmount);
+            const emoji = QUICK_EMOJI[preset.id] ?? '🍽️';
+            const portion =
+              preset.unitType === 'g'
+                ? `${preset.defaultAmount}g`
+                : `${preset.defaultAmount}${preset.unitLabel}`;
             return (
               <button
                 key={preset.id}
                 type="button"
                 onClick={() => onQuickLogFood(preset)}
-                className="flex flex-col justify-between rounded-[20px] bg-[#1C1C1E] p-3.5 text-left transition active:scale-[0.98] active:bg-[#2C2C2E]"
+                className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-xs shadow-[0_1px_6px_rgba(0,0,0,0.04)] transition active:scale-95 active:bg-zinc-50"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <span className="text-sm font-medium text-zinc-100 leading-snug">
-                    {preset.name}
-                  </span>
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400">
-                    <Plus className="h-3.5 w-3.5" />
-                  </span>
-                </div>
-                <div className="mt-2.5 flex items-baseline justify-between">
-                  <span className="text-xs font-semibold tabular-nums text-emerald-400">
-                    {scaled.calories}{' '}
-                    <span className="text-[10px] font-normal text-zinc-500">kcal</span>
-                  </span>
-                  <span className="text-[11px] text-zinc-500">
-                    {preset.unitType === 'g'
-                      ? `${preset.defaultAmount}g`
-                      : `${preset.defaultAmount}${preset.unitLabel}`}
-                  </span>
-                </div>
+                <span aria-hidden="true" className="text-sm leading-none">
+                  {emoji}
+                </span>
+                <span className="font-medium text-zinc-800">
+                  {preset.name} {portion}
+                </span>
+                <span className="tabular-nums text-zinc-400">{scaled.calories}</span>
               </button>
             );
           })}
@@ -91,12 +88,12 @@ export function LogList({
           return (
             <div
               key={`food-${f.id}`}
-              className="flex items-center gap-3 rounded-[20px] bg-[#1C1C1E] p-3.5"
+              className="flex items-center gap-3 rounded-[20px] bg-white p-3.5 shadow-[0_1px_10px_rgba(0,0,0,0.035)]"
             >
               <button
                 type="button"
                 onClick={() => onEditFood(f)}
-                className="flex min-w-0 flex-1 items-center gap-3 text-left active:opacity-80"
+                className="flex min-w-0 flex-1 items-center gap-3 text-left active:opacity-75"
               >
                 {f.thumbnail ? (
                   <img
@@ -105,24 +102,24 @@ export function LogList({
                     className="h-12 w-12 shrink-0 rounded-xl object-cover"
                   />
                 ) : (
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
                     <Utensils className="h-5 w-5" />
                   </div>
                 )}
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-2">
-                    <p className="truncate text-sm font-medium text-zinc-100">{f.name}</p>
-                    <span className="shrink-0 text-sm font-semibold tabular-nums text-zinc-100">
+                    <p className="truncate text-sm font-semibold text-zinc-900">{f.name}</p>
+                    <span className="shrink-0 text-sm font-bold tabular-nums text-zinc-900">
                       +{Math.round(f.calories)}{' '}
                       <span className="text-[11px] font-normal text-zinc-400">kcal</span>
                     </span>
                   </div>
                   <div className="mt-1 flex items-center justify-between text-[11px] text-zinc-400">
                     <span className="tabular-nums">
-                      <span className="text-sky-400/90">碳{Math.round(f.carbs)}g</span> ·{' '}
-                      <span className="text-violet-400/90">蛋{Math.round(f.protein)}g</span> ·{' '}
-                      <span className="text-amber-400/90">脂{Math.round(f.fat)}g</span>
+                      <span className="text-sky-600">碳{Math.round(f.carbs)}g</span> ·{' '}
+                      <span className="text-violet-600">蛋{Math.round(f.protein)}g</span> ·{' '}
+                      <span className="text-amber-600">脂{Math.round(f.fat)}g</span>
                     </span>
                     <span>{formatTime(f.createdAt)}</span>
                   </div>
@@ -133,7 +130,7 @@ export function LogList({
                 type="button"
                 aria-label={`删除 ${f.name}`}
                 onClick={() => onDeleteFood(f.id)}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-zinc-500 transition hover:bg-zinc-800 hover:text-rose-400 active:scale-95"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-zinc-300 transition hover:bg-zinc-100 hover:text-rose-500 active:scale-95"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -145,23 +142,23 @@ export function LogList({
         return (
           <div
             key={`ex-${ex.id}`}
-            className="flex items-center gap-3 rounded-[20px] bg-[#182226] p-3.5"
+            className="flex items-center gap-3 rounded-[20px] bg-white p-3.5 shadow-[0_1px_10px_rgba(0,0,0,0.035)]"
           >
             <button
               type="button"
               onClick={() => onEditExercise(ex)}
-              className="flex min-w-0 flex-1 items-center gap-3 text-left active:opacity-80"
+              className="flex min-w-0 flex-1 items-center gap-3 text-left active:opacity-75"
             >
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-400">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-cyan-50 text-cyan-600">
                 <Flame className="h-5 w-5" />
               </div>
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
-                  <p className="truncate text-sm font-medium text-zinc-100">{ex.name}</p>
-                  <span className="shrink-0 text-sm font-semibold tabular-nums text-cyan-400">
+                  <p className="truncate text-sm font-semibold text-zinc-900">{ex.name}</p>
+                  <span className="shrink-0 text-sm font-bold tabular-nums text-cyan-600">
                     -{Math.round(ex.calories)}{' '}
-                    <span className="text-[11px] font-normal text-cyan-400/70">kcal</span>
+                    <span className="text-[11px] font-normal text-cyan-600/70">kcal</span>
                   </span>
                 </div>
                 <div className="mt-1 flex items-center justify-between text-[11px] text-zinc-400">
@@ -175,7 +172,7 @@ export function LogList({
               type="button"
               aria-label={`删除 ${ex.name}`}
               onClick={() => onDeleteExercise(ex.id)}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-zinc-500 transition hover:bg-zinc-800 hover:text-rose-400 active:scale-95"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-zinc-300 transition hover:bg-zinc-100 hover:text-rose-500 active:scale-95"
             >
               <Trash2 className="h-4 w-4" />
             </button>

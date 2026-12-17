@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import { getTodayDateString } from '../lib/storage';
 
 interface DateNavProps {
@@ -28,38 +28,39 @@ export function DateNav({ selectedDate, onChangeDate }: DateNavProps) {
   const isToday = selectedDate >= todayStr;
 
   return (
-    <div className="flex items-center justify-between px-1">
+    <div className="inline-flex h-9 items-center gap-0.5 rounded-full bg-white px-1">
       <button
         type="button"
         aria-label="前一天"
         onClick={() => onChangeDate(shiftDate(selectedDate, -1))}
-        className="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-900 text-zinc-300 active:scale-95"
+        className="flex h-7 w-7 items-center justify-center rounded-full text-zinc-500 transition hover:bg-zinc-100 active:scale-95"
       >
         <ChevronLeft className="h-4 w-4" />
       </button>
 
-      <div className="flex items-center gap-2">
-        <span className="text-sm font-medium text-zinc-100">
-          {formatDateLabel(selectedDate, todayStr)}
-        </span>
-        <span className="text-xs text-zinc-500">{selectedDate}</span>
-        {!isToday && (
-          <button
-            type="button"
-            onClick={() => onChangeDate(todayStr)}
-            className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-400 active:scale-95"
-          >
-            回今天
-          </button>
-        )}
-      </div>
+      <label className="relative flex cursor-pointer items-center gap-1 px-1.5 py-1 text-xs font-semibold text-zinc-800">
+        <Calendar className="h-3.5 w-3.5 text-zinc-400" />
+        <span>{formatDateLabel(selectedDate, todayStr)}</span>
+        <input
+          type="date"
+          aria-label="选择日期"
+          max={todayStr}
+          value={selectedDate}
+          onChange={(e) => {
+            if (e.target.value) {
+              onChangeDate(e.target.value > todayStr ? todayStr : e.target.value);
+            }
+          }}
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+        />
+      </label>
 
       <button
         type="button"
         aria-label="后一天"
         disabled={isToday}
         onClick={() => onChangeDate(shiftDate(selectedDate, 1))}
-        className="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-900 text-zinc-300 active:scale-95 disabled:opacity-30"
+        className="flex h-7 w-7 items-center justify-center rounded-full text-zinc-500 transition hover:bg-zinc-100 active:scale-95 disabled:opacity-25"
       >
         <ChevronRight className="h-4 w-4" />
       </button>

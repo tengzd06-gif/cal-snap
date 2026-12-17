@@ -129,28 +129,46 @@ export default function App() {
     }
   };
 
+  const headerDateText = useMemo(() => {
+    const [y, m, d] = selectedDate.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+    return `${m}月${d}日 · ${weekdays[dt.getDay()]}`;
+  }, [selectedDate]);
+
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-zinc-950 text-zinc-50">
-      <header className="flex items-center justify-between px-5 pt-[max(1rem,calc(0.5rem+env(safe-area-inset-top)))] pb-2">
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-[#F2F2F7] text-zinc-900">
+      <header className="flex items-end justify-between px-5 pt-[max(0.875rem,calc(0.5rem+env(safe-area-inset-top)))] pb-2">
         <div>
-          <h1 className="text-lg font-semibold tracking-tight">拍卡 CalSnap</h1>
-          <p className="text-xs text-zinc-400">
-            {aiSettings.apiKey ? `AI 已就绪 · ${aiSettings.model}` : '未配置 API Key'}
+          <p className="text-[11px] font-semibold tracking-wide text-zinc-400">
+            {headerDateText}
           </p>
+          <h1 className="mt-0.5 text-[28px] font-bold tracking-tight text-zinc-900 leading-none">
+            拍卡
+          </h1>
         </div>
-        <button
-          type="button"
-          aria-label="设置"
-          onClick={() => setSettingsOpen(true)}
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-zinc-900 text-zinc-300 transition active:scale-95"
-        >
-          <Settings className="h-5 w-5" />
-        </button>
+
+        <div className="flex items-center gap-2">
+          <DateNav selectedDate={selectedDate} onChangeDate={setSelectedDate} />
+
+          <button
+            type="button"
+            aria-label="设置"
+            onClick={() => setSettingsOpen(true)}
+            className="relative flex h-9 w-9 items-center justify-center rounded-full bg-white text-zinc-700 transition active:scale-95"
+          >
+            <Settings className="h-[18px] w-[18px]" />
+            {!aiSettings.apiKey.trim() && (
+              <span
+                aria-hidden="true"
+                className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#FF9500] ring-2 ring-white"
+              />
+            )}
+          </button>
+        </div>
       </header>
 
       <main className="flex-1 space-y-4 px-5 pt-2 pb-28">
-        <DateNav selectedDate={selectedDate} onChangeDate={setSelectedDate} />
-
         <CalorieDashboard
           targets={targets}
           totalIntake={totals.totalIntake}
@@ -161,11 +179,13 @@ export default function App() {
         />
 
         <div className="space-y-2">
-          <div className="flex items-center justify-between px-1">
-            <h2 className="text-xs font-medium tracking-wide text-zinc-400">
-              今日流水 ({unifiedLogs.length})
-            </h2>
-          </div>
+          {unifiedLogs.length > 0 && (
+            <div className="flex items-center justify-between px-1">
+              <h2 className="text-xs font-medium tracking-wide text-zinc-400">
+                今日流水 ({unifiedLogs.length})
+              </h2>
+            </div>
+          )}
 
           <LogList
             items={unifiedLogs}
@@ -179,7 +199,7 @@ export default function App() {
       </main>
 
       {toast && (
-        <div className="fixed bottom-24 left-1/2 z-40 -translate-x-1/2 rounded-full border border-zinc-700 bg-zinc-900/95 px-4 py-2 text-xs text-zinc-100 shadow-lg">
+        <div className="fixed bottom-24 left-1/2 z-40 -translate-x-1/2 rounded-full bg-zinc-900 px-4 py-2 text-xs text-white shadow-lg">
           {toast}
         </div>
       )}
@@ -201,32 +221,34 @@ export default function App() {
         className="hidden"
       />
 
-      <footer className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md bg-gradient-to-t from-zinc-950 via-zinc-950/95 to-transparent px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-        <div className="flex items-center justify-between gap-3">
+      <footer className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md border-t border-black/[0.06] bg-white/75 px-6 pt-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur-2xl">
+        <div className="grid grid-cols-3 items-center">
           <button
             type="button"
             onClick={() => setEntryModal({ mode: 'food' })}
-            className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900 text-xs font-medium text-zinc-200 transition active:scale-95"
+            className="flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium text-zinc-500 transition active:opacity-60"
           >
-            <Plus className="h-4 w-4 text-emerald-400" />
+            <Plus className="h-[22px] w-[22px] stroke-[1.8] text-zinc-600" />
             <span>手动</span>
           </button>
 
           <button
             type="button"
             onClick={() => setSnapSheetOpen(true)}
-            className="flex h-14 items-center gap-2 rounded-full bg-emerald-500 px-6 text-sm font-semibold text-zinc-950 shadow-lg shadow-emerald-500/25 transition active:scale-95"
+            className="flex flex-col items-center justify-center gap-1 py-0.5 text-[10px] font-semibold text-[#34C759] transition active:scale-95"
           >
-            <Camera className="h-5 w-5" />
-            <span>拍照记一餐</span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#34C759]/12 text-[#34C759]">
+              <Camera className="h-[20px] w-[20px] stroke-[2]" />
+            </span>
+            <span>拍照</span>
           </button>
 
           <button
             type="button"
             onClick={() => setEntryModal({ mode: 'exercise' })}
-            className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900 text-xs font-medium text-zinc-200 transition active:scale-95"
+            className="flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium text-zinc-500 transition active:opacity-60"
           >
-            <Flame className="h-4 w-4 text-cyan-400" />
+            <Flame className="h-[22px] w-[22px] stroke-[1.8] text-zinc-600" />
             <span>运动</span>
           </button>
         </div>
@@ -236,14 +258,14 @@ export default function App() {
       {snapSheetOpen && (
         <div
           onClick={() => setSnapSheetOpen(false)}
-          className="fixed inset-0 z-40 flex items-end justify-center bg-zinc-950/75 backdrop-blur-xs"
+          className="fixed inset-0 z-40 flex items-end justify-center bg-black/30 backdrop-blur-xs"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md space-y-2.5 rounded-t-3xl border border-zinc-800 bg-zinc-900 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+            className="w-full max-w-md space-y-2.5 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
           >
             {!aiSettings.apiKey.trim() && (
-              <div className="mb-1 flex items-center justify-between rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
+              <div className="flex items-center justify-between rounded-2xl bg-white px-4 py-3 text-xs text-amber-600 shadow-lg">
                 <span>尚未填 API Key，识图需先配置</span>
                 <button
                   type="button"
@@ -251,35 +273,37 @@ export default function App() {
                     setSnapSheetOpen(false);
                     setSettingsOpen(true);
                   }}
-                  className="font-semibold underline"
+                  className="font-semibold text-[#007AFF]"
                 >
                   去设置
                 </button>
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={() => cameraInputRef.current?.click()}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 py-3.5 text-sm font-semibold text-zinc-950 active:scale-[0.99]"
-            >
-              <Camera className="h-5 w-5" />
-              <span>立即拍照识别</span>
-            </button>
+            <div className="divide-y divide-zinc-100 overflow-hidden rounded-2xl bg-white/95 shadow-xl backdrop-blur-xl">
+              <button
+                type="button"
+                onClick={() => cameraInputRef.current?.click()}
+                className="flex w-full items-center justify-center gap-2 py-4 text-base font-semibold text-[#007AFF] active:bg-zinc-50"
+              >
+                <Camera className="h-5 w-5" />
+                <span>拍照识别</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => galleryInputRef.current?.click()}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl border border-zinc-700 bg-zinc-950 py-3.5 text-sm font-medium text-zinc-100 active:scale-[0.99]"
-            >
-              <ImageIcon className="h-5 w-5 text-zinc-400" />
-              <span>从相册选择图片</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => galleryInputRef.current?.click()}
+                className="flex w-full items-center justify-center gap-2 py-4 text-base font-medium text-[#007AFF] active:bg-zinc-50"
+              >
+                <ImageIcon className="h-5 w-5" />
+                <span>从相册选取</span>
+              </button>
+            </div>
 
             <button
               type="button"
               onClick={() => setSnapSheetOpen(false)}
-              className="w-full py-2 text-xs text-zinc-400"
+              className="w-full rounded-2xl bg-white py-3.5 text-base font-semibold text-[#007AFF] shadow-lg active:bg-zinc-50"
             >
               取消
             </button>

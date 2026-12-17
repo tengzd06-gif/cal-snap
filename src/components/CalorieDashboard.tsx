@@ -9,7 +9,7 @@ interface CalorieDashboardProps {
   totalFat: number;
 }
 
-interface MacroCardProps {
+interface MacroColumnProps {
   label: string;
   current: number;
   target: number;
@@ -17,36 +17,36 @@ interface MacroCardProps {
   barColor: string;
 }
 
-function MacroCard({
+function MacroColumn({
   label,
   current,
   target,
   accentText,
   barColor,
-}: MacroCardProps) {
+}: MacroColumnProps) {
   const pct = target > 0 ? Math.min(100, Math.round((current / target) * 100)) : 0;
   const isOver = target > 0 && current > target;
 
   return (
-    <div className="rounded-[20px] bg-[#2C2C2E] p-3">
+    <div className="space-y-1.5">
       <div className="flex items-center justify-between text-[11px]">
-        <span className={`font-medium ${accentText}`}>{label}</span>
-        <span className="tabular-nums text-zinc-500">{pct}%</span>
+        <span className={`font-semibold ${accentText}`}>{label}</span>
+        <span className="tabular-nums text-zinc-400">{pct}%</span>
       </div>
-      <div className="mt-1 flex items-baseline gap-0.5 tabular-nums">
+      <div className="flex items-baseline gap-0.5 tabular-nums">
         <span
           className={`text-base font-bold tracking-tight ${
-            isOver ? 'text-rose-400' : 'text-zinc-50'
+            isOver ? 'text-rose-500' : 'text-zinc-900'
           }`}
         >
           {Math.round(current)}
         </span>
-        <span className="text-[11px] font-normal text-zinc-500">/{target}g</span>
+        <span className="text-[11px] font-normal text-zinc-400">/{target}g</span>
       </div>
-      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-zinc-700/70">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">
         <div
           className={`h-full rounded-full transition-all duration-300 ${
-            isOver ? 'bg-rose-400' : barColor
+            isOver ? 'bg-rose-500' : barColor
           }`}
           style={{ width: `${pct}%` }}
         />
@@ -67,113 +67,100 @@ export function CalorieDashboard({
   const remaining = targets.calories - netCalories;
   const isOver = remaining < 0;
 
-  const radius = 56;
+  const radius = 84;
   const circumference = 2 * Math.PI * radius;
+  const arcLength = circumference * (240 / 360);
   const progress =
     targets.calories > 0 ? Math.min(1, Math.max(0, netCalories / targets.calories)) : 0;
-  const strokeDashoffset = circumference * (1 - progress);
+  const activeLength = arcLength * progress;
 
   return (
-    <section className="rounded-3xl bg-[#1C1C1E] p-5 shadow-2xl shadow-black/40">
-      <div className="flex items-center gap-5">
-        {/* Calorie Ring */}
-        <div className="relative flex h-32 w-32 shrink-0 items-center justify-center">
-          <svg className="h-32 w-32 -rotate-90 drop-shadow-[0_0_12px_rgba(16,185,129,0.12)]" viewBox="0 0 132 132">
+    <section className="rounded-[24px] bg-white px-5 pt-4 pb-5">
+      {/* 240° Open Gauge Arc */}
+      <div className="flex flex-col items-center">
+        <div className="relative flex w-full max-w-[240px] flex-col items-center">
+          <svg className="h-[148px] w-[216px]" viewBox="0 0 220 154">
             <circle
-              cx="66"
-              cy="66"
+              cx="110"
+              cy="102"
               r={radius}
               fill="none"
-              stroke="currentColor"
-              strokeWidth="10"
-              className="text-zinc-800/90"
-            />
-            <circle
-              cx="66"
-              cy="66"
-              r={radius}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="10"
+              stroke="#E4E4E7"
+              strokeWidth="9"
               strokeLinecap="round"
-              strokeDasharray={circumference}
-              strokeDashoffset={strokeDashoffset}
-              className={`transition-all duration-500 ${
-                isOver ? 'text-rose-400' : 'text-emerald-400'
-              }`}
+              strokeDasharray={`${arcLength} ${circumference}`}
+              transform="rotate(150 110 102)"
             />
+            {progress > 0 && (
+              <circle
+                cx="110"
+                cy="102"
+                r={radius}
+                fill="none"
+                stroke={isOver ? '#FF3B30' : '#34C759'}
+                strokeWidth="9"
+                strokeLinecap="round"
+                strokeDasharray={`${activeLength} ${circumference}`}
+                transform="rotate(150 110 102)"
+                className="transition-all duration-500"
+              />
+            )}
           </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-            <span className="text-[11px] font-medium tracking-wide text-zinc-400">
-              {isOver ? '已超出' : '还可以吃'}
+
+          <div className="pointer-events-none absolute top-11 inset-x-0 flex flex-col items-center text-center">
+            <span className="text-[11px] font-medium text-zinc-400">
+              {isOver ? '已超出预算' : '今日还可摄入'}
             </span>
             <span
-              className={`text-3xl font-bold tracking-tight tabular-nums leading-none mt-0.5 ${
-                isOver ? 'text-rose-400' : 'text-zinc-50'
+              className={`mt-0.5 text-[40px] font-bold tracking-tight tabular-nums leading-none ${
+                isOver ? 'text-rose-500' : 'text-zinc-900'
               }`}
             >
               {Math.abs(Math.round(remaining))}
             </span>
-            <span className="mt-1 text-[10px] font-medium uppercase tracking-wider text-zinc-500">
+            <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-zinc-400">
               kcal
             </span>
           </div>
-        </div>
 
-        {/* Intake / Burn / Net Breakdown */}
-        <div className="flex-1 space-y-2.5 text-xs">
-          <div className="flex items-baseline justify-between">
-            <span className="text-zinc-400">目标预算</span>
-            <span className="font-semibold tabular-nums text-zinc-100">
-              {targets.calories} <span className="text-[10px] font-normal text-zinc-500">kcal</span>
+          <div className="-mt-2 flex items-center gap-3 rounded-full bg-[#F2F2F7] px-4 py-1.5 text-[11px] text-zinc-500 tabular-nums">
+            <span>
+              摄入 <strong className="font-semibold text-zinc-900">{Math.round(totalIntake)}</strong>
             </span>
-          </div>
-          <div className="flex items-baseline justify-between">
-            <span className="text-zinc-400">饮食摄入</span>
-            <span className="font-semibold tabular-nums text-zinc-100">
-              +{Math.round(totalIntake)}{' '}
-              <span className="text-[10px] font-normal text-zinc-500">kcal</span>
+            <span className="text-zinc-300">·</span>
+            <span>
+              消耗 <strong className="font-semibold text-cyan-600">{Math.round(totalBurn)}</strong>
             </span>
-          </div>
-          <div className="flex items-baseline justify-between">
-            <span className="text-zinc-400">运动消耗</span>
-            <span className="font-semibold tabular-nums text-cyan-400">
-              -{Math.round(totalBurn)}{' '}
-              <span className="text-[10px] font-normal text-cyan-400/60">kcal</span>
-            </span>
-          </div>
-          <div className="flex items-baseline justify-between border-t border-zinc-800/80 pt-2">
-            <span className="text-zinc-400">净摄入</span>
-            <span className="font-bold tabular-nums text-emerald-400">
-              {Math.round(netCalories)}{' '}
-              <span className="text-[10px] font-normal text-emerald-400/70">kcal</span>
+            <span className="text-zinc-300">·</span>
+            <span>
+              目标 <strong className="font-semibold text-zinc-700">{targets.calories}</strong>
             </span>
           </div>
         </div>
       </div>
 
-      {/* 3 Independent Macro Progress Cards */}
-      <div className="mt-5 grid grid-cols-3 gap-2.5 pt-1">
-        <MacroCard
+      {/* 3 Clean Macro Columns */}
+      <div className="mt-5 grid grid-cols-3 gap-4 border-t border-zinc-100 pt-4">
+        <MacroColumn
           label="碳水"
           current={totalCarbs}
           target={targets.carbs}
-          accentText="text-sky-400"
-          barColor="bg-sky-400"
+          accentText="text-[#007AFF]"
+          barColor="bg-[#007AFF]"
         />
-        <MacroCard
+        <MacroColumn
           label="蛋白"
           current={totalProtein}
           target={targets.protein}
-          accentText="text-violet-400"
-          barColor="bg-violet-400"
+          accentText="text-[#AF52DE]"
+          barColor="bg-[#AF52DE]"
         />
-        <MacroCard
+        <MacroColumn
           label="脂肪"
           current={totalFat}
           target={targets.fat}
-          accentText="text-amber-400"
-          barColor="bg-amber-400"
+          accentText="text-[#FF9500]"
+          barColor="bg-[#FF9500]"
         />
       </div>
     </section>

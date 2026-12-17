@@ -78,29 +78,32 @@ export function SnapReviewModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-zinc-950/85 backdrop-blur-sm sm:items-center">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 backdrop-blur-xs sm:items-center"
+    >
       <form
         onSubmit={handleSubmit}
-        className="flex max-h-[92dvh] w-full max-w-md flex-col rounded-t-3xl border border-zinc-800 bg-zinc-900 sm:rounded-3xl"
+        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[90dvh] w-full max-w-md flex-col rounded-t-[28px] bg-[#F2F2F7] text-zinc-900 shadow-2xl sm:rounded-[28px]"
       >
-        <div className="flex items-center justify-between border-b border-zinc-800/80 px-5 py-4">
+        <div className="flex items-center justify-between px-5 pt-4 pb-3">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-emerald-400" />
-            <h2 className="text-base font-semibold">AI 识图确认</h2>
+            <Sparkles className="h-4 w-4 text-[#34C759]" />
+            <h2 className="text-lg font-bold tracking-tight text-zinc-900">AI 识图确认</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="关闭"
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-800 text-zinc-400 active:scale-95"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-200/80 text-zinc-600 transition active:scale-95"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
-          {/* Preview + Status */}
-          <div className="flex items-center gap-3.5 rounded-2xl border border-zinc-800 bg-zinc-950/70 p-3">
+        <div className="flex-1 space-y-4 overflow-y-auto px-5 pb-4">
+          <div className="flex items-center gap-3.5 rounded-2xl bg-white p-3">
             <img
               src={image.aiDataUrl}
               alt="食物照片"
@@ -108,7 +111,7 @@ export function SnapReviewModal({
             />
             <div className="min-w-0 flex-1 space-y-1.5">
               {status === 'analyzing' && (
-                <div className="flex items-center gap-2 text-xs font-medium text-emerald-400">
+                <div className="flex items-center gap-2 text-xs font-medium text-[#34C759]">
                   <Loader2 className="h-4 w-4 animate-spin" />
                   <span>正在识别食物与估算营养...</span>
                 </div>
@@ -116,21 +119,21 @@ export function SnapReviewModal({
 
               {status === 'ready' && (
                 <>
-                  <p className="text-xs font-medium text-emerald-400">
+                  <p className="text-xs font-semibold text-[#34C759]">
                     识别完成，可直接微调后入账
                   </p>
-                  {note && <p className="text-[11px] text-zinc-400">{note}</p>}
+                  {note && <p className="text-[11px] text-zinc-500">{note}</p>}
                 </>
               )}
 
               {status === 'error' && (
                 <div className="space-y-1.5">
-                  <p className="text-xs leading-relaxed text-rose-400">{errorMsg}</p>
+                  <p className="text-xs leading-relaxed text-rose-500">{errorMsg}</p>
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       onClick={() => void runEstimation()}
-                      className="inline-flex items-center gap-1 rounded-lg bg-zinc-800 px-2.5 py-1 text-[11px] font-medium text-zinc-200 active:scale-95"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#F2F2F7] px-2.5 py-1 text-[11px] font-medium text-zinc-700 active:scale-95"
                     >
                       <RefreshCw className="h-3 w-3" />
                       <span>重试</span>
@@ -142,7 +145,7 @@ export function SnapReviewModal({
                           onClose();
                           onOpenSettings();
                         }}
-                        className="rounded-lg bg-emerald-500/15 px-2.5 py-1 text-[11px] font-medium text-emerald-400 active:scale-95"
+                        className="rounded-lg bg-[#007AFF]/10 px-2.5 py-1 text-[11px] font-semibold text-[#007AFF] active:scale-95"
                       >
                         去配置 API Key
                       </button>
@@ -153,22 +156,21 @@ export function SnapReviewModal({
             </div>
           </div>
 
-          {/* Editable Nutrition Fields */}
-          <div className="space-y-3">
-            <label className="block space-y-1">
-              <span className="text-xs text-zinc-400">食物名称</span>
+          <div className="divide-y divide-zinc-100 overflow-hidden rounded-2xl bg-white">
+            <label className="flex items-center justify-between gap-3 px-4 py-3">
+              <span className="shrink-0 text-sm text-zinc-500">食物名称</span>
               <input
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={status === 'analyzing' ? '识别中...' : '输入食物名称'}
-                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2.5 text-sm text-zinc-100 outline-none focus:border-emerald-500"
+                className="w-full text-right text-sm font-medium text-zinc-900 placeholder:text-zinc-300 outline-none"
               />
             </label>
 
-            <label className="block space-y-1">
-              <span className="text-xs text-zinc-400">热量 (kcal)</span>
+            <label className="flex items-center justify-between gap-3 px-4 py-3">
+              <span className="shrink-0 text-sm text-zinc-500">热量 (kcal)</span>
               <input
                 type="number"
                 min="0"
@@ -176,50 +178,56 @@ export function SnapReviewModal({
                 value={calories}
                 onChange={(e) => setCalories(e.target.value)}
                 placeholder="0"
-                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2.5 text-sm text-zinc-100 outline-none focus:border-emerald-500"
+                className="w-28 text-right text-sm font-semibold tabular-nums text-zinc-900 placeholder:text-zinc-300 outline-none"
               />
             </label>
+          </div>
 
-            <div className="grid grid-cols-3 gap-2.5">
-              <label className="block space-y-1">
-                <span className="text-xs text-zinc-400">碳水 (g)</span>
-                <input
-                  type="number"
-                  min="0"
-                  value={carbs}
-                  onChange={(e) => setCarbs(e.target.value)}
-                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-500"
-                />
-              </label>
-              <label className="block space-y-1">
-                <span className="text-xs text-zinc-400">蛋白 (g)</span>
-                <input
-                  type="number"
-                  min="0"
-                  value={protein}
-                  onChange={(e) => setProtein(e.target.value)}
-                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-500"
-                />
-              </label>
-              <label className="block space-y-1">
-                <span className="text-xs text-zinc-400">脂肪 (g)</span>
-                <input
-                  type="number"
-                  min="0"
-                  value={fat}
-                  onChange={(e) => setFat(e.target.value)}
-                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-500"
-                />
-              </label>
-            </div>
+          <div className="grid grid-cols-3 gap-2.5">
+            <label className="rounded-2xl bg-white px-3.5 py-2.5">
+              <span className="block text-[11px] font-semibold text-[#007AFF]">
+                碳水 (g)
+              </span>
+              <input
+                type="number"
+                min="0"
+                value={carbs}
+                onChange={(e) => setCarbs(e.target.value)}
+                className="mt-1 w-full text-base font-bold tabular-nums text-zinc-900 outline-none"
+              />
+            </label>
+            <label className="rounded-2xl bg-white px-3.5 py-2.5">
+              <span className="block text-[11px] font-semibold text-[#AF52DE]">
+                蛋白 (g)
+              </span>
+              <input
+                type="number"
+                min="0"
+                value={protein}
+                onChange={(e) => setProtein(e.target.value)}
+                className="mt-1 w-full text-base font-bold tabular-nums text-zinc-900 outline-none"
+              />
+            </label>
+            <label className="rounded-2xl bg-white px-3.5 py-2.5">
+              <span className="block text-[11px] font-semibold text-[#FF9500]">
+                脂肪 (g)
+              </span>
+              <input
+                type="number"
+                min="0"
+                value={fat}
+                onChange={(e) => setFat(e.target.value)}
+                className="mt-1 w-full text-base font-bold tabular-nums text-zinc-900 outline-none"
+              />
+            </label>
           </div>
         </div>
 
-        <div className="border-t border-zinc-800/80 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="border-t border-black/[0.06] bg-white/80 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-md">
           <button
             type="submit"
             disabled={saving || status === 'analyzing' || !name.trim()}
-            className="w-full rounded-2xl bg-emerald-500 py-3.5 text-sm font-semibold text-zinc-950 shadow-lg shadow-emerald-500/20 active:scale-[0.99] disabled:opacity-50"
+            className="w-full rounded-2xl bg-[#34C759] py-3.5 text-sm font-semibold text-white transition active:scale-[0.99] disabled:opacity-40"
           >
             {saving ? '保存中...' : '确认记入今日'}
           </button>
