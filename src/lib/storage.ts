@@ -1,8 +1,9 @@
-import type { AISettings, MacroTargets, ProviderPreset } from '../types';
+import type { AISettings, GoalPlan, MacroTargets, ProviderPreset } from '../types';
 
 const AI_SETTINGS_KEY = 'calsnap_ai_settings_v1';
 const MACRO_TARGETS_KEY = 'calsnap_macro_targets_v1';
 const USER_WEIGHT_KEY = 'calsnap_user_weight_kg_v1';
+const GOAL_PLAN_KEY = 'calsnap_goal_plan_v1';
 const AI_USAGE_KEY = 'calsnap_ai_usage_v1';
 const PRIVACY_LOCK_KEY = 'calsnap_privacy_lock_v1';
 export const DEFAULT_WEIGHT_KG = 68;
@@ -256,6 +257,20 @@ export function loadPrivacyLock(): PrivacyLockConfig {
 
 export function savePrivacyLock(config: PrivacyLockConfig): void {
   localStorage.setItem(PRIVACY_LOCK_KEY, JSON.stringify(config));
+}
+
+export function loadGoalPlan(): GoalPlan | null {
+  try {
+    const raw = localStorage.getItem(GOAL_PLAN_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as GoalPlan;
+  } catch {
+    return null;
+  }
+}
+
+export function saveGoalPlan(plan: GoalPlan): void {
+  localStorage.setItem(GOAL_PLAN_KEY, JSON.stringify(plan));
 }
 
 export function getTodayDateString(): string {

@@ -1,5 +1,5 @@
-import type { AISettings } from '../types';
-import { recordAIUsage } from './storage';
+import type { ActivityLevel, AISettings, Gender, GoalPlan } from '../types';
+import { getTodayDateString, recordAIUsage } from './storage';
 
 export interface FoodEstimation {
   name: string;
@@ -48,16 +48,17 @@ function extractJsonObject(raw: string): Record<string, unknown> {
   }
 }
 
-async function requestFoodEstimation(
+async function requestJsonCompletion(
+  systemPrompt: string,
   userContent: unknown,
   settings: AISettings,
-): Promise<FoodEstimation> {
+): Promise<Record<string, unknown>> {
   const baseUrl = settings.baseUrl.trim().replace(/\/+$/, '');
   const apiKey = settings.apiKey.trim();
   const model = settings.model.trim();
 
   if (!baseUrl || !apiKey || !model) {
-    throw new Error('请先在右上角设置中填写 Base URL、API Key 和模型名');
+    throw new Error('请先在设置 → AI 识图引擎中填写 Base URL、API Key 和模型名');
   }
 
   const endpoint = `${baseUrl}/chat/completions`;
@@ -75,7 +76,7 @@ async function requestFoodEstimation(
         temperature: 0.2,
         max_tokens: 1500,
         messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'system', content: systemPrompt },
           { role: 'user', content: userContent },
         ],
       }),
@@ -146,7 +147,14 @@ async function requestFoodEstimation(
     completionTokens: data.usage?.completion_tokens,
     totalTokens: data.usage?.total_tokens,
   });
+  return parsed;
+}
 
+async function requestFoodEstimation(
+  userContent: unknown,
+  settings: AISettings,
+): Promise<FoodEstimation> {
+  const parsed = await requestJsonCompletion(SYSTEM_PROMPT, userContent, settings);
   return {
     name: typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim() : '识别食物',
     calories: Math.max(0, Math.round(Number(parsed.calories) || 0)),
@@ -230,4 +238,85 @@ export async function testAIConnection(settings: AISettings): Promise<string> {
   }
 
   return `连接成功（${model}）`;
+}
+
+export interface GoalPlanRequest {
+  gender: Gender;
+  age: number;
+  heightCm: number;
+  weightKg: number;
+  activity: ActivityLevel;
+  targetWeightKg: number;
+  targetWeeks: number;
+  note: string;
+  recent7DaysSummary: string;
+}
+
+const GOAL_SYSTEM_PROMPT = `你是一位严谨的运动营养与体成分规划师。请根据用户的身体档案、目标体重、期望周期、个人习惯及近7天真实记录，制定科学安全的「长期目标 + 本周短期执行目标」。
+安全护栏（必须遵守）：
+1. 减重速率建议每周 0.3~0.8 kg（最多不超过 1.0 kg/周）；若用户设定过激（如2周减10kg），必须在 safetyWarning 中温和指出风险，并按安全速率给出热量方案，绝不输出极端低热量（不可低于基础代谢 BMR 或 1200 kcal）。
+2. 蛋白质按 1.6~2.0 g/kg 体重优先保障，碳水与脂肪合理分配。
+必须只返回纯 JSON 对象，字段如下：
+{
+  "longTermSummary": "一句话长期路线（30字以内，如：12周稳步减重6kg，周均约0.5kg）",
+  "shortTermFocus": "本周短期执行重点（40字以内，具体可执行）",
+  "safetyWarning": "若目标过激则温和提醒安全风险，合理则为空字符串",
+  "calories": 2150,
+  "carbs": 230,
+  "protein": 135,
+  "fat": 65,
+  "fiber": 25,
+  "sodiumMg": 2000,
+  "potassiumMg": 2200
+}`;
+
+export async function generateGoalPlan(
+  req: GoalPlanRequest,
+  settings: AISettings,
+): Promise<GoalPlan> {
+  const bmr =
+    10 * req.weightKg + 6.25 * req.heightCm - 5 * req.age + (req.gender === 'male' ? 5 : -161);
+  const safeFloor = Math.max(1200, Math.round(bmr * 0.95));
+
+  const userPrompt = `用户档案：
+- 性别：${req.gender === 'male' ? '男' : '女'}，年龄：${req.age}岁，身高：${req.heightCm}cm，当前体重：${req.weightKg}kg（BMR约 ${Math.round(bmr)} kcal）
+- 日常活动水平：${req.activity}
+- 目标体重：${req.targetWeightKg}kg，期望周期：${req.targetWeeks}周
+- 个人偏好/备注：${req.note.trim() || '无特殊限制'}
+- 近7天真实记录参考：${req.recent7DaysSummary}
+
+请返回 JSON 格式的长短期规划与本周每日营养建议。`;
+
+  const parsed = await requestJsonCompletion(GOAL_SYSTEM_PROMPT, userPrompt, settings);
+
+  const rawCalories = Math.round(Number(parsed.calories) || 2000);
+  const safeCalories = Math.max(safeFloor, rawCalories);
+
+  return {
+    targetWeightKg: req.targetWeightKg,
+    targetWeeks: req.targetWeeks,
+    note: req.note.trim(),
+    longTermSummary:
+      typeof parsed.longTermSummary === 'string' && parsed.longTermSummary.trim()
+        ? parsed.longTermSummary.trim()
+        : `${req.targetWeeks}周从${req.weightKg}kg调整至${req.targetWeightKg}kg`,
+    shortTermFocus:
+      typeof parsed.shortTermFocus === 'string' && parsed.shortTermFocus.trim()
+        ? parsed.shortTermFocus.trim()
+        : '保持规律记录与充足蛋白摄入',
+    safetyWarning:
+      typeof parsed.safetyWarning === 'string' && parsed.safetyWarning.trim()
+        ? parsed.safetyWarning.trim()
+        : undefined,
+    recommendedTargets: {
+      calories: safeCalories,
+      carbs: Math.max(50, Math.round(Number(parsed.carbs) || 200)),
+      protein: Math.max(40, Math.round(Number(parsed.protein) || 120)),
+      fat: Math.max(25, Math.round(Number(parsed.fat) || 60)),
+      fiber: Math.max(15, Math.round(Number(parsed.fiber) || 25)),
+      sodiumMg: Math.max(1000, Math.round(Number(parsed.sodiumMg) || 2000)),
+      potassiumMg: Math.max(1500, Math.round(Number(parsed.potassiumMg) || 2000)),
+    },
+    generatedAt: getTodayDateString(),
+  };
 }

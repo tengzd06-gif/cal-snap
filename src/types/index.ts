@@ -78,3 +78,14 @@ export interface TDEEInput {
   activity: ActivityLevel;
   goal: GoalMode;
 }
+
+export interface GoalPlan {
+  targetWeightKg: number;
+  targetWeeks: number;
+  note: string;
+  longTermSummary: string;
+  shortTermFocus: string;
+  safetyWarning?: string;
+  recommendedTargets: MacroTargets;
+  generatedAt: string;
+}
