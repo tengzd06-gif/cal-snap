@@ -70,6 +70,9 @@ export const DEFAULT_TARGETS: MacroTargets = {
   carbs: 220,
   protein: 140,
   fat: 60,
+  fiber: 25,
+  sodiumMg: 2000,
+  potassiumMg: 2000,
 };
 
 export function loadAISettings(): AISettings {
@@ -102,6 +105,13 @@ export function loadMacroTargets(): MacroTargets {
       carbs: Number(parsed.carbs) || DEFAULT_TARGETS.carbs,
       protein: Number(parsed.protein) || DEFAULT_TARGETS.protein,
       fat: Number(parsed.fat) || DEFAULT_TARGETS.fat,
+      fiber: parsed.fiber !== undefined ? Number(parsed.fiber) || 0 : DEFAULT_TARGETS.fiber,
+      sodiumMg:
+        parsed.sodiumMg !== undefined ? Number(parsed.sodiumMg) || 0 : DEFAULT_TARGETS.sodiumMg,
+      potassiumMg:
+        parsed.potassiumMg !== undefined
+          ? Number(parsed.potassiumMg) || 0
+          : DEFAULT_TARGETS.potassiumMg,
     };
   } catch {
     return DEFAULT_TARGETS;

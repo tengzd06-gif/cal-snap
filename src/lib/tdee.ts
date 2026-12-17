@@ -43,6 +43,9 @@ export function calculateTDEE(input: TDEEInput): TDEEResult {
       carbs,
       protein,
       fat,
+      fiber: 25,
+      sodiumMg: 2000,
+      potassiumMg: 2000,
     },
   };
 }

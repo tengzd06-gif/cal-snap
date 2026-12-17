@@ -189,6 +189,13 @@ function FoodDeckBody({
   const [carbs, setCarbs] = useState(initial ? String(initial.carbs) : '0');
   const [protein, setProtein] = useState(initial ? String(initial.protein) : '0');
   const [fat, setFat] = useState(initial ? String(initial.fat) : '0');
+  const [fiber, setFiber] = useState(initial?.fiber !== undefined ? String(initial.fiber) : '0');
+  const [sodiumMg, setSodiumMg] = useState(
+    initial?.sodiumMg !== undefined ? String(initial.sodiumMg) : '0',
+  );
+  const [potassiumMg, setPotassiumMg] = useState(
+    initial?.potassiumMg !== undefined ? String(initial.potassiumMg) : '0',
+  );
   const [saving, setSaving] = useState(false);
 
   // 1-line AI text estimation helper
@@ -210,6 +217,9 @@ function FoodDeckBody({
       setCarbs(String(est.carbs));
       setProtein(String(est.protein));
       setFat(String(est.fat));
+      setFiber(String(est.fiber));
+      setSodiumMg(String(est.sodiumMg));
+      setPotassiumMg(String(est.potassiumMg));
       setAiNote(est.note ?? 'AI 已自动填入，可直接微调后记入');
     } catch (err) {
       setAiError(err instanceof Error ? err.message : 'AI 估算失败，请重试');
@@ -252,6 +262,9 @@ function FoodDeckBody({
         carbs: scaled.carbs,
         protein: scaled.protein,
         fat: scaled.fat,
+        fiber: scaled.fiber,
+        sodiumMg: scaled.sodiumMg,
+        potassiumMg: scaled.potassiumMg,
         source: 'manual',
         createdAt: Date.now(),
       });
@@ -272,6 +285,9 @@ function FoodDeckBody({
         carbs: item.carbs,
         protein: item.protein,
         fat: item.fat,
+        fiber: item.fiber,
+        sodiumMg: item.sodiumMg,
+        potassiumMg: item.potassiumMg,
         thumbnail: item.thumbnail,
         source: item.source,
         createdAt: Date.now(),
@@ -295,6 +311,9 @@ function FoodDeckBody({
         carbs: Math.max(0, Math.round(Number(carbs) || 0)),
         protein: Math.max(0, Math.round(Number(protein) || 0)),
         fat: Math.max(0, Math.round(Number(fat) || 0)),
+        fiber: Math.max(0, Math.round(Number(fiber) || 0)),
+        sodiumMg: Math.max(0, Math.round(Number(sodiumMg) || 0)),
+        potassiumMg: Math.max(0, Math.round(Number(potassiumMg) || 0)),
         thumbnail: initial?.thumbnail,
         source: initial?.source ?? 'manual',
         createdAt: initial?.createdAt ?? Date.now(),
@@ -432,6 +451,45 @@ function FoodDeckBody({
                   value={fat}
                   onChange={(e) => setFat(e.target.value)}
                   className="mt-1 w-full text-base font-bold tabular-nums text-stone-900 outline-none"
+                />
+              </label>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5">
+              <label className="rounded-[20px] bg-white px-3.5 py-2.5 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                <span className="block text-[10px] font-medium text-stone-400">
+                  钠 (mg)
+                </span>
+                <input
+                  type="number"
+                  min="0"
+                  value={sodiumMg}
+                  onChange={(e) => setSodiumMg(e.target.value)}
+                  className="mt-0.5 w-full text-sm font-bold tabular-nums text-stone-800 outline-none"
+                />
+              </label>
+              <label className="rounded-[20px] bg-white px-3.5 py-2.5 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                <span className="block text-[10px] font-medium text-stone-400">
+                  钾 (mg)
+                </span>
+                <input
+                  type="number"
+                  min="0"
+                  value={potassiumMg}
+                  onChange={(e) => setPotassiumMg(e.target.value)}
+                  className="mt-0.5 w-full text-sm font-bold tabular-nums text-stone-800 outline-none"
+                />
+              </label>
+              <label className="rounded-[20px] bg-white px-3.5 py-2.5 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                <span className="block text-[10px] font-medium text-stone-400">
+                  纤维 (g)
+                </span>
+                <input
+                  type="number"
+                  min="0"
+                  value={fiber}
+                  onChange={(e) => setFiber(e.target.value)}
+                  className="mt-0.5 w-full text-sm font-bold tabular-nums text-stone-800 outline-none"
                 />
               </label>
             </div>

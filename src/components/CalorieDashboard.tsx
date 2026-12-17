@@ -7,6 +7,9 @@ interface CalorieDashboardProps {
   totalCarbs: number;
   totalProtein: number;
   totalFat: number;
+  totalFiber: number;
+  totalSodium: number;
+  totalPotassium: number;
 }
 
 interface MacroColumnProps {
@@ -62,10 +65,18 @@ export function CalorieDashboard({
   totalCarbs,
   totalProtein,
   totalFat,
+  totalFiber,
+  totalSodium,
+  totalPotassium,
 }: CalorieDashboardProps) {
   const netCalories = totalIntake - totalBurn;
   const remaining = targets.calories - netCalories;
   const isOver = remaining < 0;
+
+  const fiberTarget = targets.fiber ?? 25;
+  const sodiumTarget = targets.sodiumMg ?? 2000;
+  const potassiumTarget = targets.potassiumMg ?? 2000;
+  const isSodiumOver = totalSodium > sodiumTarget;
 
   const radius = 84;
   const circumference = 2 * Math.PI * radius;
@@ -168,6 +179,26 @@ export function CalorieDashboard({
           accentText="text-[#D97745]"
           barColor="bg-[#D97745]"
         />
+      </div>
+
+      {/* Lightweight Micronutrient Strip */}
+      <div className="mt-3.5 border-t border-[#F1EFE9] pt-3">
+        <div className="flex items-center justify-between text-[11px] text-stone-500 tabular-nums">
+          <span className={isSodiumOver ? 'font-semibold text-[#C85A32]' : ''}>
+            钠 {Math.round(totalSodium)}/{sodiumTarget}mg
+          </span>
+          <span>
+            钾 {Math.round(totalPotassium)}/{potassiumTarget}mg
+          </span>
+          <span>
+            纤维 {Math.round(totalFiber)}/{fiberTarget}g
+          </span>
+        </div>
+        {isSodiumOver && (
+          <p className="mt-1.5 text-center text-[10px] font-medium text-[#C85A32]">
+            今日钠摄入偏高，记得多喝水或吃些蔬果补钾
+          </p>
+        )}
       </div>
     </section>
   );

@@ -20,6 +20,9 @@ export interface MacroTargets {
   carbs: number;
   protein: number;
   fat: number;
+  fiber?: number;
+  sodiumMg?: number;
+  potassiumMg?: number;
 }
 
 export interface FoodEntry {
@@ -30,6 +33,9 @@ export interface FoodEntry {
   carbs: number;
   protein: number;
   fat: number;
+  fiber?: number;
+  sodiumMg?: number;
+  potassiumMg?: number;
   thumbnail?: string; // Compressed base64 data URL
   source: 'ai' | 'manual';
   createdAt: number;

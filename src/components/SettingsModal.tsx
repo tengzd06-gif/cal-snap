@@ -173,6 +173,9 @@ export function SettingsModal({
       carbs: Math.max(0, Math.round(Number(targets.carbs) || 0)),
       protein: Math.max(0, Math.round(Number(targets.protein) || 0)),
       fat: Math.max(0, Math.round(Number(targets.fat) || 0)),
+      fiber: Math.max(0, Math.round(Number(targets.fiber ?? 25) || 0)),
+      sodiumMg: Math.max(0, Math.round(Number(targets.sodiumMg ?? 2000) || 0)),
+      potassiumMg: Math.max(0, Math.round(Number(targets.potassiumMg ?? 2000) || 0)),
     };
     const cleanedWeight = Math.min(300, Math.max(30, Number(weightKg) || 68));
     saveAISettings(cleanedSettings);
@@ -579,6 +582,48 @@ export function SettingsModal({
                         value={targets.fat}
                         onChange={(e) =>
                           setTargets({ ...targets, fat: Number(e.target.value) })
+                        }
+                        className="mt-0.5 w-full bg-transparent text-sm font-bold tabular-nums outline-none"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 pt-2">
+                    <label className="rounded-xl bg-[#F7F5F0] px-3 py-2">
+                      <span className="block text-[10px] font-medium text-stone-500">
+                        钠上限 (mg)
+                      </span>
+                      <input
+                        type="number"
+                        value={targets.sodiumMg ?? 2000}
+                        onChange={(e) =>
+                          setTargets({ ...targets, sodiumMg: Number(e.target.value) })
+                        }
+                        className="mt-0.5 w-full bg-transparent text-sm font-bold tabular-nums outline-none"
+                      />
+                    </label>
+                    <label className="rounded-xl bg-[#F7F5F0] px-3 py-2">
+                      <span className="block text-[10px] font-medium text-stone-500">
+                        钾目标 (mg)
+                      </span>
+                      <input
+                        type="number"
+                        value={targets.potassiumMg ?? 2000}
+                        onChange={(e) =>
+                          setTargets({ ...targets, potassiumMg: Number(e.target.value) })
+                        }
+                        className="mt-0.5 w-full bg-transparent text-sm font-bold tabular-nums outline-none"
+                      />
+                    </label>
+                    <label className="rounded-xl bg-[#F7F5F0] px-3 py-2">
+                      <span className="block text-[10px] font-medium text-stone-500">
+                        纤维 (g)
+                      </span>
+                      <input
+                        type="number"
+                        value={targets.fiber ?? 25}
+                        onChange={(e) =>
+                          setTargets({ ...targets, fiber: Number(e.target.value) })
                         }
                         className="mt-0.5 w-full bg-transparent text-sm font-bold tabular-nums outline-none"
                       />

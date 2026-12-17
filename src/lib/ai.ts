@@ -7,14 +7,17 @@ export interface FoodEstimation {
   carbs: number;
   protein: number;
   fat: number;
+  fiber: number;
+  sodiumMg: number;
+  potassiumMg: number;
   note?: string;
 }
 
 const SYSTEM_PROMPT = `你是一位专业的健身营养师与食物热量估算助手。
-请根据用户提供的食物照片、食品包装袋/营养成分表，或一句话食物描述，识别食物内容并计算热量（kcal）与三大营养素（碳水、蛋白质、脂肪，单位克）：
-1. 如果是单道日常食物或文字描述：估算整份食物的总热量与三大营养素。
-2. 如果照片中有多道菜（如几菜一汤或拼盘）：将所有可见菜品合并估算为一餐总和，name 用 "+" 简短串联主要菜名（如：炒青菜+番茄蛋汤+蛋炒饭），calories/carbs/protein/fat 为各菜品之和。
-3. 如果是食品包装袋或营养成分表：优先读取标签真实数据；若能量单位为千焦（kJ），必须除以 4.184 换算为千卡（kcal）；若能看清净含量则按整包/整瓶折算，看不清则按标签基准（如每100g/每份）返回并在 note 中写明。
+请根据用户提供的食物照片、食品包装袋/营养成分表，或一句话食物描述，识别食物内容并计算热量（kcal）、三大营养素（碳水、蛋白质、脂肪，单位g）及微营养素（膳食纤维g、钠mg、钾mg）：
+1. 如果是日常食物或文字描述：估算整份食物的总热量、三大营养素以及膳食纤维、钠、钾。
+2. 如果照片中有多道菜（如几菜一汤或拼盘）：将所有可见菜品合并估算为一餐总和，name 用 "+" 简短串联主要菜名（如：炒青菜+番茄蛋汤+蛋炒饭），各营养素为之和。
+3. 如果是食品包装袋或营养成分表：优先读取标签真实数据（含“钠”mg）；若能量单位为千焦（kJ），必须除以 4.184 换算为千卡（kcal）；若能看清净含量则按整包/整瓶折算，看不清则按标签基准（如每100g/每份）返回并在 note 中写明。
 必须只返回纯 JSON 对象，不要包含任何多余文字或解释，字段格式严格如下：
 {
   "name": "简短中文食物名称（如：照烧鸡腿饭）",
@@ -22,6 +25,9 @@ const SYSTEM_PROMPT = `你是一位专业的健身营养师与食物热量估算
   "carbs": 72,
   "protein": 34,
   "fat": 19,
+  "fiber": 4,
+  "sodiumMg": 850,
+  "potassiumMg": 420,
   "note": "简短份量或换算依据（15字以内）"
 }`;
 
@@ -147,6 +153,9 @@ async function requestFoodEstimation(
     carbs: Math.max(0, Math.round(Number(parsed.carbs) || 0)),
     protein: Math.max(0, Math.round(Number(parsed.protein) || 0)),
     fat: Math.max(0, Math.round(Number(parsed.fat) || 0)),
+    fiber: Math.max(0, Math.round(Number(parsed.fiber) || 0)),
+    sodiumMg: Math.max(0, Math.round(Number(parsed.sodiumMg) || 0)),
+    potassiumMg: Math.max(0, Math.round(Number(parsed.potassiumMg) || 0)),
     note: typeof parsed.note === 'string' && parsed.note.trim() ? parsed.note.trim() : undefined,
   };
 }

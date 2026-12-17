@@ -73,8 +73,20 @@ export default function App() {
     const totalCarbs = foodLogs.reduce((sum, item) => sum + item.carbs, 0);
     const totalProtein = foodLogs.reduce((sum, item) => sum + item.protein, 0);
     const totalFat = foodLogs.reduce((sum, item) => sum + item.fat, 0);
+    const totalFiber = foodLogs.reduce((sum, item) => sum + (item.fiber ?? 0), 0);
+    const totalSodium = foodLogs.reduce((sum, item) => sum + (item.sodiumMg ?? 0), 0);
+    const totalPotassium = foodLogs.reduce((sum, item) => sum + (item.potassiumMg ?? 0), 0);
     const totalBurn = exerciseLogs.reduce((sum, item) => sum + item.calories, 0);
-    return { totalIntake, totalBurn, totalCarbs, totalProtein, totalFat };
+    return {
+      totalIntake,
+      totalBurn,
+      totalCarbs,
+      totalProtein,
+      totalFat,
+      totalFiber,
+      totalSodium,
+      totalPotassium,
+    };
   }, [foodLogs, exerciseLogs]);
 
   const unifiedLogs = useMemo<UnifiedLogItem[]>(() => {
@@ -122,6 +134,9 @@ export default function App() {
       carbs: scaled.carbs,
       protein: scaled.protein,
       fat: scaled.fat,
+      fiber: scaled.fiber,
+      sodiumMg: scaled.sodiumMg,
+      potassiumMg: scaled.potassiumMg,
       source: 'manual',
       createdAt: Date.now(),
     });
@@ -203,6 +218,9 @@ export default function App() {
           totalCarbs={totals.totalCarbs}
           totalProtein={totals.totalProtein}
           totalFat={totals.totalFat}
+          totalFiber={totals.totalFiber}
+          totalSodium={totals.totalSodium}
+          totalPotassium={totals.totalPotassium}
         />
 
         <div className="space-y-2">

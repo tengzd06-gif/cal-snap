@@ -11,6 +11,9 @@ export interface FoodPreset {
   carbs: number;
   protein: number;
   fat: number;
+  fiber?: number; // g per baseAmount
+  sodiumMg?: number; // mg per baseAmount
+  potassiumMg?: number; // mg per baseAmount
 }
 
 const FOOD_EMOJI_MAP: Record<string, string> = {
@@ -95,6 +98,9 @@ export const FOOD_PRESETS: FoodPreset[] = [
     carbs: 0,
     protein: 24,
     fat: 3,
+    fiber: 0,
+    sodiumMg: 65,
+    potassiumMg: 260,
   },
   {
     id: 'boiled-egg',
@@ -108,6 +114,9 @@ export const FOOD_PRESETS: FoodPreset[] = [
     carbs: 1,
     protein: 6,
     fat: 5,
+    fiber: 0,
+    sodiumMg: 62,
+    potassiumMg: 63,
   },
   {
     id: 'egg-white',
@@ -121,6 +130,9 @@ export const FOOD_PRESETS: FoodPreset[] = [
     carbs: 0,
     protein: 4,
     fat: 0,
+    fiber: 0,
+    sodiumMg: 55,
+    potassiumMg: 54,
   },
   {
     id: 'whey-protein',
@@ -134,6 +146,9 @@ export const FOOD_PRESETS: FoodPreset[] = [
     carbs: 3,
     protein: 24,
     fat: 1.5,
+    fiber: 0.5,
+    sodiumMg: 90,
+    potassiumMg: 150,
   },
   {
     id: 'lean-beef',
@@ -147,6 +162,9 @@ export const FOOD_PRESETS: FoodPreset[] = [
     carbs: 0,
     protein: 26,
     fat: 7,
+    fiber: 0,
+    sodiumMg: 60,
+    potassiumMg: 310,
   },
   {
     id: 'shrimp',
@@ -160,6 +178,9 @@ export const FOOD_PRESETS: FoodPreset[] = [
     carbs: 0,
     protein: 20,
     fat: 1,
+    fiber: 0,
+    sodiumMg: 140,
+    potassiumMg: 210,
   },
   {
     id: 'salmon',
@@ -173,6 +194,9 @@ export const FOOD_PRESETS: FoodPreset[] = [
     carbs: 0,
     protein: 20,
     fat: 13,
+    fiber: 0,
+    sodiumMg: 59,
+    potassiumMg: 363,
   },
   {
     id: 'tofu',
@@ -186,6 +210,9 @@ export const FOOD_PRESETS: FoodPreset[] = [
     carbs: 2,
     protein: 10,
     fat: 5,
+    fiber: 0.8,
+    sodiumMg: 8,
+    potassiumMg: 125,
   },
   {
     id: 'skim-milk',
@@ -199,6 +226,9 @@ export const FOOD_PRESETS: FoodPreset[] = [
     carbs: 12,
     protein: 8,
     fat: 0.5,
+    fiber: 0,
+    sodiumMg: 110,
+    potassiumMg: 380,
   },
   {
     id: 'greek-yogurt',
@@ -212,6 +242,9 @@ export const FOOD_PRESETS: FoodPreset[] = [
     carbs: 4,
     protein: 10,
     fat: 1.5,
+    fiber: 0,
+    sodiumMg: 36,
+    potassiumMg: 141,
   },
 
   // 主食
@@ -227,6 +260,9 @@ export const FOOD_PRESETS: FoodPreset[] = [
     carbs: 26,
     protein: 2.6,
     fat: 0.3,
+    fiber: 0.4,
+    sodiumMg: 2,
+    potassiumMg: 30,
   },
   {
     id: 'brown-rice',
@@ -240,6 +276,9 @@ export const FOOD_PRESETS: FoodPreset[] = [
     carbs: 23,
     protein: 2.6,
     fat: 0.9,
+    fiber: 1.8,
+    sodiumMg: 5,
+    potassiumMg: 79,
   },
   {
     id: 'oats',
@@ -253,6 +292,9 @@ export const FOOD_PRESETS: FoodPreset[] = [
     carbs: 66,
     protein: 13,
     fat: 7,
+    fiber: 10,
+    sodiumMg: 6,
+    potassiumMg: 362,
   },
   {
     id: 'sweet-potato',
@@ -266,6 +308,9 @@ export const FOOD_PRESETS: FoodPreset[] = [
     carbs: 20,
     protein: 1.6,
     fat: 0.1,
+    fiber: 3,
+    sodiumMg: 36,
+    potassiumMg: 337,
   },
   {
     id: 'whole-wheat-bread',
@@ -279,6 +324,9 @@ export const FOOD_PRESETS: FoodPreset[] = [
     carbs: 15,
     protein: 3.5,
     fat: 1.2,
+    fiber: 2.2,
+    sodiumMg: 145,
+    potassiumMg: 75,
   },
   {
     id: 'corn',
@@ -292,6 +340,9 @@ export const FOOD_PRESETS: FoodPreset[] = [
     carbs: 38,
     protein: 5,
     fat: 2,
+    fiber: 4.5,
+    sodiumMg: 12,
+    potassiumMg: 390,
   },
   {
     id: 'soba-noodles',
@@ -305,6 +356,9 @@ export const FOOD_PRESETS: FoodPreset[] = [
     carbs: 21,
     protein: 4,
     fat: 0.4,
+    fiber: 2.1,
+    sodiumMg: 60,
+    potassiumMg: 88,
   },
 
   // 蔬果
@@ -320,6 +374,9 @@ export const FOOD_PRESETS: FoodPreset[] = [
     carbs: 7,
     protein: 2.4,
     fat: 0.4,
+    fiber: 3.3,
+    sodiumMg: 33,
+    potassiumMg: 293,
   },
   {
     id: 'banana',
@@ -333,6 +390,9 @@ export const FOOD_PRESETS: FoodPreset[] = [
     carbs: 27,
     protein: 1.3,
     fat: 0.4,
+    fiber: 3.1,
+    sodiumMg: 1,
+    potassiumMg: 422,
   },
   {
     id: 'apple',
@@ -346,6 +406,9 @@ export const FOOD_PRESETS: FoodPreset[] = [
     carbs: 25,
     protein: 0.5,
     fat: 0.3,
+    fiber: 4.4,
+    sodiumMg: 2,
+    potassiumMg: 195,
   },
   {
     id: 'tomato-cucumber',
@@ -359,6 +422,9 @@ export const FOOD_PRESETS: FoodPreset[] = [
     carbs: 4,
     protein: 0.8,
     fat: 0.2,
+    fiber: 1.1,
+    sodiumMg: 5,
+    potassiumMg: 190,
   },
 
   // 饮品油脂
@@ -374,6 +440,9 @@ export const FOOD_PRESETS: FoodPreset[] = [
     carbs: 1,
     protein: 0,
     fat: 0,
+    fiber: 0,
+    sodiumMg: 5,
+    potassiumMg: 115,
   },
   {
     id: 'latte',
@@ -387,6 +456,9 @@ export const FOOD_PRESETS: FoodPreset[] = [
     carbs: 11,
     protein: 7,
     fat: 7,
+    fiber: 0,
+    sodiumMg: 105,
+    potassiumMg: 340,
   },
   {
     id: 'almonds',
@@ -400,6 +472,9 @@ export const FOOD_PRESETS: FoodPreset[] = [
     carbs: 22,
     protein: 21,
     fat: 50,
+    fiber: 12.5,
+    sodiumMg: 1,
+    potassiumMg: 733,
   },
   {
     id: 'avocado',
@@ -413,6 +488,9 @@ export const FOOD_PRESETS: FoodPreset[] = [
     carbs: 13,
     protein: 3,
     fat: 22,
+    fiber: 10,
+    sodiumMg: 10,
+    potassiumMg: 728,
   },
   {
     id: 'olive-oil',
@@ -426,6 +504,9 @@ export const FOOD_PRESETS: FoodPreset[] = [
     carbs: 0,
     protein: 0,
     fat: 100,
+    fiber: 0,
+    sodiumMg: 0,
+    potassiumMg: 1,
   },
 ];
 
@@ -448,6 +529,9 @@ export function scaleFoodPreset(preset: FoodPreset, amount: number) {
     carbs: Math.round(preset.carbs * ratio),
     protein: Math.round(preset.protein * ratio),
     fat: Math.round(preset.fat * ratio),
+    fiber: Math.round((preset.fiber ?? 0) * ratio),
+    sodiumMg: Math.round((preset.sodiumMg ?? 0) * ratio),
+    potassiumMg: Math.round((preset.potassiumMg ?? 0) * ratio),
   };
 }
 

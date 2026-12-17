@@ -33,6 +33,9 @@ export function SnapReviewModal({
   const [carbs, setCarbs] = useState('0');
   const [protein, setProtein] = useState('0');
   const [fat, setFat] = useState('0');
+  const [fiber, setFiber] = useState('0');
+  const [sodiumMg, setSodiumMg] = useState('0');
+  const [potassiumMg, setPotassiumMg] = useState('0');
   const [saving, setSaving] = useState(false);
 
   const runEstimation = useCallback(
@@ -46,6 +49,9 @@ export function SnapReviewModal({
         setCarbs(String(result.carbs));
         setProtein(String(result.protein));
         setFat(String(result.fat));
+        setFiber(String(result.fiber));
+        setSodiumMg(String(result.sodiumMg));
+        setPotassiumMg(String(result.potassiumMg));
         setNote(result.note);
         setStatus('ready');
       } catch (err) {
@@ -82,6 +88,9 @@ export function SnapReviewModal({
         carbs: Math.max(0, Math.round(Number(carbs) || 0)),
         protein: Math.max(0, Math.round(Number(protein) || 0)),
         fat: Math.max(0, Math.round(Number(fat) || 0)),
+        fiber: Math.max(0, Math.round(Number(fiber) || 0)),
+        sodiumMg: Math.max(0, Math.round(Number(sodiumMg) || 0)),
+        potassiumMg: Math.max(0, Math.round(Number(potassiumMg) || 0)),
         thumbnail: image.thumbnailDataUrl,
         source: 'ai',
         createdAt: Date.now(),
@@ -291,6 +300,45 @@ export function SnapReviewModal({
                 value={fat}
                 onChange={(e) => setFat(e.target.value)}
                 className="mt-1 w-full text-base font-bold tabular-nums text-stone-900 outline-none"
+              />
+            </label>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2.5">
+            <label className="rounded-[20px] bg-white px-3.5 py-2 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+              <span className="block text-[10px] font-medium text-stone-400">
+                钠 (mg)
+              </span>
+              <input
+                type="number"
+                min="0"
+                value={sodiumMg}
+                onChange={(e) => setSodiumMg(e.target.value)}
+                className="mt-0.5 w-full text-sm font-bold tabular-nums text-stone-800 outline-none"
+              />
+            </label>
+            <label className="rounded-[20px] bg-white px-3.5 py-2 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+              <span className="block text-[10px] font-medium text-stone-400">
+                钾 (mg)
+              </span>
+              <input
+                type="number"
+                min="0"
+                value={potassiumMg}
+                onChange={(e) => setPotassiumMg(e.target.value)}
+                className="mt-0.5 w-full text-sm font-bold tabular-nums text-stone-800 outline-none"
+              />
+            </label>
+            <label className="rounded-[20px] bg-white px-3.5 py-2 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+              <span className="block text-[10px] font-medium text-stone-400">
+                纤维 (g)
+              </span>
+              <input
+                type="number"
+                min="0"
+                value={fiber}
+                onChange={(e) => setFiber(e.target.value)}
+                className="mt-0.5 w-full text-sm font-bold tabular-nums text-stone-800 outline-none"
               />
             </label>
           </div>
