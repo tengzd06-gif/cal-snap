@@ -106,6 +106,17 @@ export async function getRecentFoods(limit = 6): Promise<FoodEntry[]> {
   return recent;
 }
 
+export async function getLogsInDateRange(
+  startDate: string,
+  endDate: string,
+): Promise<{ foodLogs: FoodEntry[]; exerciseLogs: ExerciseEntry[] }> {
+  const { foodLogs, exerciseLogs } = await exportAllLogs();
+  return {
+    foodLogs: foodLogs.filter((f) => f.date >= startDate && f.date <= endDate),
+    exerciseLogs: exerciseLogs.filter((e) => e.date >= startDate && e.date <= endDate),
+  };
+}
+
 export async function exportAllLogs(): Promise<{
   foodLogs: FoodEntry[];
   exerciseLogs: ExerciseEntry[];

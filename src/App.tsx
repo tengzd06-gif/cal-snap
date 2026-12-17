@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
-import { Camera, Flame, Image as ImageIcon, Plus, Settings } from 'lucide-react';
+import { BarChart3, Camera, Flame, Image as ImageIcon, Plus, Settings } from 'lucide-react';
 import { CalorieDashboard } from './components/CalorieDashboard';
 import { DateNav } from './components/DateNav';
 import { EntryModal, type EntryModalState } from './components/EntryModal';
 import { LogList, type UnifiedLogItem } from './components/LogList';
+import { ReportModal } from './components/ReportModal';
 import { SettingsModal } from './components/SettingsModal';
 import { SnapReviewModal } from './components/SnapReviewModal';
 import {
@@ -34,6 +35,7 @@ export default function App() {
   const [exerciseLogs, setExerciseLogs] = useState<ExerciseEntry[]>([]);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [entryModal, setEntryModal] = useState<EntryModalState>(null);
   const [snapSheetOpen, setSnapSheetOpen] = useState(false);
   const [capturedImage, setCapturedImage] = useState<ProcessedImage | null>(null);
@@ -148,8 +150,17 @@ export default function App() {
           </h1>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <DateNav selectedDate={selectedDate} onChangeDate={setSelectedDate} />
+
+          <button
+            type="button"
+            aria-label="周报与月报"
+            onClick={() => setReportOpen(true)}
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-stone-700 shadow-[0_1px_6px_rgba(35,40,32,0.05)] transition active:scale-95"
+          >
+            <BarChart3 className="h-[18px] w-[18px]" />
+          </button>
 
           <button
             type="button"
@@ -342,6 +353,13 @@ export default function App() {
           }}
         />
       )}
+
+      <ReportModal
+        isOpen={reportOpen}
+        targets={targets}
+        onClose={() => setReportOpen(false)}
+        onSelectDate={(ymd) => setSelectedDate(ymd)}
+      />
 
       <EntryModal
         state={entryModal}
