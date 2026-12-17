@@ -54,7 +54,7 @@ export function LogList({
                 key={preset.id}
                 type="button"
                 onClick={() => onQuickLogFood(preset)}
-                className="flex flex-col justify-between rounded-2xl border border-zinc-800/80 bg-zinc-900/60 p-3.5 text-left transition hover:border-emerald-500/40 active:scale-[0.98]"
+                className="flex flex-col justify-between rounded-[20px] bg-[#1C1C1E] p-3.5 text-left transition active:scale-[0.98] active:bg-[#2C2C2E]"
               >
                 <div className="flex items-start justify-between gap-2">
                   <span className="text-sm font-medium text-zinc-100 leading-snug">
@@ -91,7 +91,7 @@ export function LogList({
           return (
             <div
               key={`food-${f.id}`}
-              className="flex items-center gap-3 rounded-2xl border border-zinc-800/80 bg-zinc-900/50 p-3"
+              className="flex items-center gap-3 rounded-[20px] bg-[#1C1C1E] p-3.5"
             >
               <button
                 type="button"
@@ -145,7 +145,7 @@ export function LogList({
         return (
           <div
             key={`ex-${ex.id}`}
-            className="flex items-center gap-3 rounded-2xl border border-cyan-500/20 bg-cyan-950/20 p-3"
+            className="flex items-center gap-3 rounded-[20px] bg-[#182226] p-3.5"
           >
             <button
               type="button"

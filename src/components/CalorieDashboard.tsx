@@ -15,7 +15,6 @@ interface MacroCardProps {
   target: number;
   accentText: string;
   barColor: string;
-  bgTint: string;
 }
 
 function MacroCard({
@@ -24,13 +23,12 @@ function MacroCard({
   target,
   accentText,
   barColor,
-  bgTint,
 }: MacroCardProps) {
   const pct = target > 0 ? Math.min(100, Math.round((current / target) * 100)) : 0;
   const isOver = target > 0 && current > target;
 
   return (
-    <div className={`rounded-2xl border border-zinc-800/70 ${bgTint} p-2.5`}>
+    <div className="rounded-[20px] bg-[#2C2C2E] p-3">
       <div className="flex items-center justify-between text-[11px]">
         <span className={`font-medium ${accentText}`}>{label}</span>
         <span className="tabular-nums text-zinc-500">{pct}%</span>
@@ -45,7 +43,7 @@ function MacroCard({
         </span>
         <span className="text-[11px] font-normal text-zinc-500">/{target}g</span>
       </div>
-      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-zinc-800/90">
+      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-zinc-700/70">
         <div
           className={`h-full rounded-full transition-all duration-300 ${
             isOver ? 'bg-rose-400' : barColor
@@ -76,7 +74,7 @@ export function CalorieDashboard({
   const strokeDashoffset = circumference * (1 - progress);
 
   return (
-    <section className="rounded-3xl border border-zinc-800/90 bg-gradient-to-br from-zinc-900/90 via-zinc-900/70 to-zinc-950/90 p-5 shadow-2xl shadow-black/40 backdrop-blur-md">
+    <section className="rounded-3xl bg-[#1C1C1E] p-5 shadow-2xl shadow-black/40">
       <div className="flex items-center gap-5">
         {/* Calorie Ring */}
         <div className="relative flex h-32 w-32 shrink-0 items-center justify-center">
@@ -155,14 +153,13 @@ export function CalorieDashboard({
       </div>
 
       {/* 3 Independent Macro Progress Cards */}
-      <div className="mt-5 grid grid-cols-3 gap-2.5 border-t border-zinc-800/80 pt-4">
+      <div className="mt-5 grid grid-cols-3 gap-2.5 pt-1">
         <MacroCard
           label="碳水"
           current={totalCarbs}
           target={targets.carbs}
           accentText="text-sky-400"
           barColor="bg-sky-400"
-          bgTint="bg-sky-500/[0.04]"
         />
         <MacroCard
           label="蛋白"
@@ -170,7 +167,6 @@ export function CalorieDashboard({
           target={targets.protein}
           accentText="text-violet-400"
           barColor="bg-violet-400"
-          bgTint="bg-violet-500/[0.04]"
         />
         <MacroCard
           label="脂肪"
@@ -178,7 +174,6 @@ export function CalorieDashboard({
           target={targets.fat}
           accentText="text-amber-400"
           barColor="bg-amber-400"
-          bgTint="bg-amber-500/[0.04]"
         />
       </div>
     </section>
