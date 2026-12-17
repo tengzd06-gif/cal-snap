@@ -154,12 +154,18 @@ async function requestFoodEstimation(
 export function estimateFoodFromImage(
   imageDataUrl: string,
   settings: AISettings,
+  extraNote?: string,
 ): Promise<FoodEstimation> {
+  const note = extraNote?.trim();
+  const promptText = note
+    ? `请严格结合用户补充的做法或份量说明「${note}」，识别这张照片里的食物并计算总热量和碳水、蛋白质、脂肪克数，仅返回 JSON。`
+    : '请识别这张照片里的食物并估算总热量和碳水、蛋白质、脂肪克数，仅返回 JSON。';
+
   return requestFoodEstimation(
     [
       {
         type: 'text',
-        text: '请识别这张照片里的食物并估算总热量和碳水、蛋白质、脂肪克数，仅返回 JSON。',
+        text: promptText,
       },
       {
         type: 'image_url',
