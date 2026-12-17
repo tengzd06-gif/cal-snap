@@ -100,3 +100,42 @@ export interface GoalPlan {
   recommendedTargets: MacroTargets;
   generatedAt: string;
 }
+
+export interface DietPlanFoodItem {
+  name: string;
+  unitType: 'g' | 'serving';
+  unitLabel: string;
+  defaultAmount: number;
+  calories: number; // per baseAmount (100g or 1 serving)
+  carbs: number;
+  protein: number;
+  fat: number;
+  fiber: number;
+  sodiumMg: number;
+  potassiumMg: number;
+  baseAmount: number;
+}
+
+export interface DietPlanMeal {
+  id: string;
+  mealType: MealType;
+  title: string;
+  time: string; // HH:MM
+  items: DietPlanFoodItem[];
+}
+
+export interface SavedDietPlan {
+  preference: string;
+  summary: string;
+  macroNote: string;
+  meals: DietPlanMeal[];
+  generatedAt: string;
+}
+
+export interface CustomDietPlan {
+  id: string;
+  title: string;
+  summary: string;
+  meals: DietPlanMeal[];
+  updatedAt: string;
+}

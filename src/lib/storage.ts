@@ -1,9 +1,18 @@
-import type { AISettings, GoalPlan, MacroTargets, ProviderPreset } from '../types';
+import type {
+  AISettings,
+  CustomDietPlan,
+  GoalPlan,
+  MacroTargets,
+  ProviderPreset,
+  SavedDietPlan,
+} from '../types';
 
 const AI_SETTINGS_KEY = 'calsnap_ai_settings_v1';
 const MACRO_TARGETS_KEY = 'calsnap_macro_targets_v1';
 const USER_WEIGHT_KEY = 'calsnap_user_weight_kg_v1';
 const GOAL_PLAN_KEY = 'calsnap_goal_plan_v1';
+const DIET_PLAN_KEY = 'calsnap_ai_diet_plan_v1';
+const CUSTOM_DIET_PLANS_KEY = 'calsnap_custom_diet_plans_v1';
 const AI_USAGE_KEY = 'calsnap_ai_usage_v1';
 const PRIVACY_LOCK_KEY = 'calsnap_privacy_lock_v1';
 export const DEFAULT_WEIGHT_KG = 68;
@@ -271,6 +280,35 @@ export function loadGoalPlan(): GoalPlan | null {
 
 export function saveGoalPlan(plan: GoalPlan): void {
   localStorage.setItem(GOAL_PLAN_KEY, JSON.stringify(plan));
+}
+
+export function loadSavedDietPlan(): SavedDietPlan | null {
+  try {
+    const raw = localStorage.getItem(DIET_PLAN_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as SavedDietPlan;
+  } catch {
+    return null;
+  }
+}
+
+export function saveDietPlan(plan: SavedDietPlan): void {
+  localStorage.setItem(DIET_PLAN_KEY, JSON.stringify(plan));
+}
+
+export function loadCustomDietPlans(): CustomDietPlan[] {
+  try {
+    const raw = localStorage.getItem(CUSTOM_DIET_PLANS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as CustomDietPlan[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveCustomDietPlans(plans: CustomDietPlan[]): void {
+  localStorage.setItem(CUSTOM_DIET_PLANS_KEY, JSON.stringify(plans));
 }
 
 export function getTodayDateString(): string {

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
-import { BarChart3, Camera, Flame, Home, Image as ImageIcon, Plus, User } from 'lucide-react';
+import { BarChart3, Camera, Flame, Home, Image as ImageIcon, Plus, Scale, User, UtensilsCrossed } from 'lucide-react';
 import { CalorieDashboard } from './components/CalorieDashboard';
 import { DateNav } from './components/DateNav';
+import { DietPage } from './components/DietPage';
 import { EntryModal, type EntryModalState } from './components/EntryModal';
 import { LockScreen } from './components/LockScreen';
 import { LogList, type UnifiedLogItem } from './components/LogList';
@@ -23,6 +24,7 @@ import {
   saveWeightLog,
 } from './lib/db';
 import { scaleFoodPreset, type FoodPreset } from './data/presets';
+import { generateCustomDietPlan } from './lib/ai';
 import { processFoodImage, type ProcessedImage } from './lib/image';
 import { inferMealTypeFromTimestamp } from './lib/mealTime';
 import { computeStreakSummary, type StreakSummary } from './lib/streak';
@@ -31,10 +33,18 @@ import {
   loadAISettings,
   loadMacroTargets,
   loadPrivacyLock,
+  loadSavedDietPlan,
   loadUserWeight,
+  saveDietPlan,
   saveUserWeight,
 } from './lib/storage';
-import type { AISettings, ExerciseEntry, FoodEntry, MacroTargets } from './types';
+import type {
+  AISettings,
+  ExerciseEntry,
+  FoodEntry,
+  MacroTargets,
+  SavedDietPlan,
+} from './types';
 
 export default function App() {
   const [aiSettings, setAiSettings] = useState<AISettings>(() => loadAISettings());
@@ -50,12 +60,18 @@ export default function App() {
     computeStreakSummary([], [], getTodayDateString()),
   );
 
-  const [activeTab, setActiveTab] = useState<'today' | 'report' | 'me'>('today');
+  const [activeTab, setActiveTab] = useState<'today' | 'diet' | 'report' | 'me'>('today');
   const [detailOpen, setDetailOpen] = useState(false);
   const [entryModal, setEntryModal] = useState<EntryModalState>(null);
   const [snapSheetOpen, setSnapSheetOpen] = useState(false);
   const [capturedImage, setCapturedImage] = useState<ProcessedImage | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+
+  // Background AI Diet Plan state (persists across tab switches)
+  const [aiDietPlan, setAiDietPlan] = useState<SavedDietPlan | null>(() => loadSavedDietPlan());
+  const [aiDietGenerating, setAiDietGenerating] = useState(false);
+  const [aiDietElapsedSec, setAiDietElapsedSec] = useState(0);
+  const [aiDietError, setAiDietError] = useState<string | null>(null);
 
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
@@ -84,6 +100,35 @@ export default function App() {
     const timer = setTimeout(() => setToast(null), 2600);
     return () => clearTimeout(timer);
   }, [toast]);
+
+  useEffect(() => {
+    if (!aiDietGenerating) {
+      setAiDietElapsedSec(0);
+      return;
+    }
+    const timer = setInterval(() => {
+      setAiDietElapsedSec((s) => s + 1);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [aiDietGenerating]);
+
+  const handleGenerateAIDietPlan = async (structuredPrompt: string) => {
+    if (aiDietGenerating) return;
+    setAiDietGenerating(true);
+    setAiDietError(null);
+    try {
+      const plan = await generateCustomDietPlan(targets, weightKg, structuredPrompt, aiSettings);
+      saveDietPlan(plan);
+      setAiDietPlan(plan);
+      setToast('✨ AI 专属一日餐单已生成，可在「饮食」查看');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '生成失败，请重试';
+      setAiDietError(msg);
+      setToast('AI 定制餐单生成失败，请到「饮食」重试');
+    } finally {
+      setAiDietGenerating(false);
+    }
+  };
 
   const totals = useMemo(() => {
     const totalIntake = foodLogs.reduce((sum, item) => sum + item.calories, 0);
@@ -117,6 +162,12 @@ export default function App() {
   const handleSaveFood = async (entry: FoodEntry) => {
     await saveFoodLog(entry);
     await refreshLogs(selectedDate);
+  };
+
+  const handleImportDietEntries = async (entries: FoodEntry[], label: string) => {
+    await Promise.all(entries.map((entry) => saveFoodLog(entry)));
+    await refreshLogs(selectedDate);
+    setToast(`已记入：${label}`);
   };
 
   const handleDeleteFood = async (id: string) => {
@@ -255,6 +306,34 @@ export default function App() {
               onQuickDrink={() => void handleAdjustWater(250)}
             />
 
+            {/* Quick Manual Entry Row (since bottom bar is 5-tab navigation) */}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setEntryModal({ mode: 'food' })}
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[#234E3E] py-2.5 text-xs font-semibold text-white shadow-[0_2px_10px_rgba(35,78,62,0.16)] transition active:scale-[0.99]"
+              >
+                <Plus className="h-4 w-4" />
+                <span>记一笔</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setEntryModal({ mode: 'exercise' })}
+                className="inline-flex items-center gap-1 rounded-2xl bg-white px-3.5 py-2.5 text-xs font-semibold text-[#D97745] shadow-[0_1px_6px_rgba(35,40,32,0.04)] transition active:scale-95"
+              >
+                <Flame className="h-3.5 w-3.5" />
+                <span>运动</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setEntryModal({ mode: 'weight' })}
+                className="inline-flex items-center gap-1 rounded-2xl bg-white px-3.5 py-2.5 text-xs font-semibold text-[#5B8291] shadow-[0_1px_6px_rgba(35,40,32,0.04)] transition active:scale-95"
+              >
+                <Scale className="h-3.5 w-3.5" />
+                <span>体重</span>
+              </button>
+            </div>
+
             <LogList
               items={unifiedLogs}
               onEditFood={(entry) => setEntryModal({ mode: 'food', initial: entry })}
@@ -265,6 +344,23 @@ export default function App() {
             />
           </main>
         </>
+      )}
+
+      {activeTab === 'diet' && (
+        <DietPage
+          selectedDate={selectedDate}
+          targets={targets}
+          aiSettings={aiSettings}
+          foodLogs={foodLogs}
+          aiPlan={aiDietPlan}
+          generating={aiDietGenerating}
+          elapsedSec={aiDietElapsedSec}
+          aiError={aiDietError}
+          onGenerateAIPlan={(promptText) => void handleGenerateAIDietPlan(promptText)}
+          onImportEntries={handleImportDietEntries}
+          onNotify={(msg) => setToast(msg)}
+          onOpenAISettings={() => setActiveTab('me')}
+        />
       )}
 
       {activeTab === 'report' && (
@@ -349,11 +445,19 @@ export default function App() {
 
           <button
             type="button"
-            onClick={() => setEntryModal({ mode: 'food' })}
-            className="flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium text-stone-500 transition active:opacity-60"
+            onClick={() => setActiveTab('diet')}
+            className={`flex flex-col items-center justify-center gap-1 py-1 text-[10px] transition active:opacity-60 ${
+              activeTab === 'diet'
+                ? 'font-semibold text-[#234E3E]'
+                : 'font-medium text-stone-400'
+            }`}
           >
-            <Plus className="h-[20px] w-[20px] stroke-[1.8] text-stone-700" />
-            <span>记一笔</span>
+            <UtensilsCrossed
+              className={`h-[20px] w-[20px] stroke-[1.8] ${
+                activeTab === 'diet' ? 'text-[#234E3E]' : 'text-stone-500'
+              }`}
+            />
+            <span>饮食</span>
           </button>
 
           <button

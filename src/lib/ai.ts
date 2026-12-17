@@ -1,4 +1,14 @@
-import type { ActivityLevel, AISettings, Gender, GoalPlan } from '../types';
+import type {
+  ActivityLevel,
+  AISettings,
+  DietPlanFoodItem,
+  DietPlanMeal,
+  Gender,
+  GoalPlan,
+  MacroTargets,
+  MealType,
+  SavedDietPlan,
+} from '../types';
 import { getTodayDateString, recordAIUsage } from './storage';
 
 export interface FoodEstimation {
@@ -52,6 +62,7 @@ async function requestJsonCompletion(
   systemPrompt: string,
   userContent: unknown,
   settings: AISettings,
+  maxTokens?: number,
 ): Promise<Record<string, unknown>> {
   const baseUrl = settings.baseUrl.trim().replace(/\/+$/, '');
   const apiKey = settings.apiKey.trim();
@@ -74,7 +85,7 @@ async function requestJsonCompletion(
       body: JSON.stringify({
         model,
         temperature: 0.2,
-        max_tokens: 4096,
+        ...(maxTokens !== undefined ? { max_tokens: maxTokens } : {}),
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userContent },
@@ -468,4 +479,102 @@ export async function streamDailyNutritionAnalysis(
   if (!recordedUsage) {
     recordAIUsage();
   }
+}
+
+const DIET_PLAN_SYSTEM_PROMPT = `你是一位专业的中国健身营养师。请根据用户的每日营养目标、当前体重及饮食条件，快速定制一套「真买得到、吃得下」的一日结构化餐单。
+必须只返回纯 JSON 对象，字段精简如下：
+{
+  "summary": "简短说明今日搭配思路（35字以内）",
+  "macroNote": "碳 X% · 蛋 Y% · 脂 Z%",
+  "meals": [
+    {
+      "mealType": "breakfast",
+      "title": "高蛋白快手早餐",
+      "time": "08:00",
+      "items": [
+        { "name": "水煮全蛋", "amount": 2, "unit": "个", "calories": 150, "carbs": 2, "protein": 12, "fat": 10 }
+      ]
+    }
+  ]
+}
+注意：
+1. mealType 仅能为 "breakfast" | "lunch" | "dinner" | "snack"；若选 16+8 或省早饭可不安排 breakfast；
+2. 严格贴合用户的就餐/购买条件（如食堂/便利店/宿舍无厨房）与忌口；
+3. items 中 amount 为建议数量，unit 为单位（如 "g" / "个" / "杯" / "份"），calories/carbs/protein/fat 为按该 amount 算好的整份总营养素，不要过多字段；
+4. 直接输出 JSON，不要输出多余文字。`;
+
+export async function generateCustomDietPlan(
+  targets: MacroTargets,
+  weightKg: number,
+  preference: string,
+  settings: AISettings,
+): Promise<SavedDietPlan> {
+  const userText = [
+    `当前体重：${weightKg} kg`,
+    `每日目标：热量 ${targets.calories} kcal，碳水 ${targets.carbs} g，蛋白质 ${targets.protein} g，脂肪 ${targets.fat} g`,
+    preference.trim() ? `用户饮食偏好/限制：${preference.trim()}` : '用户饮食偏好：常规家常或方便准备的健身餐',
+  ].join('\n');
+
+  const parsed = await requestJsonCompletion(DIET_PLAN_SYSTEM_PROMPT, userText, settings);
+  const rawMeals = Array.isArray(parsed.meals) ? parsed.meals : [];
+  const validMealTypes: MealType[] = ['breakfast', 'lunch', 'dinner', 'snack'];
+
+  const meals: DietPlanMeal[] = rawMeals
+    .map((m, idx): DietPlanMeal | null => {
+      if (!m || typeof m !== 'object') return null;
+      const obj = m as Record<string, unknown>;
+      const rawType = String(obj.mealType ?? 'snack') as MealType;
+      const mealType = validMealTypes.includes(rawType) ? rawType : 'snack';
+      const rawItems = Array.isArray(obj.items) ? obj.items : [];
+      const items: DietPlanFoodItem[] = rawItems
+        .map((it): DietPlanFoodItem | null => {
+          if (!it || typeof it !== 'object') return null;
+          const item = it as Record<string, unknown>;
+          const unitLabel = String(item.unit ?? item.unitLabel ?? 'g').trim() || 'g';
+          const unitType = unitLabel === 'g' || unitLabel === '克' ? 'g' : 'serving';
+          const amount = Math.max(1, Number(item.amount ?? item.defaultAmount) || (unitType === 'g' ? 100 : 1));
+          // Support both compact format (total macros for `amount`) and baseAmount format
+          const hasLegacyBase = item.baseAmount !== undefined;
+          const baseAmount = hasLegacyBase
+            ? Math.max(1, Number(item.baseAmount) || 1)
+            : amount;
+          return {
+            name: String(item.name ?? '定制餐食').trim() || '定制餐食',
+            unitType,
+            unitLabel: unitLabel === '克' ? 'g' : unitLabel,
+            defaultAmount: amount,
+            baseAmount,
+            calories: Math.max(0, Math.round(Number(item.calories) || 0)),
+            carbs: Math.max(0, Math.round(Number(item.carbs) || 0)),
+            protein: Math.max(0, Math.round(Number(item.protein) || 0)),
+            fat: Math.max(0, Math.round(Number(item.fat) || 0)),
+            fiber: Math.max(0, Math.round(Number(item.fiber) || 0)),
+            sodiumMg: Math.max(0, Math.round(Number(item.sodiumMg) || 0)),
+            potassiumMg: Math.max(0, Math.round(Number(item.potassiumMg) || 0)),
+          };
+        })
+        .filter((x): x is DietPlanFoodItem => Boolean(x));
+
+      if (items.length === 0) return null;
+      return {
+        id: `ai-meal-${idx}`,
+        mealType,
+        title: String(obj.title ?? '定制餐次').trim() || '定制餐次',
+        time: /^\d{2}:\d{2}$/.test(String(obj.time ?? '')) ? String(obj.time) : '12:00',
+        items,
+      };
+    })
+    .filter((x): x is DietPlanMeal => Boolean(x));
+
+  if (meals.length === 0) {
+    throw new Error('AI 生成的餐单结构为空，请重试');
+  }
+
+  return {
+    preference: preference.trim(),
+    summary: String(parsed.summary ?? '按当前热量与蛋白质目标为你生成的一日餐单'),
+    macroNote: String(parsed.macroNote ?? `目标 ${targets.calories} kcal`),
+    meals,
+    generatedAt: getTodayDateString(),
+  };
 }
