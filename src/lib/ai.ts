@@ -74,7 +74,7 @@ async function requestJsonCompletion(
       body: JSON.stringify({
         model,
         temperature: 0.2,
-        max_tokens: 1500,
+        max_tokens: 4096,
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userContent },
@@ -134,7 +134,7 @@ async function requestJsonCompletion(
   if (!content) {
     const reason = choice?.finish_reason;
     if (reason === 'length') {
-      throw new Error('模型思考内容过长被截断，请重试或单盘近拍（finish_reason: length）');
+      throw new Error('模型思考内容过长被截断，请重试（finish_reason: length）');
     }
     throw new Error(
       reason ? `模型返回内容为空（finish_reason: ${reason}）` : '模型返回内容为空，请重试',
@@ -252,7 +252,7 @@ export interface GoalPlanRequest {
   recent7DaysSummary: string;
 }
 
-const GOAL_SYSTEM_PROMPT = `你是一位严谨的运动营养与体成分规划师。请根据用户的身体档案、目标体重、期望周期、个人习惯及近7天真实记录，制定科学安全的「长期目标 + 本周短期执行目标」。
+const GOAL_SYSTEM_PROMPT = `你是一位严谨的运动营养与体成分规划师。请简短思考，直接根据用户的身体档案、目标体重、期望周期、个人习惯及近7天真实记录，制定科学安全的「长期目标 + 本周短期执行目标」。
 安全护栏（必须遵守）：
 1. 减重速率建议每周 0.3~0.8 kg（最多不超过 1.0 kg/周）；若用户设定过激（如2周减10kg），必须在 safetyWarning 中温和指出风险，并按安全速率给出热量方案，绝不输出极端低热量（不可低于基础代谢 BMR 或 1200 kcal）。
 2. 蛋白质按 1.6~2.0 g/kg 体重优先保障，碳水与脂肪合理分配。
