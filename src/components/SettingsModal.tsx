@@ -23,6 +23,7 @@ import {
   getTodayDateString,
   saveAISettings,
   saveMacroTargets,
+  saveUserWeight,
 } from '../lib/storage';
 import { exportAllLogs, replaceAllLogs } from '../lib/db';
 import { calculateTDEE } from '../lib/tdee';
@@ -31,8 +32,9 @@ interface SettingsModalProps {
   isOpen: boolean;
   initialSettings: AISettings;
   initialTargets: MacroTargets;
+  initialWeightKg: number;
   onClose: () => void;
-  onSave: (settings: AISettings, targets: MacroTargets) => void;
+  onSave: (settings: AISettings, targets: MacroTargets, weightKg: number) => void;
   onRestored: () => void;
 }
 
@@ -40,6 +42,7 @@ export function SettingsModal({
   isOpen,
   initialSettings,
   initialTargets,
+  initialWeightKg,
   onClose,
   onSave,
   onRestored,
@@ -54,7 +57,7 @@ export function SettingsModal({
   const [gender, setGender] = useState<Gender>('male');
   const [age, setAge] = useState(26);
   const [heightCm, setHeightCm] = useState(175);
-  const [weightKg, setWeightKg] = useState(70);
+  const [weightKg, setWeightKg] = useState(initialWeightKg);
   const [activity, setActivity] = useState<ActivityLevel>('moderate');
   const [goal, setGoal] = useState<GoalMode>('cut');
 
@@ -101,9 +104,11 @@ export function SettingsModal({
       protein: Math.max(0, Math.round(Number(targets.protein) || 0)),
       fat: Math.max(0, Math.round(Number(targets.fat) || 0)),
     };
+    const cleanedWeight = Math.min(300, Math.max(30, Number(weightKg) || 68));
     saveAISettings(cleanedSettings);
     saveMacroTargets(cleanedTargets);
-    onSave(cleanedSettings, cleanedTargets);
+    saveUserWeight(cleanedWeight);
+    onSave(cleanedSettings, cleanedTargets, cleanedWeight);
     onClose();
   };
 

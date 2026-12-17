@@ -14,13 +14,20 @@ import {
   saveExerciseLog,
   saveFoodLog,
 } from './lib/db';
+import { scaleFoodPreset, type FoodPreset } from './data/presets';
 import { processFoodImage, type ProcessedImage } from './lib/image';
-import { getTodayDateString, loadAISettings, loadMacroTargets } from './lib/storage';
+import {
+  getTodayDateString,
+  loadAISettings,
+  loadMacroTargets,
+  loadUserWeight,
+} from './lib/storage';
 import type { AISettings, ExerciseEntry, FoodEntry, MacroTargets } from './types';
 
 export default function App() {
   const [aiSettings, setAiSettings] = useState<AISettings>(() => loadAISettings());
   const [targets, setTargets] = useState<MacroTargets>(() => loadMacroTargets());
+  const [weightKg, setWeightKg] = useState<number>(() => loadUserWeight());
   const [selectedDate, setSelectedDate] = useState<string>(() => getTodayDateString());
 
   const [foodLogs, setFoodLogs] = useState<FoodEntry[]>([]);
@@ -91,6 +98,23 @@ export default function App() {
     await refreshLogs(selectedDate);
   };
 
+  const handleQuickLogFood = async (preset: FoodPreset) => {
+    const scaled = scaleFoodPreset(preset, preset.defaultAmount);
+    await saveFoodLog({
+      id: crypto.randomUUID(),
+      date: selectedDate,
+      name: scaled.name,
+      calories: scaled.calories,
+      carbs: scaled.carbs,
+      protein: scaled.protein,
+      fat: scaled.fat,
+      source: 'manual',
+      createdAt: Date.now(),
+    });
+    await refreshLogs(selectedDate);
+    setToast(`已记入：${scaled.name}`);
+  };
+
   const handleFileSelected = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -149,6 +173,7 @@ export default function App() {
             onDeleteFood={(id) => void handleDeleteFood(id)}
             onEditExercise={(entry) => setEntryModal({ mode: 'exercise', initial: entry })}
             onDeleteExercise={(id) => void handleDeleteExercise(id)}
+            onQuickLogFood={(preset) => void handleQuickLogFood(preset)}
           />
         </div>
       </main>
@@ -278,14 +303,17 @@ export default function App() {
           isOpen={settingsOpen}
           initialSettings={aiSettings}
           initialTargets={targets}
+          initialWeightKg={weightKg}
           onClose={() => setSettingsOpen(false)}
-          onSave={(nextSettings, nextTargets) => {
+          onSave={(nextSettings, nextTargets, nextWeightKg) => {
             setAiSettings(nextSettings);
             setTargets(nextTargets);
+            setWeightKg(nextWeightKg);
           }}
           onRestored={() => {
             setAiSettings(loadAISettings());
             setTargets(loadMacroTargets());
+            setWeightKg(loadUserWeight());
             void refreshLogs(selectedDate);
           }}
         />
@@ -294,6 +322,7 @@ export default function App() {
       <EntryModal
         state={entryModal}
         selectedDate={selectedDate}
+        weightKg={weightKg}
         onClose={() => setEntryModal(null)}
         onSaveFood={handleSaveFood}
         onSaveExercise={handleSaveExercise}

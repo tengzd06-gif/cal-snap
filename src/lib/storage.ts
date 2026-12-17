@@ -2,6 +2,8 @@ import type { AISettings, MacroTargets, ProviderPreset } from '../types';
 
 const AI_SETTINGS_KEY = 'calsnap_ai_settings_v1';
 const MACRO_TARGETS_KEY = 'calsnap_macro_targets_v1';
+const USER_WEIGHT_KEY = 'calsnap_user_weight_kg_v1';
+export const DEFAULT_WEIGHT_KG = 68;
 
 export const PROVIDER_PRESETS: ProviderPreset[] = [
   {
@@ -86,6 +88,22 @@ export function loadMacroTargets(): MacroTargets {
 
 export function saveMacroTargets(targets: MacroTargets): void {
   localStorage.setItem(MACRO_TARGETS_KEY, JSON.stringify(targets));
+}
+
+export function loadUserWeight(): number {
+  try {
+    const raw = localStorage.getItem(USER_WEIGHT_KEY);
+    if (!raw) return DEFAULT_WEIGHT_KG;
+    const val = Number(raw);
+    return Number.isFinite(val) && val >= 30 && val <= 300 ? val : DEFAULT_WEIGHT_KG;
+  } catch {
+    return DEFAULT_WEIGHT_KG;
+  }
+}
+
+export function saveUserWeight(weightKg: number): void {
+  const clamped = Math.min(300, Math.max(30, Number(weightKg) || DEFAULT_WEIGHT_KG));
+  localStorage.setItem(USER_WEIGHT_KEY, String(clamped));
 }
 
 export function getTodayDateString(): string {

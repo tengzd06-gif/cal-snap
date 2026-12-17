@@ -90,6 +90,22 @@ export const getExerciseLogsByDate = (date: string) =>
 export const saveExerciseLog = (entry: ExerciseEntry) => putItem(EXERCISE_STORE, entry);
 export const deleteExerciseLog = (id: string) => deleteItem(EXERCISE_STORE, id);
 
+export async function getRecentFoods(limit = 6): Promise<FoodEntry[]> {
+  const all = await getAllFromStore<FoodEntry>(FOOD_STORE);
+  const sorted = all.sort((a, b) => b.createdAt - a.createdAt);
+  const seen = new Set<string>();
+  const recent: FoodEntry[] = [];
+
+  for (const item of sorted) {
+    const key = item.name.trim().toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    recent.push(item);
+    if (recent.length >= limit) break;
+  }
+  return recent;
+}
+
 export async function exportAllLogs(): Promise<{
   foodLogs: FoodEntry[];
   exerciseLogs: ExerciseEntry[];
