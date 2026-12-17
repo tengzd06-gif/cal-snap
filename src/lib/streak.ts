@@ -47,7 +47,7 @@ export function computeStreakSummary(
 
   const todayChecked = activeDates.has(todayDate);
 
-  // Duolingo-style streak: if today is not yet logged, preserve streak from yesterday
+  // Preserve streak from yesterday if today has not been logged yet
   let currentStreak = 0;
   let cursor = todayChecked ? todayDate : addDays(todayDate, -1);
   while (activeDates.has(cursor)) {

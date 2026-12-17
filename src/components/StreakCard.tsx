@@ -55,7 +55,7 @@ export function StreakCard({ summary, onJumpToDate }: StreakCardProps) {
         </div>
       </div>
 
-      {/* Duolingo-style 7-day weekly streak strip */}
+      {/* 7-day weekly streak & back-fill strip */}
       <div className="mt-4 grid grid-cols-7 gap-1.5 rounded-2xl bg-[#F7F5F0] p-2.5">
         {weekDays.map((day, idx) => {
           const prevChecked = idx > 0 && weekDays[idx - 1].checked;
