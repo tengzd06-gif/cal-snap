@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Camera, Flame, Plus, Settings } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { Camera, Flame, Image as ImageIcon, Plus, Settings } from 'lucide-react';
 import { CalorieDashboard } from './components/CalorieDashboard';
 import { DateNav } from './components/DateNav';
 import { EntryModal, type EntryModalState } from './components/EntryModal';
 import { LogList, type UnifiedLogItem } from './components/LogList';
 import { SettingsModal } from './components/SettingsModal';
+import { SnapReviewModal } from './components/SnapReviewModal';
 import {
   deleteExerciseLog,
   deleteFoodLog,
@@ -13,6 +14,7 @@ import {
   saveExerciseLog,
   saveFoodLog,
 } from './lib/db';
+import { processFoodImage, type ProcessedImage } from './lib/image';
 import { getTodayDateString, loadAISettings, loadMacroTargets } from './lib/storage';
 import type { AISettings, ExerciseEntry, FoodEntry, MacroTargets } from './types';
 
@@ -26,7 +28,12 @@ export default function App() {
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [entryModal, setEntryModal] = useState<EntryModalState>(null);
+  const [snapSheetOpen, setSnapSheetOpen] = useState(false);
+  const [capturedImage, setCapturedImage] = useState<ProcessedImage | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
 
   const refreshLogs = useCallback(async (date: string) => {
     const [foods, exercises] = await Promise.all([
@@ -84,6 +91,20 @@ export default function App() {
     await refreshLogs(selectedDate);
   };
 
+  const handleFileSelected = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    setSnapSheetOpen(false);
+    if (!file) return;
+
+    try {
+      const processed = await processFoodImage(file);
+      setCapturedImage(processed);
+    } catch {
+      setToast('图片读取失败，请换一张重试');
+    }
+  };
+
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-zinc-950 text-zinc-50">
       <header className="flex items-center justify-between px-5 pt-4 pb-2">
@@ -138,6 +159,23 @@ export default function App() {
         </div>
       )}
 
+      {/* Hidden camera & gallery file inputs */}
+      <input
+        ref={cameraInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        onChange={handleFileSelected}
+        className="hidden"
+      />
+      <input
+        ref={galleryInputRef}
+        type="file"
+        accept="image/*"
+        onChange={handleFileSelected}
+        className="hidden"
+      />
+
       <footer className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md bg-gradient-to-t from-zinc-950 via-zinc-950/95 to-transparent px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         <div className="flex items-center justify-between gap-3">
           <button
@@ -151,7 +189,7 @@ export default function App() {
 
           <button
             type="button"
-            onClick={() => setToast('Step 4 将接入相机拍照与多模态 AI 识图')}
+            onClick={() => setSnapSheetOpen(true)}
             className="flex h-14 items-center gap-2 rounded-full bg-emerald-500 px-6 text-sm font-semibold text-zinc-950 shadow-lg shadow-emerald-500/25 transition active:scale-95"
           >
             <Camera className="h-5 w-5" />
@@ -168,6 +206,72 @@ export default function App() {
           </button>
         </div>
       </footer>
+
+      {/* Quick Camera / Gallery Action Sheet */}
+      {snapSheetOpen && (
+        <div
+          onClick={() => setSnapSheetOpen(false)}
+          className="fixed inset-0 z-40 flex items-end justify-center bg-zinc-950/75 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md space-y-2.5 rounded-t-3xl border border-zinc-800 bg-zinc-900 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+          >
+            {!aiSettings.apiKey.trim() && (
+              <div className="mb-1 flex items-center justify-between rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
+                <span>尚未填 API Key，识图需先配置</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSnapSheetOpen(false);
+                    setSettingsOpen(true);
+                  }}
+                  className="font-semibold underline"
+                >
+                  去设置
+                </button>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => cameraInputRef.current?.click()}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 py-3.5 text-sm font-semibold text-zinc-950 active:scale-[0.99]"
+            >
+              <Camera className="h-5 w-5" />
+              <span>立即拍照识别</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => galleryInputRef.current?.click()}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl border border-zinc-700 bg-zinc-950 py-3.5 text-sm font-medium text-zinc-100 active:scale-[0.99]"
+            >
+              <ImageIcon className="h-5 w-5 text-zinc-400" />
+              <span>从相册选择图片</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSnapSheetOpen(false)}
+              className="w-full py-2 text-xs text-zinc-400"
+            >
+              取消
+            </button>
+          </div>
+        </div>
+      )}
+
+      {capturedImage && (
+        <SnapReviewModal
+          image={capturedImage}
+          aiSettings={aiSettings}
+          selectedDate={selectedDate}
+          onClose={() => setCapturedImage(null)}
+          onSave={handleSaveFood}
+          onOpenSettings={() => setSettingsOpen(true)}
+        />
+      )}
 
       {settingsOpen && (
         <SettingsModal

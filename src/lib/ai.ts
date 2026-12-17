@@ -1,0 +1,118 @@
+import type { AISettings } from '../types';
+
+export interface FoodEstimation {
+  name: string;
+  calories: number;
+  carbs: number;
+  protein: number;
+  fat: number;
+  note?: string;
+}
+
+const SYSTEM_PROMPT = `你是一位专业的健身营养师与食物热量估算助手。
+请根据用户拍摄的食物照片，识别食物内容并估算整份食物的总热量（kcal）与三大营养素（碳水、蛋白质、脂肪，单位克）。
+必须只返回纯 JSON 对象，不要包含任何多余文字或解释，字段格式严格如下：
+{
+  "name": "简短中文食物名称（如：照烧鸡腿饭）",
+  "calories": 620,
+  "carbs": 72,
+  "protein": 34,
+  "fat": 19,
+  "note": "简短份量估算依据（15字以内）"
+}`;
+
+function extractJsonObject(raw: string): Record<string, unknown> {
+  const cleaned = raw
+    .replace(/```json\s*/gi, '')
+    .replace(/```\s*/g, '')
+    .trim();
+
+  try {
+    return JSON.parse(cleaned) as Record<string, unknown>;
+  } catch {
+    const match = cleaned.match(/\{[\s\S]*\}/);
+    if (!match) {
+      throw new Error('模型未返回有效的 JSON 结果');
+    }
+    return JSON.parse(match[0]) as Record<string, unknown>;
+  }
+}
+
+export async function estimateFoodFromImage(
+  imageDataUrl: string,
+  settings: AISettings,
+): Promise<FoodEstimation> {
+  const baseUrl = settings.baseUrl.trim().replace(/\/+$/, '');
+  const apiKey = settings.apiKey.trim();
+  const model = settings.model.trim();
+
+  if (!baseUrl || !apiKey || !model) {
+    throw new Error('请先在右上角设置中填写 Base URL、API Key 和模型名');
+  }
+
+  const endpoint = `${baseUrl}/chat/completions`;
+
+  let res: Response;
+  try {
+    res = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0.2,
+        max_tokens: 400,
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          {
+            role: 'user',
+            content: [
+              {
+                type: 'text',
+                text: '请识别这张照片里的食物并估算总热量和碳水、蛋白质、脂肪克数，仅返回 JSON。',
+              },
+              {
+                type: 'image_url',
+                image_url: { url: imageDataUrl },
+              },
+            ],
+          },
+        ],
+      }),
+    });
+  } catch {
+    throw new Error('网络请求失败，请检查网络或接口域名是否支持浏览器跨域（CORS）');
+  }
+
+  if (!res.ok) {
+    if (res.status === 401 || res.status === 403) {
+      throw new Error(`API Key 无效或无权限（HTTP ${res.status}）`);
+    }
+    if (res.status === 429) {
+      throw new Error('请求过于频繁或额度不足（HTTP 429）');
+    }
+    const errText = await res.text().catch(() => '');
+    throw new Error(`识图请求失败（HTTP ${res.status}）${errText ? `: ${errText.slice(0, 120)}` : ''}`);
+  }
+
+  const data = (await res.json()) as {
+    choices?: Array<{ message?: { content?: string | null } }>;
+  };
+  const content = data.choices?.[0]?.message?.content;
+  if (!content) {
+    throw new Error('模型返回内容为空，请重试');
+  }
+
+  const parsed = extractJsonObject(content);
+
+  return {
+    name: typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim() : '识别食物',
+    calories: Math.max(0, Math.round(Number(parsed.calories) || 0)),
+    carbs: Math.max(0, Math.round(Number(parsed.carbs) || 0)),
+    protein: Math.max(0, Math.round(Number(parsed.protein) || 0)),
+    fat: Math.max(0, Math.round(Number(parsed.fat) || 0)),
+    note: typeof parsed.note === 'string' && parsed.note.trim() ? parsed.note.trim() : undefined,
+  };
+}
