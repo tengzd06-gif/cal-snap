@@ -113,7 +113,7 @@ export function SettingsModal({
 
   const handleExport = async () => {
     try {
-      const { foodLogs, exerciseLogs } = await exportAllLogs();
+      const { foodLogs, exerciseLogs, weightLogs } = await exportAllLogs();
       const payload: BackupPayload = {
         version: 1,
         exportedAt: new Date().toISOString(),
@@ -121,6 +121,7 @@ export function SettingsModal({
         targets,
         foodLogs,
         exerciseLogs,
+        weightLogs,
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], {
         type: 'application/json',
@@ -165,7 +166,7 @@ export function SettingsModal({
         setTargets(parsed.targets);
         saveMacroTargets(parsed.targets);
       }
-      await replaceAllLogs(parsed.foodLogs, parsed.exerciseLogs);
+      await replaceAllLogs(parsed.foodLogs, parsed.exerciseLogs, parsed.weightLogs ?? []);
       onRestored();
       setBackupMsg({
         type: 'ok',

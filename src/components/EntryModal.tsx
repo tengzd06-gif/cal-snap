@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Camera, Flame, Loader2, Search, Sparkles, Utensils, X } from 'lucide-react';
+import { Camera, Flame, Loader2, Scale, Search, Sparkles, Utensils, X } from 'lucide-react';
 import {
   EXERCISE_PRESETS,
   FOOD_PRESETS,
@@ -17,6 +17,7 @@ import type { ExerciseEntry, FoodEntry } from '../types';
 export type EntryModalState =
   | { mode: 'food'; initial?: FoodEntry }
   | { mode: 'exercise'; initial?: ExerciseEntry }
+  | { mode: 'weight' }
   | null;
 
 interface EntryModalProps {
@@ -26,6 +27,7 @@ interface EntryModalProps {
   onClose: () => void;
   onSaveFood: (entry: FoodEntry) => Promise<void>;
   onSaveExercise: (entry: ExerciseEntry) => Promise<void>;
+  onSaveWeight: (weightKg: number) => Promise<void>;
   onTriggerAI: () => void;
 }
 
@@ -52,9 +54,10 @@ export function EntryModal({
   onClose,
   onSaveFood,
   onSaveExercise,
+  onSaveWeight,
   onTriggerAI,
 }: EntryModalProps) {
-  const [mode, setMode] = useState<'food' | 'exercise'>(state?.mode ?? 'food');
+  const [mode, setMode] = useState<'food' | 'exercise' | 'weight'>(state?.mode ?? 'food');
 
   useEffect(() => {
     if (state) {
@@ -64,7 +67,7 @@ export function EntryModal({
 
   if (!state) return null;
 
-  const isEditing = Boolean(state.initial);
+  const isEditing = 'initial' in state && Boolean(state.initial);
 
   return (
     <div
@@ -97,7 +100,7 @@ export function EntryModal({
               <button
                 type="button"
                 onClick={() => setMode('exercise')}
-                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                   mode === 'exercise'
                     ? 'bg-[#D97745] text-white shadow-xs'
                     : 'text-stone-600'
@@ -105,6 +108,18 @@ export function EntryModal({
               >
                 <Flame className="h-3.5 w-3.5" />
                 <span>运动</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('weight')}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                  mode === 'weight'
+                    ? 'bg-[#5B8291] text-white shadow-xs'
+                    : 'text-stone-600'
+                }`}
+              >
+                <Scale className="h-3.5 w-3.5" />
+                <span>体重</span>
               </button>
             </div>
           )}
@@ -127,13 +142,20 @@ export function EntryModal({
             onSave={onSaveFood}
             onTriggerAI={onTriggerAI}
           />
-        ) : (
+        ) : mode === 'exercise' ? (
           <ExerciseDeckBody
             initial={state.mode === 'exercise' ? state.initial : undefined}
             selectedDate={selectedDate}
             weightKg={weightKg}
             onClose={onClose}
             onSave={onSaveExercise}
+          />
+        ) : (
+          <WeightDeckBody
+            selectedDate={selectedDate}
+            initialWeightKg={weightKg}
+            onClose={onClose}
+            onSave={onSaveWeight}
           />
         )}
       </div>
@@ -611,6 +633,85 @@ function FoodDeckBody({
         </div>
       ) : null}
     </>
+  );
+}
+
+function WeightDeckBody({
+  selectedDate,
+  initialWeightKg,
+  onClose,
+  onSave,
+}: {
+  selectedDate: string;
+  initialWeightKg: number;
+  onClose: () => void;
+  onSave: (weightKg: number) => Promise<void>;
+}) {
+  const [weight, setWeight] = useState(initialWeightKg);
+  const [saving, setSaving] = useState(false);
+
+  const adjust = (delta: number) => {
+    setWeight((prev) => Math.min(300, Math.max(30, Number((prev + delta).toFixed(1)))));
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await onSave(Math.min(300, Math.max(30, Number(weight) || initialWeightKg)));
+      onClose();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="flex flex-1 flex-col justify-between px-5 pt-4">
+      <div className="space-y-4">
+        <div className="rounded-[26px] bg-white p-6 text-center shadow-[0_2px_16px_rgba(35,40,32,0.03)]">
+          <p className="text-xs font-medium text-stone-400">{selectedDate} 体重记录</p>
+          <div className="mt-3 flex items-baseline justify-center gap-1.5">
+            <input
+              type="number"
+              step="0.1"
+              min="30"
+              max="300"
+              value={weight}
+              onChange={(e) => setWeight(Number(e.target.value))}
+              className="w-28 text-center text-4xl font-bold tracking-tight tabular-nums text-stone-900 outline-none"
+            />
+            <span className="text-sm font-semibold text-stone-400">kg</span>
+          </div>
+
+          <div className="mt-5 flex items-center justify-center gap-2">
+            {[-0.5, -0.1, 0.1, 0.5].map((delta) => (
+              <button
+                key={delta}
+                type="button"
+                onClick={() => adjust(delta)}
+                className="rounded-xl bg-[#F7F5F0] px-3 py-2 text-xs font-semibold tabular-nums text-stone-700 transition active:scale-95"
+              >
+                {delta > 0 ? `+${delta}` : delta}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <p className="px-1 text-center text-xs text-stone-400">
+          记录后将自动同步用于运动消耗换算，并在周报/月报中生成体重变化折线。
+        </p>
+      </div>
+
+      <div className="border-t border-stone-200/70 bg-white -mx-5 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <button
+          type="submit"
+          disabled={saving}
+          className="w-full rounded-2xl bg-[#5B8291] py-3.5 text-sm font-semibold text-white transition active:scale-[0.99] disabled:opacity-50"
+        >
+          {saving ? '保存中...' : '保存今日体重'}
+        </button>
+      </div>
+    </form>
   );
 }
 

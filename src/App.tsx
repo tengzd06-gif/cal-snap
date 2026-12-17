@@ -14,6 +14,7 @@ import {
   getFoodLogsByDate,
   saveExerciseLog,
   saveFoodLog,
+  saveWeightLog,
 } from './lib/db';
 import { scaleFoodPreset, type FoodPreset } from './data/presets';
 import { processFoodImage, type ProcessedImage } from './lib/image';
@@ -22,6 +23,7 @@ import {
   loadAISettings,
   loadMacroTargets,
   loadUserWeight,
+  saveUserWeight,
 } from './lib/storage';
 import type { AISettings, ExerciseEntry, FoodEntry, MacroTargets } from './types';
 
@@ -98,6 +100,13 @@ export default function App() {
   const handleDeleteExercise = async (id: string) => {
     await deleteExerciseLog(id);
     await refreshLogs(selectedDate);
+  };
+
+  const handleSaveWeight = async (nextWeightKg: number) => {
+    await saveWeightLog(selectedDate, nextWeightKg);
+    saveUserWeight(nextWeightKg);
+    setWeightKg(nextWeightKg);
+    setToast(`已记录体重：${nextWeightKg.toFixed(1)} kg`);
   };
 
   const handleQuickLogFood = async (preset: FoodPreset) => {
@@ -368,6 +377,7 @@ export default function App() {
         onClose={() => setEntryModal(null)}
         onSaveFood={handleSaveFood}
         onSaveExercise={handleSaveExercise}
+        onSaveWeight={handleSaveWeight}
         onTriggerAI={() => setSnapSheetOpen(true)}
       />
     </div>

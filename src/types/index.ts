@@ -43,6 +43,13 @@ export interface ExerciseEntry {
   createdAt: number;
 }
 
+export interface WeightEntry {
+  id: string; // date YYYY-MM-DD (one entry per day)
+  date: string; // YYYY-MM-DD
+  weightKg: number;
+  createdAt: number;
+}
+
 export interface BackupPayload {
   version: 1;
   exportedAt: string;
@@ -50,6 +57,7 @@ export interface BackupPayload {
   targets: MacroTargets;
   foodLogs: FoodEntry[];
   exerciseLogs: ExerciseEntry[];
+  weightLogs?: WeightEntry[];
 }
 
 export type Gender = 'male' | 'female';
