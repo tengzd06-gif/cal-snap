@@ -1,0 +1,66 @@
+export type ProviderPresetId = 'gemini' | 'openai' | 'siliconflow' | 'custom';
+
+export interface ProviderPreset {
+  id: ProviderPresetId;
+  label: string;
+  baseUrl: string;
+  defaultModel: string;
+  hint: string;
+}
+
+export interface AISettings {
+  presetId: ProviderPresetId;
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+}
+
+export interface MacroTargets {
+  calories: number;
+  carbs: number;
+  protein: number;
+  fat: number;
+}
+
+export interface FoodEntry {
+  id: string;
+  date: string; // YYYY-MM-DD
+  name: string;
+  calories: number;
+  carbs: number;
+  protein: number;
+  fat: number;
+  thumbnail?: string; // Compressed base64 data URL
+  source: 'ai' | 'manual';
+  createdAt: number;
+}
+
+export interface ExerciseEntry {
+  id: string;
+  date: string; // YYYY-MM-DD
+  name: string;
+  calories: number;
+  createdAt: number;
+}
+
+export interface BackupPayload {
+  version: 1;
+  exportedAt: string;
+  settings: AISettings;
+  targets: MacroTargets;
+  foodLogs: FoodEntry[];
+  exerciseLogs: ExerciseEntry[];
+}
+
+export type Gender = 'male' | 'female';
+export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active' | 'very_active';
+export type GoalMode = 'cut' | 'maintain' | 'bulk';
+
+export interface TDEEInput {
+  gender: Gender;
+  age: number;
+  heightCm: number;
+  weightKg: number;
+  activity: ActivityLevel;
+  goal: GoalMode;
+}

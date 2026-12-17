@@ -1,0 +1,97 @@
+import type { AISettings, MacroTargets, ProviderPreset } from '../types';
+
+const AI_SETTINGS_KEY = 'calsnap_ai_settings_v1';
+const MACRO_TARGETS_KEY = 'calsnap_macro_targets_v1';
+
+export const PROVIDER_PRESETS: ProviderPreset[] = [
+  {
+    id: 'gemini',
+    label: 'Google Gemini（推荐免费额度）',
+    baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+    defaultModel: 'gemini-2.5-flash',
+    hint: '前往 Google AI Studio 申请免费 API Key，粘贴即可使用。',
+  },
+  {
+    id: 'openai',
+    label: 'OpenAI 官方',
+    baseUrl: 'https://api.openai.com/v1',
+    defaultModel: 'gpt-4o-mini',
+    hint: '使用支持视觉识图的 gpt-4o-mini 或 gpt-4o 模型。',
+  },
+  {
+    id: 'siliconflow',
+    label: '硅基流动 SiliconFlow（国内直连）',
+    baseUrl: 'https://api.siliconflow.cn/v1',
+    defaultModel: 'Qwen/Qwen2.5-VL-72B-Instruct',
+    hint: '国内网络无需代理即可直连，支持 Qwen-VL 等多模态模型。',
+  },
+  {
+    id: 'custom',
+    label: '自定义 OpenAI 兼容接口',
+    baseUrl: '',
+    defaultModel: '',
+    hint: '填写任意兼容 /chat/completions 的中转站地址与视觉模型名。',
+  },
+];
+
+export const DEFAULT_SETTINGS: AISettings = {
+  presetId: 'gemini',
+  baseUrl: PROVIDER_PRESETS[0].baseUrl,
+  apiKey: '',
+  model: PROVIDER_PRESETS[0].defaultModel,
+};
+
+export const DEFAULT_TARGETS: MacroTargets = {
+  calories: 2000,
+  carbs: 220,
+  protein: 140,
+  fat: 60,
+};
+
+export function loadAISettings(): AISettings {
+  try {
+    const raw = localStorage.getItem(AI_SETTINGS_KEY);
+    if (!raw) return DEFAULT_SETTINGS;
+    const parsed = JSON.parse(raw) as Partial<AISettings>;
+    return {
+      presetId: parsed.presetId ?? DEFAULT_SETTINGS.presetId,
+      baseUrl: parsed.baseUrl ?? DEFAULT_SETTINGS.baseUrl,
+      apiKey: parsed.apiKey ?? '',
+      model: parsed.model ?? DEFAULT_SETTINGS.model,
+    };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+export function saveAISettings(settings: AISettings): void {
+  localStorage.setItem(AI_SETTINGS_KEY, JSON.stringify(settings));
+}
+
+export function loadMacroTargets(): MacroTargets {
+  try {
+    const raw = localStorage.getItem(MACRO_TARGETS_KEY);
+    if (!raw) return DEFAULT_TARGETS;
+    const parsed = JSON.parse(raw) as Partial<MacroTargets>;
+    return {
+      calories: Number(parsed.calories) || DEFAULT_TARGETS.calories,
+      carbs: Number(parsed.carbs) || DEFAULT_TARGETS.carbs,
+      protein: Number(parsed.protein) || DEFAULT_TARGETS.protein,
+      fat: Number(parsed.fat) || DEFAULT_TARGETS.fat,
+    };
+  } catch {
+    return DEFAULT_TARGETS;
+  }
+}
+
+export function saveMacroTargets(targets: MacroTargets): void {
+  localStorage.setItem(MACRO_TARGETS_KEY, JSON.stringify(targets));
+}
+
+export function getTodayDateString(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
