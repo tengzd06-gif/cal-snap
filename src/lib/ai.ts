@@ -135,3 +135,40 @@ export function estimateFoodFromText(
     settings,
   );
 }
+
+export async function testAIConnection(settings: AISettings): Promise<string> {
+  const baseUrl = settings.baseUrl.trim().replace(/\/+$/, '');
+  const apiKey = settings.apiKey.trim();
+  const model = settings.model.trim();
+
+  if (!baseUrl || !apiKey || !model) {
+    throw new Error('请先填写完整的 Base URL、API Key 和模型名');
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(`${baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        max_tokens: 16,
+        messages: [{ role: 'user', content: 'hi' }],
+      }),
+    });
+  } catch {
+    throw new Error('网络请求失败，请检查域名或跨域设置');
+  }
+
+  if (!res.ok) {
+    if (res.status === 401 || res.status === 403) {
+      throw new Error(`API Key 无效或无权限（HTTP ${res.status}）`);
+    }
+    throw new Error(`连接失败（HTTP ${res.status}）`);
+  }
+
+  return `连接成功（${model}）`;
+}
