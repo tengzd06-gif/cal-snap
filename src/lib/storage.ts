@@ -3,7 +3,22 @@ import type { AISettings, MacroTargets, ProviderPreset } from '../types';
 const AI_SETTINGS_KEY = 'calsnap_ai_settings_v1';
 const MACRO_TARGETS_KEY = 'calsnap_macro_targets_v1';
 const USER_WEIGHT_KEY = 'calsnap_user_weight_kg_v1';
+const AI_USAGE_KEY = 'calsnap_ai_usage_v1';
+const PRIVACY_LOCK_KEY = 'calsnap_privacy_lock_v1';
 export const DEFAULT_WEIGHT_KG = 68;
+
+export interface AIUsageStats {
+  todayDate: string;
+  todayCount: number;
+  monthKey: string;
+  monthCount: number;
+  totalCount: number;
+}
+
+export interface PrivacyLockConfig {
+  enabled: boolean;
+  pin: string;
+}
 
 export const PROVIDER_PRESETS: ProviderPreset[] = [
   {
@@ -104,6 +119,72 @@ export function loadUserWeight(): number {
 export function saveUserWeight(weightKg: number): void {
   const clamped = Math.min(300, Math.max(30, Number(weightKg) || DEFAULT_WEIGHT_KG));
   localStorage.setItem(USER_WEIGHT_KEY, String(clamped));
+}
+
+export function loadAIUsage(): AIUsageStats {
+  const today = getTodayDateString();
+  const monthKey = today.slice(0, 7);
+  try {
+    const raw = localStorage.getItem(AI_USAGE_KEY);
+    if (!raw) {
+      return { todayDate: today, todayCount: 0, monthKey, monthCount: 0, totalCount: 0 };
+    }
+    const parsed = JSON.parse(raw) as Partial<AIUsageStats>;
+    return {
+      todayDate: today,
+      todayCount: parsed.todayDate === today ? Number(parsed.todayCount) || 0 : 0,
+      monthKey,
+      monthCount: parsed.monthKey === monthKey ? Number(parsed.monthCount) || 0 : 0,
+      totalCount: Number(parsed.totalCount) || 0,
+    };
+  } catch {
+    return { todayDate: today, todayCount: 0, monthKey, monthCount: 0, totalCount: 0 };
+  }
+}
+
+export function recordAIUsage(): void {
+  const current = loadAIUsage();
+  const next: AIUsageStats = {
+    todayDate: current.todayDate,
+    todayCount: current.todayCount + 1,
+    monthKey: current.monthKey,
+    monthCount: current.monthCount + 1,
+    totalCount: current.totalCount + 1,
+  };
+  localStorage.setItem(AI_USAGE_KEY, JSON.stringify(next));
+}
+
+export function resetAIUsage(): void {
+  const today = getTodayDateString();
+  localStorage.setItem(
+    AI_USAGE_KEY,
+    JSON.stringify({
+      todayDate: today,
+      todayCount: 0,
+      monthKey: today.slice(0, 7),
+      monthCount: 0,
+      totalCount: 0,
+    }),
+  );
+}
+
+export function loadPrivacyLock(): PrivacyLockConfig {
+  try {
+    const raw = localStorage.getItem(PRIVACY_LOCK_KEY);
+    if (!raw) return { enabled: false, pin: '' };
+    const parsed = JSON.parse(raw) as Partial<PrivacyLockConfig>;
+    const pin = typeof parsed.pin === 'string' ? parsed.pin : '';
+    return {
+      enabled: Boolean(parsed.enabled) && pin.length === 4,
+      pin,
+    };
+  } catch {
+    return { enabled: false, pin: '' };
+  }
+}
+
+export function savePrivacyLock(config: PrivacyLockConfig): void {
+  localStorage.setItem(PRIVACY_LOCK_KEY, JSON.stringify(config));
 }
 
 export function getTodayDateString(): string {

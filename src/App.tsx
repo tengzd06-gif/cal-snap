@@ -3,6 +3,7 @@ import { BarChart3, Camera, Flame, Image as ImageIcon, Plus, Settings } from 'lu
 import { CalorieDashboard } from './components/CalorieDashboard';
 import { DateNav } from './components/DateNav';
 import { EntryModal, type EntryModalState } from './components/EntryModal';
+import { LockScreen } from './components/LockScreen';
 import { LogList, type UnifiedLogItem } from './components/LogList';
 import { ReportModal } from './components/ReportModal';
 import { SettingsModal } from './components/SettingsModal';
@@ -22,6 +23,7 @@ import {
   getTodayDateString,
   loadAISettings,
   loadMacroTargets,
+  loadPrivacyLock,
   loadUserWeight,
   saveUserWeight,
 } from './lib/storage';
@@ -32,6 +34,7 @@ export default function App() {
   const [targets, setTargets] = useState<MacroTargets>(() => loadMacroTargets());
   const [weightKg, setWeightKg] = useState<number>(() => loadUserWeight());
   const [selectedDate, setSelectedDate] = useState<string>(() => getTodayDateString());
+  const [locked, setLocked] = useState<boolean>(() => loadPrivacyLock().enabled);
 
   const [foodLogs, setFoodLogs] = useState<FoodEntry[]>([]);
   const [exerciseLogs, setExerciseLogs] = useState<ExerciseEntry[]>([]);
@@ -146,6 +149,10 @@ export default function App() {
     const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
     return `${m}月${d}日 · ${weekdays[dt.getDay()]}`;
   }, [selectedDate]);
+
+  if (locked) {
+    return <LockScreen onUnlock={() => setLocked(false)} />;
+  }
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-[#F7F5F0] bg-[radial-gradient(ellipse_at_top,rgba(217,119,69,0.09),transparent_52%)] text-stone-900">

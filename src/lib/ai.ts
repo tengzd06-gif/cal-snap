@@ -1,4 +1,5 @@
 import type { AISettings } from '../types';
+import { recordAIUsage } from './storage';
 
 export interface FoodEstimation {
   name: string;
@@ -96,6 +97,7 @@ async function requestFoodEstimation(
   }
 
   const parsed = extractJsonObject(content);
+  recordAIUsage();
 
   return {
     name: typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim() : '识别食物',

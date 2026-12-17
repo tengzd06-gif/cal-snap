@@ -1,8 +1,12 @@
 import { useEffect, useState, type ChangeEvent } from 'react';
 import {
+  Activity,
+  BookOpen,
   Calculator,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   Cpu,
   Database,
@@ -10,9 +14,11 @@ import {
   Eye,
   EyeOff,
   Loader2,
+  Lock,
   ShieldCheck,
   Sparkles,
   Upload,
+  User,
   X,
 } from 'lucide-react';
 import type {
@@ -29,9 +35,15 @@ import { exportAllLogs, replaceAllLogs } from '../lib/db';
 import {
   PROVIDER_PRESETS,
   getTodayDateString,
+  loadAIUsage,
+  loadPrivacyLock,
+  resetAIUsage,
   saveAISettings,
   saveMacroTargets,
+  savePrivacyLock,
   saveUserWeight,
+  type AIUsageStats,
+  type PrivacyLockConfig,
 } from '../lib/storage';
 import { calculateTDEE } from '../lib/tdee';
 
@@ -45,6 +57,19 @@ interface SettingsModalProps {
   onRestored: () => void;
 }
 
+type SettingsView = 'menu' | 'profile' | 'ai' | 'usage' | 'backup' | 'lock' | 'guide' | 'about';
+
+const VIEW_TITLES: Record<SettingsView, string> = {
+  menu: '我的与设置',
+  profile: '身体档案与目标',
+  ai: 'AI 识图引擎',
+  usage: 'AI 用量统计',
+  backup: '本地数据与备份',
+  lock: '隐私锁',
+  guide: '使用指南与教程',
+  about: '关于拍卡',
+};
+
 export function SettingsModal({
   isOpen,
   initialSettings,
@@ -54,19 +79,20 @@ export function SettingsModal({
   onSave,
   onRestored,
 }: SettingsModalProps) {
+  const [view, setView] = useState<SettingsView>('menu');
   const [settings, setSettings] = useState<AISettings>(initialSettings);
   const [targets, setTargets] = useState<MacroTargets>(initialTargets);
   const [showKey, setShowKey] = useState(false);
-
-  // Default collapsed if user already has an API key configured
-  const [aiExpanded, setAiExpanded] = useState(() => !initialSettings.apiKey.trim());
   const [showTdee, setShowTdee] = useState(false);
 
-  // Connection test state
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; text: string } | null>(null);
 
-  // Local data counts
+  const [usage, setUsage] = useState<AIUsageStats>(() => loadAIUsage());
+  const [lockConfig, setLockConfig] = useState<PrivacyLockConfig>(() => loadPrivacyLock());
+  const [pinDraft, setPinDraft] = useState(() => loadPrivacyLock().pin);
+  const [lockMsg, setLockMsg] = useState<string | null>(null);
+
   const [logCounts, setLogCounts] = useState({ food: 0, exercise: 0, weight: 0 });
   const [backupMsg, setBackupMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
@@ -79,6 +105,11 @@ export function SettingsModal({
 
   useEffect(() => {
     if (!isOpen) return;
+    setView('menu');
+    setUsage(loadAIUsage());
+    const currentLock = loadPrivacyLock();
+    setLockConfig(currentLock);
+    setPinDraft(currentLock.pin);
     void exportAllLogs().then(({ foodLogs, exerciseLogs, weightLogs }) => {
       setLogCounts({
         food: foodLogs.length,
@@ -102,7 +133,6 @@ export function SettingsModal({
     goal,
   });
 
-  // Compute macro calorie split percentages for visual ratio bar
   const totalMacroKcal = Math.max(
     1,
     targets.carbs * 4 + targets.protein * 4 + targets.fat * 9,
@@ -112,6 +142,28 @@ export function SettingsModal({
   const fatPct = Math.max(0, 100 - carbsPct - proteinPct);
 
   const hasApiKey = settings.apiKey.trim().length > 0;
+  const totalRecords = logCounts.food + logCounts.exercise + logCounts.weight;
+
+  const persistProfileAndAI = (closeAfter = false) => {
+    const cleanedSettings: AISettings = {
+      ...settings,
+      baseUrl: settings.baseUrl.trim().replace(/\/+$/, ''),
+      apiKey: settings.apiKey.trim(),
+      model: settings.model.trim(),
+    };
+    const cleanedTargets: MacroTargets = {
+      calories: Math.max(500, Math.round(Number(targets.calories) || 2000)),
+      carbs: Math.max(0, Math.round(Number(targets.carbs) || 0)),
+      protein: Math.max(0, Math.round(Number(targets.protein) || 0)),
+      fat: Math.max(0, Math.round(Number(targets.fat) || 0)),
+    };
+    const cleanedWeight = Math.min(300, Math.max(30, Number(weightKg) || 68));
+    saveAISettings(cleanedSettings);
+    saveMacroTargets(cleanedTargets);
+    saveUserWeight(cleanedWeight);
+    onSave(cleanedSettings, cleanedTargets, cleanedWeight);
+    if (closeAfter) onClose();
+  };
 
   const handlePresetChange = (presetId: ProviderPresetId) => {
     const preset = PROVIDER_PRESETS.find((p) => p.id === presetId);
@@ -139,32 +191,6 @@ export function SettingsModal({
     } finally {
       setTesting(false);
     }
-  };
-
-  const handleApplyTdee = () => {
-    setTargets(tdeeResult.targets);
-    setShowTdee(false);
-  };
-
-  const handleSave = () => {
-    const cleanedSettings: AISettings = {
-      ...settings,
-      baseUrl: settings.baseUrl.trim().replace(/\/+$/, ''),
-      apiKey: settings.apiKey.trim(),
-      model: settings.model.trim(),
-    };
-    const cleanedTargets: MacroTargets = {
-      calories: Math.max(500, Math.round(Number(targets.calories) || 2000)),
-      carbs: Math.max(0, Math.round(Number(targets.carbs) || 0)),
-      protein: Math.max(0, Math.round(Number(targets.protein) || 0)),
-      fat: Math.max(0, Math.round(Number(targets.fat) || 0)),
-    };
-    const cleanedWeight = Math.min(300, Math.max(30, Number(weightKg) || 68));
-    saveAISettings(cleanedSettings);
-    saveMacroTargets(cleanedTargets);
-    saveUserWeight(cleanedWeight);
-    onSave(cleanedSettings, cleanedTargets, cleanedWeight);
-    onClose();
   };
 
   const handleExport = async () => {
@@ -238,14 +264,41 @@ export function SettingsModal({
     }
   };
 
+  const handleSaveLock = (enabled: boolean) => {
+    if (enabled && !/^\d{4}$/.test(pinDraft)) {
+      setLockMsg('请输入 4 位纯数字密码');
+      return;
+    }
+    const next: PrivacyLockConfig = {
+      enabled,
+      pin: enabled ? pinDraft : '',
+    };
+    savePrivacyLock(next);
+    setLockConfig(next);
+    if (!enabled) setPinDraft('');
+    setLockMsg(enabled ? '隐私锁已开启，下次打开生效' : '隐私锁已关闭');
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-[#F7F5F0] text-stone-900">
       <div className="mx-auto flex h-full w-full max-w-md flex-col">
+        {/* Header */}
         <header className="flex items-center justify-between px-5 pt-[max(1rem,calc(0.5rem+env(safe-area-inset-top)))] pb-3">
-          <div>
-            <p className="text-[11px] font-medium text-stone-400">个人档案与偏好</p>
-            <h2 className="text-xl font-bold tracking-tight text-stone-900">我的与设置</h2>
-          </div>
+          {view === 'menu' ? (
+            <h2 className="text-xl font-bold tracking-tight text-stone-900">
+              {VIEW_TITLES[view]}
+            </h2>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setView('menu')}
+              className="inline-flex items-center gap-1 text-sm font-semibold text-[#234E3E] active:opacity-70"
+            >
+              <ChevronLeft className="h-4 w-4" />
+              <span>{VIEW_TITLES[view]}</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onClose}
@@ -256,255 +309,283 @@ export function SettingsModal({
           </button>
         </header>
 
-        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-2 pb-6">
-          {/* 1. Personal Health Profile & Macro Targets Card */}
-          <section className="rounded-[24px] bg-white p-4 shadow-[0_2px_16px_rgba(35,40,32,0.035)]">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-[11px] font-medium text-stone-400">每日目标预算</p>
-                <div className="mt-0.5 flex items-baseline gap-1.5 tabular-nums">
-                  <span className="text-2xl font-bold text-[#234E3E]">
-                    {targets.calories}
-                  </span>
-                  <span className="text-xs text-stone-400">kcal</span>
-                  <span className="mx-1 text-stone-200">·</span>
-                  <span className="text-sm font-semibold text-stone-700">{weightKg} kg</span>
+        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-2 pb-8">
+          {view === 'menu' && (
+            <>
+              {/* Group 1: Core Profile & AI */}
+              <div className="divide-y divide-[#F1EFE9] overflow-hidden rounded-[22px] bg-white shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                <MenuRow
+                  icon={<User className="h-4 w-4 text-[#234E3E]" />}
+                  title="身体档案与目标"
+                  summary={`${weightKg}kg · ${targets.calories} kcal`}
+                  onClick={() => setView('profile')}
+                />
+                <MenuRow
+                  icon={<Cpu className="h-4 w-4 text-[#234E3E]" />}
+                  title="AI 识图引擎"
+                  summary={hasApiKey ? `已就绪 · ${settings.model}` : '待配置'}
+                  summaryHighlight={!hasApiKey}
+                  onClick={() => setView('ai')}
+                />
+                <MenuRow
+                  icon={<Activity className="h-4 w-4 text-[#5B8291]" />}
+                  title="AI 用量统计"
+                  summary={`本月 ${usage.monthCount} 次`}
+                  onClick={() => setView('usage')}
+                />
+              </div>
+
+              {/* Group 2: Data & Privacy */}
+              <div className="divide-y divide-[#F1EFE9] overflow-hidden rounded-[22px] bg-white shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                <MenuRow
+                  icon={<Database className="h-4 w-4 text-stone-600" />}
+                  title="本地数据与备份"
+                  summary={`共 ${totalRecords} 条`}
+                  onClick={() => setView('backup')}
+                />
+                <MenuRow
+                  icon={<Lock className="h-4 w-4 text-[#D97745]" />}
+                  title="隐私锁"
+                  summary={lockConfig.enabled ? '已开启' : '未开启'}
+                  onClick={() => {
+                    setLockMsg(null);
+                    setView('lock');
+                  }}
+                />
+              </div>
+
+              {/* Group 3: Help & About */}
+              <div className="divide-y divide-[#F1EFE9] overflow-hidden rounded-[22px] bg-white shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                <MenuRow
+                  icon={<BookOpen className="h-4 w-4 text-[#234E3E]" />}
+                  title="使用指南与 API 教程"
+                  onClick={() => setView('guide')}
+                />
+                <MenuRow
+                  icon={<ShieldCheck className="h-4 w-4 text-[#D97745]" />}
+                  title="关于拍卡"
+                  summary="v1.2"
+                  onClick={() => setView('about')}
+                />
+              </div>
+            </>
+          )}
+
+          {view === 'profile' && (
+            <div className="space-y-4">
+              <div className="rounded-[24px] bg-white p-4 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-[11px] text-stone-400">当前预算</p>
+                    <p className="text-2xl font-bold tabular-nums text-[#234E3E]">
+                      {targets.calories}{' '}
+                      <span className="text-xs font-normal text-stone-400">kcal</span>
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowTdee((v) => !v)}
+                    className="inline-flex items-center gap-1 rounded-full bg-[#F7F5F0] px-3 py-1.5 text-xs font-semibold text-[#234E3E]"
+                  >
+                    <Calculator className="h-3.5 w-3.5" />
+                    <span>TDEE 推算</span>
+                    {showTdee ? (
+                      <ChevronUp className="h-3.5 w-3.5" />
+                    ) : (
+                      <ChevronDown className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                </div>
+
+                <div className="mt-3.5 space-y-1.5">
+                  <div className="flex h-2 w-full overflow-hidden rounded-full bg-[#F1EFE9]">
+                    <div className="bg-[#5B8291]" style={{ width: `${carbsPct}%` }} />
+                    <div className="bg-[#234E3E]" style={{ width: `${proteinPct}%` }} />
+                    <div className="bg-[#D97745]" style={{ width: `${fatPct}%` }} />
+                  </div>
+                  <div className="flex justify-between text-[11px] tabular-nums">
+                    <span className="text-[#5B8291]">碳水 {carbsPct}%</span>
+                    <span className="text-[#234E3E]">蛋白 {proteinPct}%</span>
+                    <span className="text-[#D97745]">脂肪 {fatPct}%</span>
+                  </div>
+                </div>
+
+                {showTdee && (
+                  <div className="mt-4 space-y-3 rounded-2xl bg-[#F7F5F0] p-3.5">
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <label className="block space-y-1">
+                        <span className="text-[11px] text-stone-500">性别</span>
+                        <select
+                          value={gender}
+                          onChange={(e) => setGender(e.target.value as Gender)}
+                          className="w-full rounded-xl bg-white px-3 py-2 text-xs font-medium outline-none"
+                        >
+                          <option value="male">男</option>
+                          <option value="female">女</option>
+                        </select>
+                      </label>
+                      <label className="block space-y-1">
+                        <span className="text-[11px] text-stone-500">年龄</span>
+                        <input
+                          type="number"
+                          value={age}
+                          onChange={(e) => setAge(Number(e.target.value))}
+                          className="w-full rounded-xl bg-white px-3 py-2 text-xs font-medium outline-none"
+                        />
+                      </label>
+                      <label className="block space-y-1">
+                        <span className="text-[11px] text-stone-500">身高 (cm)</span>
+                        <input
+                          type="number"
+                          value={heightCm}
+                          onChange={(e) => setHeightCm(Number(e.target.value))}
+                          className="w-full rounded-xl bg-white px-3 py-2 text-xs font-medium outline-none"
+                        />
+                      </label>
+                      <label className="block space-y-1">
+                        <span className="text-[11px] text-stone-500">体重 (kg)</span>
+                        <input
+                          type="number"
+                          value={weightKg}
+                          onChange={(e) => setWeightKg(Number(e.target.value))}
+                          className="w-full rounded-xl bg-white px-3 py-2 text-xs font-medium outline-none"
+                        />
+                      </label>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <label className="block space-y-1">
+                        <span className="text-[11px] text-stone-500">日常活动</span>
+                        <select
+                          value={activity}
+                          onChange={(e) => setActivity(e.target.value as ActivityLevel)}
+                          className="w-full rounded-xl bg-white px-3 py-2 text-xs font-medium outline-none"
+                        >
+                          <option value="sedentary">久坐少动</option>
+                          <option value="light">轻度 (每周1-3练)</option>
+                          <option value="moderate">中度 (每周3-5练)</option>
+                          <option value="active">活跃 (每周6-7练)</option>
+                          <option value="very_active">高强度运动</option>
+                        </select>
+                      </label>
+                      <label className="block space-y-1">
+                        <span className="text-[11px] text-stone-500">目标</span>
+                        <select
+                          value={goal}
+                          onChange={(e) => setGoal(e.target.value as GoalMode)}
+                          className="w-full rounded-xl bg-white px-3 py-2 text-xs font-medium outline-none"
+                        >
+                          <option value="cut">减脂 (-400 kcal)</option>
+                          <option value="maintain">维持体重</option>
+                          <option value="bulk">增肌 (+300 kcal)</option>
+                        </select>
+                      </label>
+                    </div>
+
+                    <div className="flex items-center justify-between rounded-xl bg-white px-3 py-2 text-xs">
+                      <span className="text-stone-500">
+                        BMR {tdeeResult.bmr} · TDEE {tdeeResult.tdee}
+                      </span>
+                      <span className="font-semibold text-[#234E3E]">
+                        建议 {tdeeResult.targets.calories} kcal
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTargets(tdeeResult.targets);
+                        setShowTdee(false);
+                      }}
+                      className="w-full rounded-xl bg-[#234E3E] py-2.5 text-xs font-semibold text-white"
+                    >
+                      应用到下方目标
+                    </button>
+                  </div>
+                )}
+
+                <div className="mt-4 divide-y divide-[#F1EFE9] border-t border-[#F1EFE9]">
+                  <label className="flex items-center justify-between py-3">
+                    <span className="text-xs text-stone-500">当前体重 (kg)</span>
+                    <input
+                      type="number"
+                      step="0.1"
+                      value={weightKg}
+                      onChange={(e) => setWeightKg(Number(e.target.value))}
+                      className="w-24 text-right text-sm font-semibold tabular-nums outline-none"
+                    />
+                  </label>
+                  <label className="flex items-center justify-between py-3">
+                    <span className="text-xs text-stone-500">每日热量 (kcal)</span>
+                    <input
+                      type="number"
+                      value={targets.calories}
+                      onChange={(e) =>
+                        setTargets({ ...targets, calories: Number(e.target.value) })
+                      }
+                      className="w-24 text-right text-sm font-semibold tabular-nums outline-none"
+                    />
+                  </label>
+                  <div className="grid grid-cols-3 gap-2 pt-3">
+                    <label className="rounded-xl bg-[#F7F5F0] px-3 py-2">
+                      <span className="block text-[10px] font-semibold text-[#5B8291]">
+                        碳水 (g)
+                      </span>
+                      <input
+                        type="number"
+                        value={targets.carbs}
+                        onChange={(e) =>
+                          setTargets({ ...targets, carbs: Number(e.target.value) })
+                        }
+                        className="mt-0.5 w-full bg-transparent text-sm font-bold tabular-nums outline-none"
+                      />
+                    </label>
+                    <label className="rounded-xl bg-[#F7F5F0] px-3 py-2">
+                      <span className="block text-[10px] font-semibold text-[#234E3E]">
+                        蛋白 (g)
+                      </span>
+                      <input
+                        type="number"
+                        value={targets.protein}
+                        onChange={(e) =>
+                          setTargets({ ...targets, protein: Number(e.target.value) })
+                        }
+                        className="mt-0.5 w-full bg-transparent text-sm font-bold tabular-nums outline-none"
+                      />
+                    </label>
+                    <label className="rounded-xl bg-[#F7F5F0] px-3 py-2">
+                      <span className="block text-[10px] font-semibold text-[#D97745]">
+                        脂肪 (g)
+                      </span>
+                      <input
+                        type="number"
+                        value={targets.fat}
+                        onChange={(e) =>
+                          setTargets({ ...targets, fat: Number(e.target.value) })
+                        }
+                        className="mt-0.5 w-full bg-transparent text-sm font-bold tabular-nums outline-none"
+                      />
+                    </label>
+                  </div>
                 </div>
               </div>
 
               <button
                 type="button"
-                onClick={() => setShowTdee((v) => !v)}
-                className="inline-flex items-center gap-1 rounded-full bg-[#F7F5F0] px-3 py-1.5 text-xs font-semibold text-[#234E3E] transition active:scale-95"
+                onClick={() => {
+                  persistProfileAndAI(false);
+                  setView('menu');
+                }}
+                className="w-full rounded-2xl bg-[#234E3E] py-3.5 text-sm font-semibold text-white active:scale-[0.99]"
               >
-                <Calculator className="h-3.5 w-3.5" />
-                <span>TDEE 推算</span>
-                {showTdee ? (
-                  <ChevronUp className="h-3.5 w-3.5" />
-                ) : (
-                  <ChevronDown className="h-3.5 w-3.5" />
-                )}
+                保存档案与目标
               </button>
             </div>
+          )}
 
-            {/* Visual Macro Split Ratio Bar */}
-            <div className="mt-3.5 space-y-1.5">
-              <div className="flex h-2 w-full overflow-hidden rounded-full bg-[#F1EFE9]">
-                <div className="bg-[#5B8291]" style={{ width: `${carbsPct}%` }} />
-                <div className="bg-[#234E3E]" style={{ width: `${proteinPct}%` }} />
-                <div className="bg-[#D97745]" style={{ width: `${fatPct}%` }} />
-              </div>
-              <div className="flex items-center justify-between text-[11px] text-stone-500 tabular-nums">
-                <span className="text-[#5B8291]">碳水 {carbsPct}%</span>
-                <span className="text-[#234E3E]">蛋白 {proteinPct}%</span>
-                <span className="text-[#D97745]">脂肪 {fatPct}%</span>
-              </div>
-            </div>
-
-            {showTdee && (
-              <div className="mt-4 space-y-3 rounded-2xl bg-[#F7F5F0] p-3.5">
-                <div className="grid grid-cols-2 gap-2.5">
-                  <label className="block space-y-1">
-                    <span className="text-[11px] text-stone-500">性别</span>
-                    <select
-                      value={gender}
-                      onChange={(e) => setGender(e.target.value as Gender)}
-                      className="w-full rounded-xl bg-white px-3 py-2 text-xs font-medium text-stone-900 outline-none"
-                    >
-                      <option value="male">男</option>
-                      <option value="female">女</option>
-                    </select>
-                  </label>
-                  <label className="block space-y-1">
-                    <span className="text-[11px] text-stone-500">年龄</span>
-                    <input
-                      type="number"
-                      value={age}
-                      onChange={(e) => setAge(Number(e.target.value))}
-                      className="w-full rounded-xl bg-white px-3 py-2 text-xs font-medium text-stone-900 outline-none"
-                    />
-                  </label>
-                  <label className="block space-y-1">
-                    <span className="text-[11px] text-stone-500">身高 (cm)</span>
-                    <input
-                      type="number"
-                      value={heightCm}
-                      onChange={(e) => setHeightCm(Number(e.target.value))}
-                      className="w-full rounded-xl bg-white px-3 py-2 text-xs font-medium text-stone-900 outline-none"
-                    />
-                  </label>
-                  <label className="block space-y-1">
-                    <span className="text-[11px] text-stone-500">体重 (kg)</span>
-                    <input
-                      type="number"
-                      value={weightKg}
-                      onChange={(e) => setWeightKg(Number(e.target.value))}
-                      className="w-full rounded-xl bg-white px-3 py-2 text-xs font-medium text-stone-900 outline-none"
-                    />
-                  </label>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2.5">
-                  <label className="block space-y-1">
-                    <span className="text-[11px] text-stone-500">日常活动</span>
-                    <select
-                      value={activity}
-                      onChange={(e) => setActivity(e.target.value as ActivityLevel)}
-                      className="w-full rounded-xl bg-white px-3 py-2 text-xs font-medium text-stone-900 outline-none"
-                    >
-                      <option value="sedentary">久坐少动</option>
-                      <option value="light">轻度 (每周1-3练)</option>
-                      <option value="moderate">中度 (每周3-5练)</option>
-                      <option value="active">活跃 (每周6-7练)</option>
-                      <option value="very_active">高强度运动</option>
-                    </select>
-                  </label>
-                  <label className="block space-y-1">
-                    <span className="text-[11px] text-stone-500">目标</span>
-                    <select
-                      value={goal}
-                      onChange={(e) => setGoal(e.target.value as GoalMode)}
-                      className="w-full rounded-xl bg-white px-3 py-2 text-xs font-medium text-stone-900 outline-none"
-                    >
-                      <option value="cut">减脂 (-400 kcal)</option>
-                      <option value="maintain">维持体重</option>
-                      <option value="bulk">增肌 (+300 kcal)</option>
-                    </select>
-                  </label>
-                </div>
-
-                <div className="flex items-center justify-between rounded-xl bg-white px-3 py-2 text-xs">
-                  <span className="text-stone-500">
-                    BMR {tdeeResult.bmr} · TDEE {tdeeResult.tdee}
-                  </span>
-                  <span className="font-semibold text-[#234E3E]">
-                    建议 {tdeeResult.targets.calories} kcal
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleApplyTdee}
-                  className="w-full rounded-xl bg-[#234E3E] py-2.5 text-xs font-semibold text-white active:scale-[0.99]"
-                >
-                  应用到下方目标
-                </button>
-              </div>
-            )}
-
-            <div className="mt-4 divide-y divide-[#F1EFE9] border-t border-[#F1EFE9]">
-              <label className="flex items-center justify-between gap-3 py-2.5">
-                <span className="text-xs text-stone-500">当前体重 (kg)</span>
-                <input
-                  type="number"
-                  step="0.1"
-                  value={weightKg}
-                  onChange={(e) => setWeightKg(Number(e.target.value))}
-                  className="w-24 text-right text-sm font-semibold tabular-nums text-stone-900 outline-none"
-                />
-              </label>
-              <label className="flex items-center justify-between gap-3 py-2.5">
-                <span className="text-xs text-stone-500">每日热量 (kcal)</span>
-                <input
-                  type="number"
-                  value={targets.calories}
-                  onChange={(e) =>
-                    setTargets({ ...targets, calories: Number(e.target.value) })
-                  }
-                  className="w-24 text-right text-sm font-semibold tabular-nums text-stone-900 outline-none"
-                />
-              </label>
-              <div className="grid grid-cols-3 gap-2 pt-3">
-                <label className="rounded-xl bg-[#F7F5F0] px-3 py-2">
-                  <span className="block text-[10px] font-semibold text-[#5B8291]">
-                    碳水 (g)
-                  </span>
-                  <input
-                    type="number"
-                    value={targets.carbs}
-                    onChange={(e) =>
-                      setTargets({ ...targets, carbs: Number(e.target.value) })
-                    }
-                    className="mt-0.5 w-full bg-transparent text-sm font-bold tabular-nums text-stone-900 outline-none"
-                  />
-                </label>
-                <label className="rounded-xl bg-[#F7F5F0] px-3 py-2">
-                  <span className="block text-[10px] font-semibold text-[#234E3E]">
-                    蛋白 (g)
-                  </span>
-                  <input
-                    type="number"
-                    value={targets.protein}
-                    onChange={(e) =>
-                      setTargets({ ...targets, protein: Number(e.target.value) })
-                    }
-                    className="mt-0.5 w-full bg-transparent text-sm font-bold tabular-nums text-stone-900 outline-none"
-                  />
-                </label>
-                <label className="rounded-xl bg-[#F7F5F0] px-3 py-2">
-                  <span className="block text-[10px] font-semibold text-[#D97745]">
-                    脂肪 (g)
-                  </span>
-                  <input
-                    type="number"
-                    value={targets.fat}
-                    onChange={(e) =>
-                      setTargets({ ...targets, fat: Number(e.target.value) })
-                    }
-                    className="mt-0.5 w-full bg-transparent text-sm font-bold tabular-nums text-stone-900 outline-none"
-                  />
-                </label>
-              </div>
-            </div>
-          </section>
-
-          {/* 2. Collapsible AI Engine Card (Hidden Key by default) */}
-          <section className="rounded-[24px] bg-white p-4 shadow-[0_2px_16px_rgba(35,40,32,0.035)]">
-            <button
-              type="button"
-              onClick={() => setAiExpanded((v) => !v)}
-              className="flex w-full items-center justify-between text-left"
-            >
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#EEF4F1] text-[#234E3E]">
-                  <Cpu className="h-5 w-5" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-stone-900">
-                      AI 识图引擎
-                    </span>
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                        hasApiKey
-                          ? 'bg-[#EEF4F1] text-[#234E3E]'
-                          : 'bg-[#FDF3EC] text-[#D97745]'
-                      }`}
-                    >
-                      <span
-                        className={`h-1.5 w-1.5 rounded-full ${
-                          hasApiKey ? 'bg-[#234E3E]' : 'bg-[#D97745]'
-                        }`}
-                      />
-                      {hasApiKey ? '已就绪' : '待配置'}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-xs text-stone-400">
-                    {hasApiKey
-                      ? `${settings.model || '未填模型'} · 点击展开修改`
-                      : '填入你自己的 API Key 即可开启拍照识图'}
-                  </p>
-                </div>
-              </div>
-              {aiExpanded ? (
-                <ChevronUp className="h-4 w-4 text-stone-400" />
-              ) : (
-                <ChevronDown className="h-4 w-4 text-stone-400" />
-              )}
-            </button>
-
-            {aiExpanded && (
-              <div className="mt-4 space-y-3 border-t border-[#F1EFE9] pt-3.5">
+          {view === 'ai' && (
+            <div className="space-y-4">
+              <div className="space-y-3 rounded-[24px] bg-white p-4 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
                 <label className="flex items-center justify-between gap-3 rounded-xl bg-[#F7F5F0] px-3.5 py-2.5">
                   <span className="shrink-0 text-xs text-stone-500">服务商</span>
                   <select
@@ -580,7 +661,7 @@ export function SettingsModal({
                     type="button"
                     disabled={testing}
                     onClick={() => void handleTestConnection()}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#EEF4F1] px-3 py-2 text-xs font-semibold text-[#234E3E] transition active:scale-95 disabled:opacity-50"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#EEF4F1] px-3 py-2 text-xs font-semibold text-[#234E3E] active:scale-95 disabled:opacity-50"
                   >
                     {testing ? (
                       <>
@@ -607,84 +688,238 @@ export function SettingsModal({
                   </p>
                 )}
               </div>
-            )}
-          </section>
 
-          {/* 3. Local Data Assets & Backup Card */}
-          <section className="rounded-[24px] bg-white p-4 shadow-[0_2px_16px_rgba(35,40,32,0.035)] space-y-3">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F7F5F0] text-stone-700">
-                <Database className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-semibold text-stone-900">本地数据资产</h3>
-                <p className="text-xs text-stone-400 tabular-nums">
-                  已保存 {logCounts.food} 条饮食 · {logCounts.exercise} 条运动 ·{' '}
-                  {logCounts.weight} 条体重
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
-                onClick={handleExport}
-                className="flex items-center justify-center gap-1.5 rounded-xl bg-[#F7F5F0] py-2.5 text-xs font-semibold text-[#234E3E] active:scale-95"
+                onClick={() => {
+                  persistProfileAndAI(false);
+                  setView('menu');
+                }}
+                className="w-full rounded-2xl bg-[#234E3E] py-3.5 text-sm font-semibold text-white active:scale-[0.99]"
               >
-                <Download className="h-4 w-4" />
-                <span>导出 JSON</span>
+                保存接口配置
               </button>
-              <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#F7F5F0] py-2.5 text-xs font-semibold text-[#234E3E] active:scale-95">
-                <Upload className="h-4 w-4" />
-                <span>导入恢复</span>
-                <input
-                  type="file"
-                  accept="application/json,.json"
-                  onChange={handleImport}
-                  className="hidden"
-                />
-              </label>
             </div>
+          )}
 
-            {backupMsg && (
-              <p
-                className={`text-xs ${
-                  backupMsg.type === 'ok' ? 'text-[#234E3E]' : 'text-[#C85A32]'
-                }`}
-              >
-                {backupMsg.text}
-              </p>
-            )}
-          </section>
-
-          {/* 4. About CalSnap Card */}
-          <section className="rounded-[24px] bg-white p-4 shadow-[0_2px_16px_rgba(35,40,32,0.035)]">
-            <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#FDF3EC] text-[#D97745]">
-                <ShieldCheck className="h-5 w-5" />
+          {view === 'usage' && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-3 gap-2.5">
+                <div className="rounded-[20px] bg-white p-4 text-center shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                  <p className="text-[11px] text-stone-400">今日调用</p>
+                  <p className="mt-1 text-2xl font-bold tabular-nums text-stone-900">
+                    {usage.todayCount}
+                  </p>
+                </div>
+                <div className="rounded-[20px] bg-white p-4 text-center shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                  <p className="text-[11px] text-stone-400">本月调用</p>
+                  <p className="mt-1 text-2xl font-bold tabular-nums text-[#234E3E]">
+                    {usage.monthCount}
+                  </p>
+                </div>
+                <div className="rounded-[20px] bg-white p-4 text-center shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                  <p className="text-[11px] text-stone-400">累计调用</p>
+                  <p className="mt-1 text-2xl font-bold tabular-nums text-[#5B8291]">
+                    {usage.totalCount}
+                  </p>
+                </div>
               </div>
-              <div className="space-y-1">
-                <h3 className="text-sm font-semibold text-stone-900">
-                  关于拍卡 CalSnap · v1.2
-                </h3>
+
+              <div className="rounded-[22px] bg-white p-4 text-xs leading-relaxed text-stone-500">
+                统计口径为本机成功完成的「拍照识图」与「一句话 AI 填表」次数，仅保存在本地用于估算自有 API Key 消耗。
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  resetAIUsage();
+                  setUsage(loadAIUsage());
+                }}
+                className="w-full rounded-2xl bg-white py-3 text-xs font-semibold text-[#C85A32] active:scale-[0.99]"
+              >
+                清零计数
+              </button>
+            </div>
+          )}
+
+          {view === 'backup' && (
+            <div className="space-y-4">
+              <div className="rounded-[24px] bg-white p-4 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                <p className="text-xs font-medium text-stone-400">当前设备已存储</p>
+                <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-xl bg-[#F7F5F0] py-2.5">
+                    <div className="text-lg font-bold tabular-nums text-stone-900">
+                      {logCounts.food}
+                    </div>
+                    <div className="text-[11px] text-stone-400">饮食记录</div>
+                  </div>
+                  <div className="rounded-xl bg-[#F7F5F0] py-2.5">
+                    <div className="text-lg font-bold tabular-nums text-stone-900">
+                      {logCounts.exercise}
+                    </div>
+                    <div className="text-[11px] text-stone-400">运动记录</div>
+                  </div>
+                  <div className="rounded-xl bg-[#F7F5F0] py-2.5">
+                    <div className="text-lg font-bold tabular-nums text-stone-900">
+                      {logCounts.weight}
+                    </div>
+                    <div className="text-[11px] text-stone-400">体重记录</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={handleExport}
+                  className="flex items-center justify-center gap-1.5 rounded-2xl bg-white py-3.5 text-xs font-semibold text-[#234E3E] shadow-[0_2px_12px_rgba(35,40,32,0.03)] active:scale-95"
+                >
+                  <Download className="h-4 w-4" />
+                  <span>导出 JSON 备份</span>
+                </button>
+                <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl bg-white py-3.5 text-xs font-semibold text-[#234E3E] shadow-[0_2px_12px_rgba(35,40,32,0.03)] active:scale-95">
+                  <Upload className="h-4 w-4" />
+                  <span>导入 JSON 恢复</span>
+                  <input
+                    type="file"
+                    accept="application/json,.json"
+                    onChange={handleImport}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
+              {backupMsg && (
+                <p
+                  className={`px-1 text-xs ${
+                    backupMsg.type === 'ok' ? 'text-[#234E3E]' : 'text-[#C85A32]'
+                  }`}
+                >
+                  {backupMsg.text}
+                </p>
+              )}
+            </div>
+          )}
+
+          {view === 'lock' && (
+            <div className="space-y-4">
+              <div className="space-y-3 rounded-[24px] bg-white p-4 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
                 <p className="text-xs leading-relaxed text-stone-500">
-                  纯前端零后端架构，所有饮食记录、照片缩略图与 API Key 均保存在当前设备本地，不经过任何第三方中转服务器。
+                  可选功能（默认关闭）。开启后每次打开「拍卡」需输入 4 位数字密码，适合防止他人借用手机时看到体重与饮食记录。
+                </p>
+
+                <label className="flex items-center justify-between rounded-xl bg-[#F7F5F0] px-3.5 py-3">
+                  <span className="text-xs font-medium text-stone-700">4 位数字密码</span>
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={4}
+                    value={pinDraft}
+                    onChange={(e) => {
+                      setLockMsg(null);
+                      setPinDraft(e.target.value.replace(/\D/g, '').slice(0, 4));
+                    }}
+                    placeholder="输入4位数字"
+                    className="w-28 bg-transparent text-right text-sm font-bold tracking-widest text-stone-900 outline-none"
+                  />
+                </label>
+
+                {lockMsg && (
+                  <p className="text-xs font-medium text-[#234E3E]">{lockMsg}</p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => handleSaveLock(false)}
+                  className="rounded-2xl bg-white py-3.5 text-xs font-semibold text-stone-600 active:scale-95"
+                >
+                  关闭隐私锁
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSaveLock(true)}
+                  className="rounded-2xl bg-[#234E3E] py-3.5 text-xs font-semibold text-white active:scale-95"
+                >
+                  开启 / 更新密码
+                </button>
+              </div>
+            </div>
+          )}
+
+          {view === 'guide' && (
+            <div className="space-y-3">
+              <div className="rounded-[22px] bg-white p-4 space-y-1.5">
+                <h3 className="text-sm font-bold text-[#234E3E]">1. 如何免费获取 API Key</h3>
+                <p className="text-xs leading-relaxed text-stone-500">
+                  海外网络推荐去 Google AI Studio 申请免费 Gemini Key；国内直连推荐注册「硅基流动 SiliconFlow」并选择 Qwen-VL 视觉模型，在本页「AI 识图引擎」粘贴即可。
+                </p>
+              </div>
+              <div className="rounded-[22px] bg-white p-4 space-y-1.5">
+                <h3 className="text-sm font-bold text-[#234E3E]">2. 怎么拍食物与包装袋更准</h3>
+                <p className="text-xs leading-relaxed text-stone-500">
+                  日常餐食建议 45° 斜拍看清厚度并带入餐具作参照；拍食品包装袋背面「营养成分表」时，AI 会自动把千焦（kJ）除以 4.184 换算为千卡（kcal）。
+                </p>
+              </div>
+              <div className="rounded-[22px] bg-white p-4 space-y-1.5">
+                <h3 className="text-sm font-bold text-[#234E3E]">3. 手机/iPad 添加到桌面全屏</h3>
+                <p className="text-xs leading-relaxed text-stone-500">
+                  iPhone/iPad 请用 Safari 打开网页 → 点底部分享图标 → 「添加到主屏幕」；Android 用 Chrome/Edge 打开 → 菜单「安装应用」。
                 </p>
               </div>
             </div>
-          </section>
-        </div>
+          )}
 
-        <footer className="border-t border-stone-200/70 bg-white px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <button
-            type="button"
-            onClick={handleSave}
-            className="w-full rounded-2xl bg-[#234E3E] py-3.5 text-sm font-semibold text-white transition active:scale-[0.99]"
-          >
-            保存设置
-          </button>
-        </footer>
+          {view === 'about' && (
+            <div className="rounded-[24px] bg-white p-5 space-y-2.5">
+              <h3 className="text-base font-bold text-[#234E3E]">拍卡 CalSnap · v1.2</h3>
+              <p className="text-xs leading-relaxed text-stone-500">
+                面向手机端优先的极简热量、营养与体重记录 PWA 工具。坚持零后端、无会员、无广告，所有数据仅保存在当前设备本地（localStorage + IndexedDB），AI 请求由浏览器直连你自填的 API。
+              </p>
+            </div>
+          )}
+        </div>
       </div>
     </div>
+  );
+}
+
+function MenuRow({
+  icon,
+  title,
+  summary,
+  summaryHighlight = false,
+  onClick,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  summary?: string;
+  summaryHighlight?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full items-center justify-between px-4 py-3.5 text-left transition active:bg-[#F7F5F0]"
+    >
+      <div className="flex items-center gap-3">
+        {icon}
+        <span className="text-sm font-medium text-stone-900">{title}</span>
+      </div>
+      <div className="flex items-center gap-1.5">
+        {summary && (
+          <span
+            className={`text-xs ${
+              summaryHighlight ? 'font-semibold text-[#D97745]' : 'text-stone-400'
+            }`}
+          >
+            {summary}
+          </span>
+        )}
+        <ChevronRight className="h-4 w-4 text-stone-300" />
+      </div>
+    </button>
   );
 }
