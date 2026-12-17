@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
-import { BarChart3, Camera, Droplets, Image as ImageIcon, Plus, Settings } from 'lucide-react';
+import { BarChart3, Camera, Droplets, Flame, Image as ImageIcon, Plus, User } from 'lucide-react';
 import { CalorieDashboard } from './components/CalorieDashboard';
 import { DateNav } from './components/DateNav';
 import { EntryModal, type EntryModalState } from './components/EntryModal';
@@ -12,6 +12,7 @@ import { SnapReviewModal } from './components/SnapReviewModal';
 import {
   deleteExerciseLog,
   deleteFoodLog,
+  exportAllLogs,
   getExerciseLogsByDate,
   getFoodLogsByDate,
   getWaterLogByDate,
@@ -23,6 +24,7 @@ import {
 import { scaleFoodPreset, type FoodPreset } from './data/presets';
 import { processFoodImage, type ProcessedImage } from './lib/image';
 import { inferMealTypeFromTimestamp } from './lib/mealTime';
+import { computeStreakSummary, type StreakSummary } from './lib/streak';
 import {
   getTodayDateString,
   loadAISettings,
@@ -43,6 +45,9 @@ export default function App() {
   const [foodLogs, setFoodLogs] = useState<FoodEntry[]>([]);
   const [exerciseLogs, setExerciseLogs] = useState<ExerciseEntry[]>([]);
   const [waterMl, setWaterMl] = useState(0);
+  const [streakSummary, setStreakSummary] = useState<StreakSummary>(() =>
+    computeStreakSummary([], [], getTodayDateString()),
+  );
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -56,14 +61,18 @@ export default function App() {
   const galleryInputRef = useRef<HTMLInputElement>(null);
 
   const refreshLogs = useCallback(async (date: string) => {
-    const [foods, exercises, water] = await Promise.all([
+    const [foods, exercises, water, allLogs] = await Promise.all([
       getFoodLogsByDate(date),
       getExerciseLogsByDate(date),
       getWaterLogByDate(date),
+      exportAllLogs(),
     ]);
     setFoodLogs(foods);
     setExerciseLogs(exercises);
     setWaterMl(water);
+    setStreakSummary(
+      computeStreakSummary(allLogs.foodLogs, allLogs.exerciseLogs, getTodayDateString()),
+    );
   }, []);
 
   useEffect(() => {
@@ -210,26 +219,20 @@ export default function App() {
 
           <button
             type="button"
-            aria-label="周报与月报"
-            onClick={() => setReportOpen(true)}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-stone-700 shadow-[0_1px_6px_rgba(35,40,32,0.05)] transition active:scale-95"
-          >
-            <BarChart3 className="h-[18px] w-[18px]" />
-          </button>
-
-          <button
-            type="button"
-            aria-label="设置"
+            aria-label="连续打卡记录"
             onClick={() => setSettingsOpen(true)}
-            className="relative flex h-9 w-9 items-center justify-center rounded-full bg-white text-stone-700 shadow-[0_1px_6px_rgba(35,40,32,0.05)] transition active:scale-95"
+            className={`inline-flex h-9 items-center gap-1 rounded-full px-2.5 text-xs font-bold tabular-nums shadow-[0_1px_6px_rgba(35,40,32,0.05)] transition active:scale-95 ${
+              streakSummary.todayChecked
+                ? 'bg-[#FDF3EC] text-[#D97745]'
+                : 'bg-white text-stone-500'
+            }`}
           >
-            <Settings className="h-[18px] w-[18px]" />
-            {!aiSettings.apiKey.trim() && (
-              <span
-                aria-hidden="true"
-                className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#D97745] ring-2 ring-white"
-              />
-            )}
+            <Flame
+              className={`h-3.5 w-3.5 ${
+                streakSummary.currentStreak > 0 ? 'fill-[#D97745]/25 text-[#D97745]' : ''
+              }`}
+            />
+            <span>{streakSummary.currentStreak}</span>
           </button>
         </div>
       </header>
@@ -280,15 +283,24 @@ export default function App() {
         className="hidden"
       />
 
-      <footer className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md border-t border-stone-200/70 bg-[#FAF9F6]/85 px-6 pt-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur-2xl">
-        <div className="grid grid-cols-3 items-center">
+      <footer className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md border-t border-stone-200/70 bg-[#FAF9F6]/88 px-3 pt-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur-2xl">
+        <div className="grid grid-cols-5 items-center">
           <button
             type="button"
             onClick={() => setEntryModal({ mode: 'food' })}
             className="flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium text-stone-500 transition active:opacity-60"
           >
-            <Plus className="h-[21px] w-[21px] stroke-[1.8] text-stone-700" />
+            <Plus className="h-[20px] w-[20px] stroke-[1.8] text-stone-700" />
             <span>记一笔</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleAdjustWater(250)}
+            className="flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium text-stone-500 transition active:scale-95"
+          >
+            <Droplets className="h-[20px] w-[20px] stroke-[1.8] text-[#5B8291]" />
+            <span>喝水</span>
           </button>
 
           <button
@@ -304,11 +316,28 @@ export default function App() {
 
           <button
             type="button"
-            onClick={() => void handleAdjustWater(250)}
-            className="flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium text-stone-500 transition active:scale-95"
+            onClick={() => setReportOpen(true)}
+            className="flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium text-stone-500 transition active:opacity-60"
           >
-            <Droplets className="h-[21px] w-[21px] stroke-[1.8] text-[#5B8291]" />
-            <span>喝水</span>
+            <BarChart3 className="h-[20px] w-[20px] stroke-[1.8] text-stone-700" />
+            <span>周报</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            className="relative flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium text-stone-500 transition active:opacity-60"
+          >
+            <span className="relative">
+              <User className="h-[20px] w-[20px] stroke-[1.8] text-stone-700" />
+              {!aiSettings.apiKey.trim() && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-[#D97745] ring-2 ring-[#FAF9F6]"
+                />
+              )}
+            </span>
+            <span>我的</span>
           </button>
         </div>
       </footer>
@@ -387,6 +416,8 @@ export default function App() {
           initialSettings={aiSettings}
           initialTargets={targets}
           initialWeightKg={weightKg}
+          streakSummary={streakSummary}
+          onJumpToDate={(ymd) => setSelectedDate(ymd)}
           onClose={() => setSettingsOpen(false)}
           onSave={(nextSettings, nextTargets, nextWeightKg) => {
             setAiSettings(nextSettings);

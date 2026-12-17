@@ -33,6 +33,8 @@ import type {
 } from '../types';
 import { generateGoalPlan, testAIConnection } from '../lib/ai';
 import { exportAllLogs, getLogsInDateRange, replaceAllLogs } from '../lib/db';
+import type { StreakSummary } from '../lib/streak';
+import { StreakCard } from './StreakCard';
 import {
   PROVIDER_PRESETS,
   getTodayDateString,
@@ -56,6 +58,8 @@ interface SettingsModalProps {
   initialSettings: AISettings;
   initialTargets: MacroTargets;
   initialWeightKg: number;
+  streakSummary: StreakSummary;
+  onJumpToDate: (date: string) => void;
   onClose: () => void;
   onSave: (settings: AISettings, targets: MacroTargets, weightKg: number) => void;
   onRestored: () => void;
@@ -64,7 +68,7 @@ interface SettingsModalProps {
 type SettingsView = 'menu' | 'profile' | 'ai' | 'usage' | 'backup' | 'lock' | 'guide' | 'about';
 
 const VIEW_TITLES: Record<SettingsView, string> = {
-  menu: '我的与设置',
+  menu: '我的',
   profile: '身体档案与目标',
   ai: 'AI 识图引擎',
   usage: 'AI 用量统计',
@@ -79,6 +83,8 @@ export function SettingsModal({
   initialSettings,
   initialTargets,
   initialWeightKg,
+  streakSummary,
+  onJumpToDate,
   onClose,
   onSave,
   onRestored,
@@ -423,6 +429,14 @@ export function SettingsModal({
         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-2 pb-8">
           {view === 'menu' && (
             <>
+              <StreakCard
+                summary={streakSummary}
+                onJumpToDate={(date) => {
+                  onJumpToDate(date);
+                  onClose();
+                }}
+              />
+
               {/* Group 1: Core Profile & AI */}
               <div className="divide-y divide-[#F1EFE9] overflow-hidden rounded-[22px] bg-white shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
                 <MenuRow
