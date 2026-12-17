@@ -102,7 +102,7 @@ export function LogList({
                     className="h-12 w-12 shrink-0 rounded-xl object-cover"
                   />
                 ) : (
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#EEF4F1] text-[#234E3E]">
                     <Utensils className="h-5 w-5" />
                   </div>
                 )}
@@ -115,11 +115,11 @@ export function LogList({
                       <span className="text-[11px] font-normal text-zinc-400">kcal</span>
                     </span>
                   </div>
-                  <div className="mt-1 flex items-center justify-between text-[11px] text-zinc-400">
+                  <div className="mt-1 flex items-center justify-between text-[11px] text-stone-400">
                     <span className="tabular-nums">
-                      <span className="text-sky-600">碳{Math.round(f.carbs)}g</span> ·{' '}
-                      <span className="text-violet-600">蛋{Math.round(f.protein)}g</span> ·{' '}
-                      <span className="text-amber-600">脂{Math.round(f.fat)}g</span>
+                      <span className="text-[#5B8291]">碳{Math.round(f.carbs)}g</span> ·{' '}
+                      <span className="text-[#234E3E]">蛋{Math.round(f.protein)}g</span> ·{' '}
+                      <span className="text-[#D97745]">脂{Math.round(f.fat)}g</span>
                     </span>
                     <span>{formatTime(f.createdAt)}</span>
                   </div>
@@ -149,16 +149,16 @@ export function LogList({
               onClick={() => onEditExercise(ex)}
               className="flex min-w-0 flex-1 items-center gap-3 text-left active:opacity-75"
             >
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-cyan-50 text-cyan-600">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#FDF3EC] text-[#D97745]">
                 <Flame className="h-5 w-5" />
               </div>
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
-                  <p className="truncate text-sm font-semibold text-zinc-900">{ex.name}</p>
-                  <span className="shrink-0 text-sm font-bold tabular-nums text-cyan-600">
+                  <p className="truncate text-sm font-semibold text-stone-900">{ex.name}</p>
+                  <span className="shrink-0 text-sm font-bold tabular-nums text-[#D97745]">
                     -{Math.round(ex.calories)}{' '}
-                    <span className="text-[11px] font-normal text-cyan-600/70">kcal</span>
+                    <span className="text-[11px] font-normal text-[#D97745]/70">kcal</span>
                   </span>
                 </div>
                 <div className="mt-1 flex items-center justify-between text-[11px] text-zinc-400">

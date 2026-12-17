@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Camera, Flame, Search, Utensils, X } from 'lucide-react';
+import { Flame, Search, Utensils, X } from 'lucide-react';
 import {
   EXERCISE_PRESETS,
   FOOD_PRESETS,
   estimateExerciseBurn,
   getFoodEmoji,
-  getNutritionRating,
   scaleFoodPreset,
   type ExercisePreset,
   type FoodPreset,
@@ -28,28 +27,20 @@ interface EntryModalProps {
   onTriggerAI: () => void;
 }
 
-const QUICK_KEYWORDS = ['鸡胸肉', '米饭', '鸡蛋', '红薯', '燕麦', '牛奶', '西兰花'];
+const FOOD_TABS: Array<'全部' | '最近' | FoodPreset['category']> = [
+  '全部',
+  '最近',
+  '蛋白',
+  '主食',
+  '蔬果',
+  '饮品油脂',
+];
 
-function RatingBars({
-  score,
-  tone,
-}: {
-  score: number;
-  tone: 'green' | 'amber';
-}) {
-  const activeColor = tone === 'green' ? 'bg-[#4CAF50]' : 'bg-[#F59E0B]';
-  return (
-    <div className="mt-1.5 flex items-center gap-1" aria-label={`营养评分 ${score}/5`}>
-      {[1, 2, 3, 4, 5].map((i) => (
-        <span
-          key={i}
-          className={`h-2.5 w-1 rounded-full ${
-            i <= score ? activeColor : 'bg-zinc-200'
-          }`}
-        />
-      ))}
-    </div>
-  );
+function getGentleTag(preset: FoodPreset): string {
+  if (preset.protein >= 15) return '高蛋白';
+  if (preset.category === '主食') return '碳水';
+  if (preset.category === '蔬果') return '轻负担';
+  return preset.category;
 }
 
 export function EntryModal({
@@ -59,7 +50,6 @@ export function EntryModal({
   onClose,
   onSaveFood,
   onSaveExercise,
-  onTriggerAI,
 }: EntryModalProps) {
   const [mode, setMode] = useState<'food' | 'exercise'>(state?.mode ?? 'food');
 
@@ -76,39 +66,38 @@ export function EntryModal({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 backdrop-blur-xs sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-stone-950/25 backdrop-blur-xs sm:items-center"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[28px] bg-[#F6F7F9] text-zinc-900 shadow-2xl sm:rounded-[28px]"
+        className="flex h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[28px] bg-[#F7F5F0] text-stone-900 shadow-2xl sm:rounded-[28px]"
       >
-        {/* Top Centered Mode Switcher + Close */}
-        <div className="relative flex items-center justify-center bg-white px-5 pt-4 pb-3">
+        <div className="relative flex items-center justify-center px-5 pt-4 pb-3">
           {isEditing ? (
-            <h2 className="text-base font-bold text-zinc-900">
-              {state.mode === 'food' ? '修改饮食记录' : '修改运动消耗'}
+            <h2 className="text-base font-bold text-stone-900">
+              {state.mode === 'food' ? '编辑饮食卡片' : '编辑运动卡片'}
             </h2>
           ) : (
-            <div className="inline-flex items-center rounded-full bg-[#F2F3F5] p-1">
+            <div className="inline-flex items-center rounded-full bg-[#ECE9E0] p-1">
               <button
                 type="button"
                 onClick={() => setMode('food')}
                 className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
                   mode === 'food'
-                    ? 'bg-[#4CAF50] text-white shadow-xs'
-                    : 'text-zinc-600'
+                    ? 'bg-[#234E3E] text-white shadow-xs'
+                    : 'text-stone-600'
                 }`}
               >
                 <Utensils className="h-3.5 w-3.5" />
-                <span>饮食</span>
+                <span>食卡</span>
               </button>
               <button
                 type="button"
                 onClick={() => setMode('exercise')}
                 className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
                   mode === 'exercise'
-                    ? 'bg-[#4CAF50] text-white shadow-xs'
-                    : 'text-zinc-600'
+                    ? 'bg-[#D97745] text-white shadow-xs'
+                    : 'text-stone-600'
                 }`}
               >
                 <Flame className="h-3.5 w-3.5" />
@@ -121,22 +110,21 @@ export function EntryModal({
             type="button"
             onClick={onClose}
             aria-label="关闭"
-            className="absolute right-4 flex h-8 w-8 items-center justify-center rounded-full bg-zinc-100 text-zinc-500 transition active:scale-95"
+            className="absolute right-4 flex h-8 w-8 items-center justify-center rounded-full bg-white text-stone-500 shadow-xs transition active:scale-95"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {mode === 'food' ? (
-          <FoodSheetBody
+          <FoodDeckBody
             initial={state.mode === 'food' ? state.initial : undefined}
             selectedDate={selectedDate}
             onClose={onClose}
             onSave={onSaveFood}
-            onTriggerAI={onTriggerAI}
           />
         ) : (
-          <ExerciseSheetBody
+          <ExerciseDeckBody
             initial={state.mode === 'exercise' ? state.initial : undefined}
             selectedDate={selectedDate}
             weightKg={weightKg}
@@ -149,30 +137,25 @@ export function EntryModal({
   );
 }
 
-function FoodSheetBody({
+function FoodDeckBody({
   initial,
   selectedDate,
   onClose,
   onSave,
-  onTriggerAI,
 }: {
   initial?: FoodEntry;
   selectedDate: string;
   onClose: () => void;
   onSave: (entry: FoodEntry) => Promise<void>;
-  onTriggerAI: () => void;
 }) {
-  const [subTab, setSubTab] = useState<'recent' | 'library' | 'custom'>(
-    initial ? 'custom' : 'library',
-  );
+  const [customMode, setCustomMode] = useState(Boolean(initial));
+  const [activeTab, setActiveTab] = useState<'全部' | '最近' | FoodPreset['category']>('全部');
   const [recentFoods, setRecentFoods] = useState<FoodEntry[]>([]);
   const [query, setQuery] = useState('');
 
-  // Selected preset for portion confirmation
   const [selectedPreset, setSelectedPreset] = useState<FoodPreset | null>(null);
-  const [amount, setAmount] = useState('100');
+  const [amount, setAmount] = useState(150);
 
-  // Custom / Edit form state
   const [name, setName] = useState(initial?.name ?? '');
   const [calories, setCalories] = useState(initial ? String(initial.calories) : '');
   const [carbs, setCarbs] = useState(initial ? String(initial.carbs) : '0');
@@ -182,31 +165,28 @@ function FoodSheetBody({
 
   useEffect(() => {
     if (initial) return;
-    void getRecentFoods(10).then((items) => {
-      setRecentFoods(items);
-      if (items.length > 0 && !query) {
-        setSubTab('recent');
-      }
-    });
-  }, [initial, query]);
+    void getRecentFoods(8).then(setRecentFoods);
+  }, [initial]);
 
   const filteredPresets = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return FOOD_PRESETS;
-    return FOOD_PRESETS.filter(
-      (item) => item.name.toLowerCase().includes(q) || item.category.includes(q),
-    );
-  }, [query]);
+    return FOOD_PRESETS.filter((item) => {
+      if (activeTab !== '全部' && activeTab !== '最近' && item.category !== activeTab) {
+        return false;
+      }
+      if (!q) return true;
+      return item.name.toLowerCase().includes(q) || item.category.includes(q);
+    });
+  }, [query, activeTab]);
 
   const handleSelectPreset = (preset: FoodPreset) => {
     setSelectedPreset(preset);
-    setAmount(String(preset.defaultAmount));
+    setAmount(preset.defaultAmount);
   };
 
   const handleConfirmPreset = async () => {
     if (!selectedPreset) return;
-    const num = Math.max(0, Number(amount) || 0);
-    const scaled = scaleFoodPreset(selectedPreset, num);
+    const scaled = scaleFoodPreset(selectedPreset, amount);
     setSaving(true);
     try {
       await onSave({
@@ -270,229 +250,101 @@ function FoodSheetBody({
     }
   };
 
-  const previewScaled = selectedPreset
-    ? scaleFoodPreset(selectedPreset, Math.max(0, Number(amount) || 0))
-    : null;
+  const previewScaled = selectedPreset ? scaleFoodPreset(selectedPreset, amount) : null;
+  const sliderMax = selectedPreset?.unitType === 'g' ? 400 : 5;
+  const sliderStep = selectedPreset?.unitType === 'g' ? 10 : 0.5;
 
   return (
     <>
       {!initial && (
-        <div className="bg-white">
-          {/* Quick keyword pills */}
-          <div className="flex gap-2 overflow-x-auto px-4 pt-1 pb-2.5">
-            {QUICK_KEYWORDS.map((kw) => {
-              const active = query === kw;
-              return (
-                <button
-                  key={kw}
-                  type="button"
-                  onClick={() => {
-                    setQuery(active ? '' : kw);
-                    setSubTab('library');
-                    setSelectedPreset(null);
-                  }}
-                  className={`shrink-0 rounded-full px-3 py-1 text-xs transition ${
-                    active
-                      ? 'bg-[#E8F5E9] font-semibold text-[#2E7D32]'
-                      : 'bg-[#F4F5F7] text-zinc-600'
-                  }`}
-                >
-                  {kw}
-                </button>
-              );
-            })}
+        <div className="space-y-2.5 px-4 pb-2">
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-stone-400" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  if (customMode) setCustomMode(false);
+                }}
+                placeholder="搜食材，或直接点右侧手写..."
+                className="w-full rounded-2xl bg-white py-2.5 pr-3 pl-9 text-sm text-stone-900 placeholder:text-stone-400 shadow-[0_1px_4px_rgba(35,40,32,0.03)] outline-none"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setCustomMode((v) => !v);
+                setSelectedPreset(null);
+              }}
+              className={`shrink-0 rounded-2xl px-3.5 py-2.5 text-xs font-semibold transition ${
+                customMode
+                  ? 'bg-[#234E3E] text-white'
+                  : 'bg-white text-stone-700 shadow-[0_1px_4px_rgba(35,40,32,0.03)]'
+              }`}
+            >
+              {customMode ? '看食卡' : '手写'}
+            </button>
           </div>
 
-          {/* Underline tabs */}
-          <div className="grid grid-cols-3 border-b border-zinc-100 px-4">
-            <button
-              type="button"
-              onClick={() => {
-                setSubTab('recent');
-                setSelectedPreset(null);
-              }}
-              className={`relative py-2.5 text-xs font-semibold transition ${
-                subTab === 'recent' ? 'text-[#2E9E5B]' : 'text-zinc-500'
-              }`}
-            >
-              最近常用
-              {subTab === 'recent' && (
-                <span className="absolute bottom-0 left-1/2 h-0.5 w-6 -translate-x-1/2 rounded-full bg-[#4CAF50]" />
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => setSubTab('library')}
-              className={`relative py-2.5 text-xs font-semibold transition ${
-                subTab === 'library' ? 'text-[#2E9E5B]' : 'text-zinc-500'
-              }`}
-            >
-              精选食物库
-              {subTab === 'library' && (
-                <span className="absolute bottom-0 left-1/2 h-0.5 w-6 -translate-x-1/2 rounded-full bg-[#4CAF50]" />
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setSubTab('custom');
-                setSelectedPreset(null);
-              }}
-              className={`relative py-2.5 text-xs font-semibold transition ${
-                subTab === 'custom' ? 'text-[#2E9E5B]' : 'text-zinc-500'
-              }`}
-            >
-              自定义
-              {subTab === 'custom' && (
-                <span className="absolute bottom-0 left-1/2 h-0.5 w-6 -translate-x-1/2 rounded-full bg-[#4CAF50]" />
-              )}
-            </button>
-          </div>
+          {!customMode && (
+            <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+              {FOOD_TABS.map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(tab);
+                    setSelectedPreset(null);
+                  }}
+                  className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium transition ${
+                    activeTab === tab
+                      ? 'bg-[#234E3E] text-white'
+                      : 'bg-white/80 text-stone-500'
+                  }`}
+                >
+                  {tab}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
-      {/* Main Scrollable Content */}
-      <div className="flex-1 overflow-y-auto px-4 py-3">
-        {subTab === 'recent' && !initial && (
-          <div className="space-y-2.5">
-            {recentFoods.length === 0 ? (
-              <div className="rounded-2xl bg-white px-4 py-10 text-center">
-                <p className="text-sm text-zinc-500">暂无最近常吃记录</p>
-                <button
-                  type="button"
-                  onClick={() => setSubTab('library')}
-                  className="mt-2 text-xs font-semibold text-[#2E9E5B]"
-                >
-                  去精选食物库挑选 →
-                </button>
-              </div>
-            ) : (
-              recentFoods.map((item) => {
-                const rating = getNutritionRating(item);
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    disabled={saving}
-                    onClick={() => void handleQuickLogRecent(item)}
-                    className="flex w-full items-center gap-3 rounded-2xl bg-white p-3.5 text-left transition active:scale-[0.99]"
-                  >
-                    {item.thumbnail ? (
-                      <img
-                        src={item.thumbnail}
-                        alt={item.name}
-                        className="h-12 w-12 shrink-0 rounded-xl object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#F4F5F7] text-xl">
-                        🍽️
-                      </div>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[15px] font-semibold text-zinc-900">
-                        {item.name}
-                      </p>
-                      <RatingBars score={rating.score} tone={rating.tone} />
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <p className="text-[15px] font-semibold tabular-nums text-[#2E9E5B]">
-                        {Math.round(item.calories)}{' '}
-                        <span className="text-xs font-normal">千卡</span>
-                      </p>
-                      <p className="mt-0.5 text-[11px] text-zinc-400">点击快记</p>
-                    </div>
-                  </button>
-                );
-              })
-            )}
-          </div>
-        )}
-
-        {subTab === 'library' && !initial && (
-          <div className="space-y-2.5">
-            {filteredPresets.map((preset) => {
-              const rating = getNutritionRating(preset);
-              const isSelected = selectedPreset?.id === preset.id;
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => handleSelectPreset(preset)}
-                  className={`flex w-full items-center gap-3 rounded-2xl bg-white p-3.5 text-left transition active:scale-[0.99] ${
-                    isSelected ? 'ring-2 ring-[#4CAF50]' : ''
-                  }`}
-                >
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#F4F5F7] text-2xl">
-                    {getFoodEmoji(preset.id)}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[15px] font-semibold text-zinc-900">
-                      {preset.name}
-                    </p>
-                    <RatingBars score={rating.score} tone={rating.tone} />
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <p className="text-[15px] font-semibold tabular-nums text-[#2E9E5B]">
-                      {preset.calories} <span className="text-xs font-normal">千卡</span>
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-zinc-400">
-                      每{preset.baseAmount}
-                      {preset.unitLabel === 'g' ? '克' : preset.unitLabel}
-                    </p>
-                  </div>
-                </button>
-              );
-            })}
-            {filteredPresets.length === 0 && (
-              <div className="rounded-2xl bg-white px-4 py-10 text-center">
-                <p className="text-sm text-zinc-500">未找到“{query}”</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setName(query);
-                    setSubTab('custom');
-                  }}
-                  className="mt-2 text-xs font-semibold text-[#2E9E5B]"
-                >
-                  自定义添加“{query}” →
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {(subTab === 'custom' || initial) && (
-          <form id="custom-food-form" onSubmit={handleCustomSubmit} className="space-y-3">
-            <div className="divide-y divide-zinc-100 overflow-hidden rounded-2xl bg-white">
+      <div className="flex-1 overflow-y-auto px-4 py-2">
+        {customMode || initial ? (
+          <form id="custom-food-form" onSubmit={handleCustomSubmit} className="space-y-3 pt-1">
+            <div className="divide-y divide-[#F1EFE9] overflow-hidden rounded-[22px] bg-white shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
               <label className="flex items-center justify-between gap-3 px-4 py-3.5">
-                <span className="shrink-0 text-sm text-zinc-500">食物名称</span>
+                <span className="shrink-0 text-sm text-stone-500">名称</span>
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="如：鸡胸肉沙拉"
-                  className="w-full text-right text-sm font-medium text-zinc-900 placeholder:text-zinc-300 outline-none"
+                  placeholder="如：手冲拿铁 + 全麦贝果"
+                  className="w-full text-right text-sm font-medium text-stone-900 placeholder:text-stone-300 outline-none"
                 />
               </label>
 
               <label className="flex items-center justify-between gap-3 px-4 py-3.5">
-                <span className="shrink-0 text-sm text-zinc-500">热量 (千卡)</span>
+                <span className="shrink-0 text-sm text-stone-500">热量 (kcal)</span>
                 <input
                   type="number"
                   min="0"
                   required
                   value={calories}
                   onChange={(e) => setCalories(e.target.value)}
-                  placeholder="450"
-                  className="w-28 text-right text-sm font-semibold tabular-nums text-zinc-900 placeholder:text-zinc-300 outline-none"
+                  placeholder="380"
+                  className="w-28 text-right text-sm font-bold tabular-nums text-stone-900 placeholder:text-stone-300 outline-none"
                 />
               </label>
             </div>
 
             <div className="grid grid-cols-3 gap-2.5">
-              <label className="rounded-2xl bg-white px-3.5 py-3">
-                <span className="block text-[11px] font-semibold text-[#007AFF]">
+              <label className="rounded-[20px] bg-white px-3.5 py-3 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                <span className="block text-[11px] font-semibold text-[#5B8291]">
                   碳水 (g)
                 </span>
                 <input
@@ -500,11 +352,11 @@ function FoodSheetBody({
                   min="0"
                   value={carbs}
                   onChange={(e) => setCarbs(e.target.value)}
-                  className="mt-1 w-full text-base font-bold tabular-nums text-zinc-900 outline-none"
+                  className="mt-1 w-full text-base font-bold tabular-nums text-stone-900 outline-none"
                 />
               </label>
-              <label className="rounded-2xl bg-white px-3.5 py-3">
-                <span className="block text-[11px] font-semibold text-[#AF52DE]">
+              <label className="rounded-[20px] bg-white px-3.5 py-3 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                <span className="block text-[11px] font-semibold text-[#234E3E]">
                   蛋白 (g)
                 </span>
                 <input
@@ -512,11 +364,11 @@ function FoodSheetBody({
                   min="0"
                   value={protein}
                   onChange={(e) => setProtein(e.target.value)}
-                  className="mt-1 w-full text-base font-bold tabular-nums text-zinc-900 outline-none"
+                  className="mt-1 w-full text-base font-bold tabular-nums text-stone-900 outline-none"
                 />
               </label>
-              <label className="rounded-2xl bg-white px-3.5 py-3">
-                <span className="block text-[11px] font-semibold text-[#FF9500]">
+              <label className="rounded-[20px] bg-white px-3.5 py-3 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                <span className="block text-[11px] font-semibold text-[#D97745]">
                   脂肪 (g)
                 </span>
                 <input
@@ -524,114 +376,152 @@ function FoodSheetBody({
                   min="0"
                   value={fat}
                   onChange={(e) => setFat(e.target.value)}
-                  className="mt-1 w-full text-base font-bold tabular-nums text-zinc-900 outline-none"
+                  className="mt-1 w-full text-base font-bold tabular-nums text-stone-900 outline-none"
                 />
               </label>
             </div>
           </form>
+        ) : activeTab === '最近' ? (
+          recentFoods.length === 0 ? (
+            <div className="rounded-[22px] bg-white px-4 py-10 text-center">
+              <p className="text-sm text-stone-500">还没有历史食卡记录</p>
+              <button
+                type="button"
+                onClick={() => setActiveTab('全部')}
+                className="mt-2 text-xs font-semibold text-[#234E3E]"
+              >
+                去全部食卡看看 →
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2.5">
+              {recentFoods.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void handleQuickLogRecent(item)}
+                  className="flex flex-col justify-between rounded-[20px] bg-white p-3.5 text-left shadow-[0_1px_8px_rgba(35,40,32,0.03)] transition active:scale-[0.98]"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    {item.thumbnail ? (
+                      <img
+                        src={item.thumbnail}
+                        alt={item.name}
+                        className="h-9 w-9 rounded-xl object-cover"
+                      />
+                    ) : (
+                      <span className="text-xl leading-none">🍽️</span>
+                    )}
+                    <span className="rounded-full bg-[#F7F5F0] px-2 py-0.5 text-[10px] text-stone-500">
+                      一键复记
+                    </span>
+                  </div>
+                  <p className="mt-2.5 line-clamp-1 text-sm font-semibold text-stone-900">
+                    {item.name}
+                  </p>
+                  <p className="mt-1 text-xs font-bold tabular-nums text-[#234E3E]">
+                    {Math.round(item.calories)}{' '}
+                    <span className="font-normal text-stone-400">kcal</span>
+                  </p>
+                </button>
+              ))}
+            </div>
+          )
+        ) : (
+          <div className="grid grid-cols-2 gap-2.5 pb-4">
+            {filteredPresets.map((preset) => {
+              const isSelected = selectedPreset?.id === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => handleSelectPreset(preset)}
+                  className={`flex flex-col justify-between rounded-[20px] bg-white p-3.5 text-left shadow-[0_1px_8px_rgba(35,40,32,0.03)] transition active:scale-[0.98] ${
+                    isSelected ? 'ring-2 ring-[#234E3E]' : ''
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xl leading-none">{getFoodEmoji(preset.id)}</span>
+                    <span className="rounded-full bg-[#F7F5F0] px-2 py-0.5 text-[10px] font-medium text-stone-500">
+                      {getGentleTag(preset)}
+                    </span>
+                  </div>
+                  <p className="mt-2.5 truncate text-sm font-semibold text-stone-900">
+                    {preset.name}
+                  </p>
+                  <p className="mt-1 text-xs tabular-nums">
+                    <span className="font-bold text-[#234E3E]">{preset.calories}</span>{' '}
+                    <span className="text-stone-400">
+                      kcal/{preset.baseAmount}
+                      {preset.unitLabel}
+                    </span>
+                  </p>
+                </button>
+              );
+            })}
+          </div>
         )}
       </div>
 
-      {/* Selected Food Portion Bar OR Custom Save Button OR Bottom AI+Search Bar */}
-      {selectedPreset && previewScaled && subTab === 'library' && !initial ? (
-        <div className="border-t border-black/[0.06] bg-white px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">
-          <div className="flex items-center justify-between">
+      {/* Bottom Slider Confirmation or Custom Save */}
+      {selectedPreset && previewScaled && !customMode && !initial ? (
+        <div className="border-t border-stone-200/70 bg-white px-5 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">
+          <div className="flex items-baseline justify-between">
             <div>
-              <p className="text-sm font-semibold text-zinc-900">{previewScaled.name}</p>
-              <p className="text-[11px] text-zinc-400">
+              <p className="text-sm font-bold text-stone-900">{previewScaled.name}</p>
+              <p className="mt-0.5 text-[11px] text-stone-400 tabular-nums">
                 碳 {previewScaled.carbs}g · 蛋 {previewScaled.protein}g · 脂 {previewScaled.fat}g
               </p>
             </div>
-            <span className="text-base font-bold tabular-nums text-[#2E9E5B]">
-              {previewScaled.calories} 千卡
+            <span className="text-lg font-bold tabular-nums text-[#234E3E]">
+              {previewScaled.calories} <span className="text-xs font-normal">kcal</span>
             </span>
           </div>
 
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              {(selectedPreset.unitType === 'g' ? [100, 150, 200] : [0.5, 1, 2]).map(
-                (val) => (
-                  <button
-                    key={val}
-                    type="button"
-                    onClick={() => setAmount(String(val))}
-                    className={`rounded-xl px-2.5 py-1.5 text-xs font-medium ${
-                      Number(amount) === val
-                        ? 'bg-[#E8F5E9] text-[#2E7D32]'
-                        : 'bg-[#F4F5F7] text-zinc-600'
-                    }`}
-                  >
-                    {val}
-                    {selectedPreset.unitLabel === 'g' ? 'g' : selectedPreset.unitLabel}
-                  </button>
-                ),
-              )}
-              <input
-                type="number"
-                step="any"
-                min="0"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                className="w-16 rounded-xl bg-[#F4F5F7] px-2.5 py-1.5 text-right text-xs font-semibold text-zinc-900 outline-none"
-              />
-            </div>
-
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => void handleConfirmPreset()}
-              className="rounded-xl bg-[#4CAF50] px-5 py-2 text-xs font-semibold text-white active:scale-95 disabled:opacity-50"
-            >
-              {saving ? '保存中' : '记入今日'}
-            </button>
+          <div className="flex items-center gap-3">
+            <input
+              type="range"
+              min={sliderStep}
+              max={sliderMax}
+              step={sliderStep}
+              value={Math.min(sliderMax, amount)}
+              onChange={(e) => setAmount(Number(e.target.value))}
+              className="h-2 flex-1 cursor-pointer accent-[#234E3E]"
+            />
+            <span className="w-14 text-right text-xs font-semibold tabular-nums text-stone-700">
+              {selectedPreset.unitType === 'g'
+                ? `${Math.round(amount)}g`
+                : `${Number(amount.toFixed(1))}${selectedPreset.unitLabel}`}
+            </span>
           </div>
+
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void handleConfirmPreset()}
+            className="w-full rounded-2xl bg-[#234E3E] py-3.5 text-sm font-semibold text-white transition active:scale-[0.99] disabled:opacity-50"
+          >
+            {saving ? '记入中...' : '记入今日'}
+          </button>
         </div>
-      ) : subTab === 'custom' || initial ? (
-        <div className="border-t border-black/[0.06] bg-white px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      ) : (customMode || initial) ? (
+        <div className="border-t border-stone-200/70 bg-white px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <button
             type="submit"
             form="custom-food-form"
             disabled={saving || !name.trim()}
-            className="w-full rounded-2xl bg-[#4CAF50] py-3.5 text-sm font-semibold text-white transition active:scale-[0.99] disabled:opacity-40"
+            className="w-full rounded-2xl bg-[#234E3E] py-3.5 text-sm font-semibold text-white transition active:scale-[0.99] disabled:opacity-40"
           >
             {saving ? '保存中...' : '记入今日'}
           </button>
         </div>
-      ) : (
-        <div className="px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <div className="flex items-center gap-2 rounded-full bg-white p-1.5 shadow-[0_2px_16px_rgba(0,0,0,0.06)]">
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onTriggerAI();
-              }}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#E8F5E9] px-3.5 py-2 text-xs font-semibold text-[#2E7D32] transition active:scale-95"
-            >
-              <Camera className="h-3.5 w-3.5" />
-              <span>AI识别</span>
-            </button>
-            <div className="relative flex-1 pr-3">
-              <Search className="pointer-events-none absolute top-1/2 left-1 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  if (subTab !== 'library') setSubTab('library');
-                }}
-                placeholder="搜索食物..."
-                className="w-full py-1.5 pl-6 text-sm text-zinc-900 placeholder:text-zinc-400 outline-none"
-              />
-            </div>
-          </div>
-        </div>
-      )}
+      ) : null}
     </>
   );
 }
 
-function ExerciseSheetBody({
+function ExerciseDeckBody({
   initial,
   selectedDate,
   weightKg,
@@ -644,10 +534,10 @@ function ExerciseSheetBody({
   onClose: () => void;
   onSave: (entry: ExerciseEntry) => Promise<void>;
 }) {
-  const [subTab, setSubTab] = useState<'library' | 'custom'>(initial ? 'custom' : 'library');
+  const [customMode, setCustomMode] = useState(Boolean(initial));
   const [query, setQuery] = useState('');
   const [selectedPreset, setSelectedPreset] = useState<ExercisePreset | null>(null);
-  const [minutes, setMinutes] = useState('30');
+  const [minutes, setMinutes] = useState(30);
 
   const [name, setName] = useState(initial?.name ?? '');
   const [calories, setCalories] = useState(initial ? String(initial.calories) : '');
@@ -663,7 +553,7 @@ function ExerciseSheetBody({
 
   const handleConfirmPreset = async () => {
     if (!selectedPreset) return;
-    const est = estimateExerciseBurn(selectedPreset, Number(minutes) || 30, weightKg);
+    const est = estimateExerciseBurn(selectedPreset, minutes, weightKg);
     setSaving(true);
     try {
       await onSave({
@@ -698,46 +588,75 @@ function ExerciseSheetBody({
   };
 
   const previewExercise = selectedPreset
-    ? estimateExerciseBurn(selectedPreset, Number(minutes) || 30, weightKg)
+    ? estimateExerciseBurn(selectedPreset, minutes, weightKg)
     : null;
 
   return (
     <>
       {!initial && (
-        <div className="grid grid-cols-2 border-b border-zinc-100 bg-white px-4">
-          <button
-            type="button"
-            onClick={() => setSubTab('library')}
-            className={`relative py-2.5 text-xs font-semibold transition ${
-              subTab === 'library' ? 'text-[#2E9E5B]' : 'text-zinc-500'
-            }`}
-          >
-            运动库（按 {weightKg}kg）
-            {subTab === 'library' && (
-              <span className="absolute bottom-0 left-1/2 h-0.5 w-8 -translate-x-1/2 rounded-full bg-[#4CAF50]" />
-            )}
-          </button>
+        <div className="flex items-center gap-2 px-4 pb-2">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-stone-400" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                if (customMode) setCustomMode(false);
+              }}
+              placeholder={`搜运动（按 ${weightKg}kg 换算）`}
+              className="w-full rounded-2xl bg-white py-2.5 pr-3 pl-9 text-sm text-stone-900 placeholder:text-stone-400 shadow-[0_1px_4px_rgba(35,40,32,0.03)] outline-none"
+            />
+          </div>
           <button
             type="button"
             onClick={() => {
-              setSubTab('custom');
+              setCustomMode((v) => !v);
               setSelectedPreset(null);
             }}
-            className={`relative py-2.5 text-xs font-semibold transition ${
-              subTab === 'custom' ? 'text-[#2E9E5B]' : 'text-zinc-500'
+            className={`shrink-0 rounded-2xl px-3.5 py-2.5 text-xs font-semibold transition ${
+              customMode
+                ? 'bg-[#D97745] text-white'
+                : 'bg-white text-stone-700 shadow-[0_1px_4px_rgba(35,40,32,0.03)]'
             }`}
           >
-            自定义消耗
-            {subTab === 'custom' && (
-              <span className="absolute bottom-0 left-1/2 h-0.5 w-8 -translate-x-1/2 rounded-full bg-[#4CAF50]" />
-            )}
+            {customMode ? '看运动卡' : '手写'}
           </button>
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto px-4 py-3">
-        {subTab === 'library' && !initial ? (
-          <div className="space-y-2.5">
+      <div className="flex-1 overflow-y-auto px-4 py-2">
+        {customMode || initial ? (
+          <form id="custom-ex-form" onSubmit={handleCustomSubmit} className="space-y-3 pt-1">
+            <div className="divide-y divide-[#F1EFE9] overflow-hidden rounded-[22px] bg-white shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+              <label className="flex items-center justify-between gap-3 px-4 py-3.5">
+                <span className="shrink-0 text-sm text-stone-500">运动项目</span>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="如：户外慢跑 30 分钟"
+                  className="w-full text-right text-sm font-medium text-stone-900 placeholder:text-stone-300 outline-none"
+                />
+              </label>
+
+              <label className="flex items-center justify-between gap-3 px-4 py-3.5">
+                <span className="shrink-0 text-sm text-stone-500">消耗 (kcal)</span>
+                <input
+                  type="number"
+                  min="0"
+                  required
+                  value={calories}
+                  onChange={(e) => setCalories(e.target.value)}
+                  placeholder="260"
+                  className="w-28 text-right text-sm font-bold tabular-nums text-stone-900 placeholder:text-stone-300 outline-none"
+                />
+              </label>
+            </div>
+          </form>
+        ) : (
+          <div className="grid grid-cols-2 gap-2.5 pb-4">
             {filteredPresets.map((preset) => {
               const est = estimateExerciseBurn(preset, preset.defaultMinutes, weightKg);
               const isSelected = selectedPreset?.id === preset.id;
@@ -747,134 +666,77 @@ function ExerciseSheetBody({
                   type="button"
                   onClick={() => {
                     setSelectedPreset(preset);
-                    setMinutes(String(preset.defaultMinutes));
+                    setMinutes(preset.defaultMinutes);
                   }}
-                  className={`flex w-full items-center gap-3 rounded-2xl bg-white p-3.5 text-left transition active:scale-[0.99] ${
-                    isSelected ? 'ring-2 ring-[#4CAF50]' : ''
+                  className={`flex flex-col justify-between rounded-[20px] bg-white p-3.5 text-left shadow-[0_1px_8px_rgba(35,40,32,0.03)] transition active:scale-[0.98] ${
+                    isSelected ? 'ring-2 ring-[#D97745]' : ''
                   }`}
                 >
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-cyan-50 text-cyan-600">
-                    <Flame className="h-5 w-5" />
+                  <div className="flex items-center justify-between">
+                    <Flame className="h-4 w-4 text-[#D97745]" />
+                    <span className="rounded-full bg-[#F7F5F0] px-2 py-0.5 text-[10px] font-medium text-stone-500">
+                      {preset.category}
+                    </span>
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[15px] font-semibold text-zinc-900">
-                      {preset.name}
-                    </p>
-                    <p className="mt-0.5 text-xs text-zinc-400">{preset.category}</p>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <p className="text-[15px] font-semibold tabular-nums text-cyan-600">
-                      -{est.calories} <span className="text-xs font-normal">千卡</span>
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-zinc-400">
-                      每{preset.defaultMinutes}分钟
-                    </p>
-                  </div>
+                  <p className="mt-2.5 truncate text-sm font-semibold text-stone-900">
+                    {preset.name}
+                  </p>
+                  <p className="mt-1 text-xs tabular-nums">
+                    <span className="font-bold text-[#D97745]">-{est.calories}</span>{' '}
+                    <span className="text-stone-400">kcal/{preset.defaultMinutes}分</span>
+                  </p>
                 </button>
               );
             })}
           </div>
-        ) : (
-          <form id="custom-ex-form" onSubmit={handleCustomSubmit} className="space-y-3">
-            <div className="divide-y divide-zinc-100 overflow-hidden rounded-2xl bg-white">
-              <label className="flex items-center justify-between gap-3 px-4 py-3.5">
-                <span className="shrink-0 text-sm text-zinc-500">运动项目</span>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="如：慢跑 30 分钟"
-                  className="w-full text-right text-sm font-medium text-zinc-900 placeholder:text-zinc-300 outline-none"
-                />
-              </label>
-
-              <label className="flex items-center justify-between gap-3 px-4 py-3.5">
-                <span className="shrink-0 text-sm text-zinc-500">消耗 (千卡)</span>
-                <input
-                  type="number"
-                  min="0"
-                  required
-                  value={calories}
-                  onChange={(e) => setCalories(e.target.value)}
-                  placeholder="260"
-                  className="w-28 text-right text-sm font-semibold tabular-nums text-zinc-900 placeholder:text-zinc-300 outline-none"
-                />
-              </label>
-            </div>
-          </form>
         )}
       </div>
 
-      {selectedPreset && previewExercise && subTab === 'library' && !initial ? (
-        <div className="border-t border-black/[0.06] bg-white px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-semibold text-zinc-900">{previewExercise.name}</p>
-            <span className="text-base font-bold tabular-nums text-cyan-600">
-              -{previewExercise.calories} 千卡
+      {selectedPreset && previewExercise && !customMode && !initial ? (
+        <div className="border-t border-stone-200/70 bg-white px-5 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">
+          <div className="flex items-baseline justify-between">
+            <p className="text-sm font-bold text-stone-900">{previewExercise.name}</p>
+            <span className="text-lg font-bold tabular-nums text-[#D97745]">
+              -{previewExercise.calories} <span className="text-xs font-normal">kcal</span>
             </span>
           </div>
 
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              {[15, 30, 45, 60].map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setMinutes(String(m))}
-                  className={`rounded-xl px-2.5 py-1.5 text-xs font-medium ${
-                    Number(minutes) === m
-                      ? 'bg-cyan-50 text-cyan-700'
-                      : 'bg-[#F4F5F7] text-zinc-600'
-                  }`}
-                >
-                  {m}分
-                </button>
-              ))}
-              <input
-                type="number"
-                min="1"
-                value={minutes}
-                onChange={(e) => setMinutes(e.target.value)}
-                className="w-14 rounded-xl bg-[#F4F5F7] px-2 py-1.5 text-right text-xs font-semibold text-zinc-900 outline-none"
-              />
-            </div>
-
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => void handleConfirmPreset()}
-              className="rounded-xl bg-[#4CAF50] px-5 py-2 text-xs font-semibold text-white active:scale-95 disabled:opacity-50"
-            >
-              {saving ? '保存中' : '记入消耗'}
-            </button>
+          <div className="flex items-center gap-3">
+            <input
+              type="range"
+              min={5}
+              max={120}
+              step={5}
+              value={Math.min(120, minutes)}
+              onChange={(e) => setMinutes(Number(e.target.value))}
+              className="h-2 flex-1 cursor-pointer accent-[#D97745]"
+            />
+            <span className="w-14 text-right text-xs font-semibold tabular-nums text-stone-700">
+              {minutes} 分钟
+            </span>
           </div>
+
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void handleConfirmPreset()}
+            className="w-full rounded-2xl bg-[#D97745] py-3.5 text-sm font-semibold text-white transition active:scale-[0.99] disabled:opacity-50"
+          >
+            {saving ? '记入中...' : '记入消耗'}
+          </button>
         </div>
-      ) : subTab === 'custom' || initial ? (
-        <div className="border-t border-black/[0.06] bg-white px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      ) : (customMode || initial) ? (
+        <div className="border-t border-stone-200/70 bg-white px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <button
             type="submit"
             form="custom-ex-form"
             disabled={saving || !name.trim()}
-            className="w-full rounded-2xl bg-[#4CAF50] py-3.5 text-sm font-semibold text-white transition active:scale-[0.99] disabled:opacity-40"
+            className="w-full rounded-2xl bg-[#D97745] py-3.5 text-sm font-semibold text-white transition active:scale-[0.99] disabled:opacity-40"
           >
             {saving ? '保存中...' : '记入消耗'}
           </button>
         </div>
-      ) : (
-        <div className="px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <div className="flex items-center gap-2 rounded-full bg-white px-4 py-2 shadow-[0_2px_16px_rgba(0,0,0,0.06)]">
-            <Search className="h-4 w-4 text-zinc-400" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="搜索运动..."
-              className="w-full py-1 text-sm text-zinc-900 placeholder:text-zinc-400 outline-none"
-            />
-          </div>
-        </div>
-      )}
+      ) : null}
     </>
   );
 }

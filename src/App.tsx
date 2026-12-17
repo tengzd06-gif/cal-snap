@@ -137,13 +137,13 @@ export default function App() {
   }, [selectedDate]);
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-[#F2F2F7] text-zinc-900">
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-[#F7F5F0] bg-[radial-gradient(ellipse_at_top,rgba(217,119,69,0.09),transparent_52%)] text-stone-900">
       <header className="flex items-end justify-between px-5 pt-[max(0.875rem,calc(0.5rem+env(safe-area-inset-top)))] pb-2">
         <div>
-          <p className="text-[11px] font-semibold tracking-wide text-zinc-400">
+          <p className="text-[11px] font-medium tracking-wide text-stone-400">
             {headerDateText}
           </p>
-          <h1 className="mt-0.5 text-[28px] font-bold tracking-tight text-zinc-900 leading-none">
+          <h1 className="mt-0.5 text-[26px] font-bold tracking-tight text-stone-900 leading-none">
             拍卡
           </h1>
         </div>
@@ -155,13 +155,13 @@ export default function App() {
             type="button"
             aria-label="设置"
             onClick={() => setSettingsOpen(true)}
-            className="relative flex h-9 w-9 items-center justify-center rounded-full bg-white text-zinc-700 transition active:scale-95"
+            className="relative flex h-9 w-9 items-center justify-center rounded-full bg-white text-stone-700 shadow-[0_1px_6px_rgba(35,40,32,0.05)] transition active:scale-95"
           >
             <Settings className="h-[18px] w-[18px]" />
             {!aiSettings.apiKey.trim() && (
               <span
                 aria-hidden="true"
-                className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#FF9500] ring-2 ring-white"
+                className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#D97745] ring-2 ring-white"
               />
             )}
           </button>
@@ -221,34 +221,34 @@ export default function App() {
         className="hidden"
       />
 
-      <footer className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md border-t border-black/[0.06] bg-white/75 px-6 pt-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur-2xl">
+      <footer className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md border-t border-stone-200/70 bg-[#FAF9F6]/85 px-6 pt-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur-2xl">
         <div className="grid grid-cols-3 items-center">
           <button
             type="button"
             onClick={() => setEntryModal({ mode: 'food' })}
-            className="flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium text-zinc-500 transition active:opacity-60"
+            className="flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium text-stone-500 transition active:opacity-60"
           >
-            <Plus className="h-[22px] w-[22px] stroke-[1.8] text-zinc-600" />
+            <Plus className="h-[21px] w-[21px] stroke-[1.8] text-stone-700" />
             <span>手动</span>
           </button>
 
           <button
             type="button"
             onClick={() => setSnapSheetOpen(true)}
-            className="flex flex-col items-center justify-center gap-1 py-0.5 text-[10px] font-semibold text-[#34C759] transition active:scale-95"
+            className="flex flex-col items-center justify-center gap-1 py-0.5 text-[10px] font-semibold text-[#234E3E] transition active:scale-95"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#34C759]/12 text-[#34C759]">
-              <Camera className="h-[20px] w-[20px] stroke-[2]" />
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#234E3E] text-white shadow-sm">
+              <Camera className="h-[18px] w-[18px] stroke-[2]" />
             </span>
-            <span>拍照</span>
+            <span>拍一餐</span>
           </button>
 
           <button
             type="button"
             onClick={() => setEntryModal({ mode: 'exercise' })}
-            className="flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium text-zinc-500 transition active:opacity-60"
+            className="flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium text-stone-500 transition active:opacity-60"
           >
-            <Flame className="h-[22px] w-[22px] stroke-[1.8] text-zinc-600" />
+            <Flame className="h-[21px] w-[21px] stroke-[1.8] text-[#D97745]" />
             <span>运动</span>
           </button>
         </div>

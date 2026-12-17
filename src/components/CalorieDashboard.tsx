@@ -31,22 +31,22 @@ function MacroColumn({
     <div className="space-y-1.5">
       <div className="flex items-center justify-between text-[11px]">
         <span className={`font-semibold ${accentText}`}>{label}</span>
-        <span className="tabular-nums text-zinc-400">{pct}%</span>
+        <span className="tabular-nums text-stone-400">{pct}%</span>
       </div>
       <div className="flex items-baseline gap-0.5 tabular-nums">
         <span
           className={`text-base font-bold tracking-tight ${
-            isOver ? 'text-rose-500' : 'text-zinc-900'
+            isOver ? 'text-[#C85A32]' : 'text-stone-900'
           }`}
         >
           {Math.round(current)}
         </span>
-        <span className="text-[11px] font-normal text-zinc-400">/{target}g</span>
+        <span className="text-[11px] font-normal text-stone-400">/{target}g</span>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#F1EFE9]">
         <div
           className={`h-full rounded-full transition-all duration-300 ${
-            isOver ? 'bg-rose-500' : barColor
+            isOver ? 'bg-[#C85A32]' : barColor
           }`}
           style={{ width: `${pct}%` }}
         />
@@ -75,18 +75,24 @@ export function CalorieDashboard({
   const activeLength = arcLength * progress;
 
   return (
-    <section className="rounded-[24px] bg-white px-5 pt-4 pb-5">
+    <section className="rounded-[28px] bg-white px-5 pt-4 pb-5 shadow-[0_2px_20px_rgba(35,40,32,0.04)]">
       {/* 240° Open Gauge Arc */}
       <div className="flex flex-col items-center">
         <div className="relative flex w-full max-w-[240px] flex-col items-center">
           <svg className="h-[148px] w-[216px]" viewBox="0 0 220 154">
+            <defs>
+              <linearGradient id="dawnArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor={isOver ? '#D97745' : '#234E3E'} />
+                <stop offset="100%" stopColor={isOver ? '#C85A32' : '#4A7C66'} />
+              </linearGradient>
+            </defs>
             <circle
               cx="110"
               cy="102"
               r={radius}
               fill="none"
-              stroke="#E4E4E7"
-              strokeWidth="9"
+              stroke="#ECE9E0"
+              strokeWidth="8.5"
               strokeLinecap="round"
               strokeDasharray={`${arcLength} ${circumference}`}
               transform="rotate(150 110 102)"
@@ -97,8 +103,8 @@ export function CalorieDashboard({
                 cy="102"
                 r={radius}
                 fill="none"
-                stroke={isOver ? '#FF3B30' : '#34C759'}
-                strokeWidth="9"
+                stroke="url(#dawnArcGrad)"
+                strokeWidth="8.5"
                 strokeLinecap="round"
                 strokeDasharray={`${activeLength} ${circumference}`}
                 transform="rotate(150 110 102)"
@@ -108,59 +114,59 @@ export function CalorieDashboard({
           </svg>
 
           <div className="pointer-events-none absolute top-11 inset-x-0 flex flex-col items-center text-center">
-            <span className="text-[11px] font-medium text-zinc-400">
-              {isOver ? '已超出预算' : '今日还可摄入'}
+            <span className="text-[11px] font-medium text-stone-400">
+              {isOver ? '今日已略超' : '今日剩余额度'}
             </span>
             <span
               className={`mt-0.5 text-[40px] font-bold tracking-tight tabular-nums leading-none ${
-                isOver ? 'text-rose-500' : 'text-zinc-900'
+                isOver ? 'text-[#C85A32]' : 'text-stone-900'
               }`}
             >
               {Math.abs(Math.round(remaining))}
             </span>
-            <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-zinc-400">
+            <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-400">
               kcal
             </span>
           </div>
 
-          <div className="-mt-2 flex items-center gap-3 rounded-full bg-[#F2F2F7] px-4 py-1.5 text-[11px] text-zinc-500 tabular-nums">
+          <div className="-mt-2 flex items-center gap-3 rounded-full bg-[#F7F5F0] px-4 py-1.5 text-[11px] text-stone-500 tabular-nums">
             <span>
-              摄入 <strong className="font-semibold text-zinc-900">{Math.round(totalIntake)}</strong>
+              摄入 <strong className="font-semibold text-stone-900">{Math.round(totalIntake)}</strong>
             </span>
-            <span className="text-zinc-300">·</span>
+            <span className="text-stone-300">·</span>
             <span>
-              消耗 <strong className="font-semibold text-cyan-600">{Math.round(totalBurn)}</strong>
+              消耗 <strong className="font-semibold text-[#5B8291]">{Math.round(totalBurn)}</strong>
             </span>
-            <span className="text-zinc-300">·</span>
+            <span className="text-stone-300">·</span>
             <span>
-              目标 <strong className="font-semibold text-zinc-700">{targets.calories}</strong>
+              目标 <strong className="font-semibold text-stone-700">{targets.calories}</strong>
             </span>
           </div>
         </div>
       </div>
 
-      {/* 3 Clean Macro Columns */}
-      <div className="mt-5 grid grid-cols-3 gap-4 border-t border-zinc-100 pt-4">
+      {/* 3 Morandi Macro Columns */}
+      <div className="mt-5 grid grid-cols-3 gap-4 border-t border-[#F1EFE9] pt-4">
         <MacroColumn
           label="碳水"
           current={totalCarbs}
           target={targets.carbs}
-          accentText="text-[#007AFF]"
-          barColor="bg-[#007AFF]"
+          accentText="text-[#5B8291]"
+          barColor="bg-[#5B8291]"
         />
         <MacroColumn
           label="蛋白"
           current={totalProtein}
           target={targets.protein}
-          accentText="text-[#AF52DE]"
-          barColor="bg-[#AF52DE]"
+          accentText="text-[#234E3E]"
+          barColor="bg-[#234E3E]"
         />
         <MacroColumn
           label="脂肪"
           current={totalFat}
           target={targets.fat}
-          accentText="text-[#FF9500]"
-          barColor="bg-[#FF9500]"
+          accentText="text-[#D97745]"
+          barColor="bg-[#D97745]"
         />
       </div>
     </section>
