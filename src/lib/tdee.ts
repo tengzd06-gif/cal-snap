@@ -1,4 +1,5 @@
 import type { ActivityLevel, GoalMode, MacroTargets, TDEEInput } from '../types';
+import { computeSugarTargetG } from './nutrition';
 
 const ACTIVITY_MULTIPLIERS: Record<ActivityLevel, number> = {
   sedentary: 1.2,
@@ -44,6 +45,7 @@ export function calculateTDEE(input: TDEEInput): TDEEResult {
       protein,
       fat,
       fiber: 25,
+      sugar: computeSugarTargetG(calories),
       sodiumMg: 2000,
       potassiumMg: 2000,
     },

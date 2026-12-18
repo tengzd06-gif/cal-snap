@@ -14,6 +14,7 @@ import {
   resolveDisplayMealSlot,
   type DisplayMealSlot,
 } from '../lib/mealTime';
+import { formatNum } from '../lib/nutrition';
 import type { ExerciseEntry, FoodEntry } from '../types';
 
 const QUICK_EMOJI: Record<string, string> = {
@@ -230,15 +231,15 @@ export function LogList({
           <div className="flex items-baseline justify-between gap-2">
             <p className="truncate text-sm font-semibold text-stone-900">{f.name}</p>
             <span className="shrink-0 text-sm font-bold tabular-nums text-stone-900">
-              +{Math.round(f.calories)}{' '}
+              +{formatNum(f.calories)}{' '}
               <span className="text-[11px] font-normal text-stone-400">kcal</span>
             </span>
           </div>
           <div className="mt-1 flex items-center justify-between text-[11px] text-stone-400">
             <span className="tabular-nums">
-              <span className="text-[#5B8291]">碳{Math.round(f.carbs)}g</span> ·{' '}
-              <span className="text-[#234E3E]">蛋{Math.round(f.protein)}g</span> ·{' '}
-              <span className="text-[#D97745]">脂{Math.round(f.fat)}g</span>
+              <span className="text-[#5B8291]">碳{formatNum(f.carbs)}g</span> ·{' '}
+              <span className="text-[#234E3E]">蛋{formatNum(f.protein)}g</span> ·{' '}
+              <span className="text-[#D97745]">脂{formatNum(f.fat)}g</span>
             </span>
             <span>{formatTimeHHMM(f.createdAt)}</span>
           </div>
@@ -348,7 +349,7 @@ export function LogList({
           const list = foodGroups[slotKey];
           if (list.length === 0) return null;
           const sorted = [...list].sort((a, b) => b.createdAt - a.createdAt);
-          const sumKcal = sorted.reduce((acc, f) => acc + Math.round(f.calories), 0);
+          const sumKcal = sorted.reduce((acc, f) => acc + f.calories, 0);
           const isCollapsed = Boolean(collapsedGroups[slotKey]);
 
           return (
@@ -370,7 +371,7 @@ export function LogList({
                   </span>
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-medium tabular-nums text-stone-400">
-                  <span>+{sumKcal} kcal</span>
+                  <span>+{formatNum(sumKcal)} kcal</span>
                   <ChevronDown
                     className={`h-3.5 w-3.5 transition-transform duration-200 ${
                       isCollapsed ? '-rotate-90' : ''

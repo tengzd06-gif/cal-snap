@@ -32,6 +32,7 @@ import type {
 } from '../types';
 import { generateGoalPlan, testAIConnection } from '../lib/ai';
 import { exportAllLogs, getLogsInDateRange, replaceAllLogs } from '../lib/db';
+import { computeSugarTargetG } from '../lib/nutrition';
 import type { StreakSummary } from '../lib/streak';
 import { EdgeSwipeBack } from './EdgeSwipeBack';
 import { StreakCard } from './StreakCard';
@@ -772,7 +773,7 @@ export function SettingsModal({
                     </label>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 pt-2">
+                  <div className="grid grid-cols-2 gap-2 pt-2">
                     <label className="rounded-xl bg-[#F7F5F0] px-3 py-2">
                       <span className="block text-[10px] font-medium text-stone-500">
                         钠上限 (mg)
@@ -808,6 +809,20 @@ export function SettingsModal({
                         value={targets.fiber ?? 25}
                         onChange={(e) =>
                           setTargets({ ...targets, fiber: Number(e.target.value) })
+                        }
+                        className="mt-0.5 w-full bg-transparent text-sm font-bold tabular-nums outline-none"
+                      />
+                    </label>
+                    <label className="rounded-xl bg-[#F7F5F0] px-3 py-2">
+                      <span className="block text-[10px] font-medium text-stone-500">
+                        糖上限 (g · 5%热量)
+                      </span>
+                      <input
+                        type="number"
+                        step="0.1"
+                        value={targets.sugar ?? computeSugarTargetG(targets.calories)}
+                        onChange={(e) =>
+                          setTargets({ ...targets, sugar: Number(e.target.value) })
                         }
                         className="mt-0.5 w-full bg-transparent text-sm font-bold tabular-nums outline-none"
                       />

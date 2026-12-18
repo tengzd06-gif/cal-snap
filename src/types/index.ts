@@ -21,6 +21,7 @@ export interface MacroTargets {
   protein: number;
   fat: number;
   fiber?: number;
+  sugar?: number;
   sodiumMg?: number;
   potassiumMg?: number;
 }
@@ -36,6 +37,7 @@ export interface FoodEntry {
   protein: number;
   fat: number;
   fiber?: number;
+  sugar?: number;
   sodiumMg?: number;
   potassiumMg?: number;
   mealType?: MealType;
@@ -111,6 +113,7 @@ export interface DietPlanFoodItem {
   protein: number;
   fat: number;
   fiber: number;
+  sugar?: number;
   sodiumMg: number;
   potassiumMg: number;
   baseAmount: number;

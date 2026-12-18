@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ChevronLeft, Droplets, Sparkles } from 'lucide-react';
 import { streamDailyNutritionAnalysis } from '../lib/ai';
+import { computeSugarTargetG, formatNum } from '../lib/nutrition';
 import type { AISettings, FoodEntry, MacroTargets } from '../types';
 import { EdgeSwipeBack } from './EdgeSwipeBack';
 
@@ -16,6 +17,7 @@ interface NutritionDetailModalProps {
   totalProtein: number;
   totalFat: number;
   totalFiber: number;
+  totalSugar: number;
   totalSodium: number;
   totalPotassium: number;
   waterMl: number;
@@ -47,7 +49,7 @@ function MicroRow({
         <span className="font-medium text-stone-700">{label}</span>
         <span className={`tabular-nums ${isOver ? 'font-semibold text-[#C85A32]' : 'text-stone-500'}`}>
           <strong className={isOver ? 'text-[#C85A32]' : 'text-stone-900'}>
-            {Math.round(current)}
+            {formatNum(current)}
           </strong>{' '}
           / {target} {unit}
         </span>
@@ -76,6 +78,7 @@ export function NutritionDetailModal({
   totalProtein,
   totalFat,
   totalFiber,
+  totalSugar,
   totalSodium,
   totalPotassium,
   waterMl,
@@ -100,6 +103,7 @@ export function NutritionDetailModal({
   if (!isOpen) return null;
 
   const fiberTarget = targets.fiber ?? 25;
+  const sugarTarget = targets.sugar ?? computeSugarTargetG(targets.calories);
   const sodiumTarget = targets.sodiumMg ?? 2000;
   const potassiumTarget = targets.potassiumMg ?? 2000;
   const isSodiumOver = totalSodium > sodiumTarget;
@@ -180,6 +184,14 @@ export function NutritionDetailModal({
               )}
             </div>
 
+            <MicroRow
+              label={`糖 (理想 ≤5%总热)`}
+              current={totalSugar}
+              target={sugarTarget}
+              unit="g"
+              barColor="bg-[#D97745]"
+              warnOver
+            />
             <MicroRow
               label="钠 (控水肿)"
               current={totalSodium}

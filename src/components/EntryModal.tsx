@@ -17,6 +17,7 @@ import {
   inferMealTypeFromTimestamp,
   resolveMealType,
 } from '../lib/mealTime';
+import { kjToKcal, round1 } from '../lib/nutrition';
 import { loadAISettings } from '../lib/storage';
 import type { ExerciseEntry, FoodEntry, MealType } from '../types';
 import { MealTimeBar } from './MealTimeBar';
@@ -192,10 +193,12 @@ function FoodDeckBody({
   const [amountInput, setAmountInput] = useState('150');
 
   const [name, setName] = useState(initial?.name ?? '');
+  const [energyUnit, setEnergyUnit] = useState<'kcal' | 'kj'>('kcal');
   const [calories, setCalories] = useState(initial ? String(initial.calories) : '');
   const [carbs, setCarbs] = useState(initial ? String(initial.carbs) : '0');
   const [protein, setProtein] = useState(initial ? String(initial.protein) : '0');
   const [fat, setFat] = useState(initial ? String(initial.fat) : '0');
+  const [sugar, setSugar] = useState(initial?.sugar !== undefined ? String(initial.sugar) : '0');
   const [fiber, setFiber] = useState(initial?.fiber !== undefined ? String(initial.fiber) : '0');
   const [sodiumMg, setSodiumMg] = useState(
     initial?.sodiumMg !== undefined ? String(initial.sodiumMg) : '0',
@@ -226,10 +229,12 @@ function FoodDeckBody({
     try {
       const est = await estimateFoodFromText(text, loadAISettings());
       setName(est.name);
+      setEnergyUnit('kcal');
       setCalories(String(est.calories));
       setCarbs(String(est.carbs));
       setProtein(String(est.protein));
       setFat(String(est.fat));
+      setSugar(String(est.sugar));
       setFiber(String(est.fiber));
       setSodiumMg(String(est.sodiumMg));
       setPotassiumMg(String(est.potassiumMg));
@@ -320,15 +325,18 @@ function FoodDeckBody({
     if (!name.trim()) return;
     setSaving(true);
     try {
+      const rawEnergy = Number(calories) || 0;
+      const finalCalories = energyUnit === 'kj' ? kjToKcal(rawEnergy) : round1(rawEnergy);
       await onSave({
         id: initial?.id ?? crypto.randomUUID(),
         date: initial?.date ?? selectedDate,
         name: name.trim(),
-        calories: Math.max(0, Math.round(Number(calories) || 0)),
-        carbs: Math.max(0, Math.round(Number(carbs) || 0)),
-        protein: Math.max(0, Math.round(Number(protein) || 0)),
-        fat: Math.max(0, Math.round(Number(fat) || 0)),
-        fiber: Math.max(0, Math.round(Number(fiber) || 0)),
+        calories: finalCalories,
+        carbs: round1(Number(carbs) || 0),
+        protein: round1(Number(protein) || 0),
+        fat: round1(Number(fat) || 0),
+        sugar: round1(Number(sugar) || 0),
+        fiber: round1(Number(fiber) || 0),
         sodiumMg: Math.max(0, Math.round(Number(sodiumMg) || 0)),
         potassiumMg: Math.max(0, Math.round(Number(potassiumMg) || 0)),
         mealType,
@@ -422,10 +430,47 @@ function FoodDeckBody({
                 />
               </label>
 
-              <label className="flex items-center justify-between gap-3 px-4 py-3.5">
-                <span className="shrink-0 text-sm text-stone-500">热量 (kcal)</span>
+              <div className="flex items-center justify-between gap-2 px-4 py-3.5">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-sm text-stone-500">热量</span>
+                  <div className="inline-flex rounded-full bg-[#F7F5F0] p-0.5 text-[10px] font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (energyUnit === 'kcal') return;
+                        const raw = Number(calories);
+                        if (calories.trim() !== '' && Number.isFinite(raw)) {
+                          setCalories(String(kjToKcal(raw)));
+                        }
+                        setEnergyUnit('kcal');
+                      }}
+                      className={`rounded-full px-2 py-0.5 transition ${
+                        energyUnit === 'kcal' ? 'bg-[#234E3E] text-white' : 'text-stone-500'
+                      }`}
+                    >
+                      kcal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (energyUnit === 'kj') return;
+                        const raw = Number(calories);
+                        if (calories.trim() !== '' && Number.isFinite(raw)) {
+                          setCalories(String(round1(raw * 4.184)));
+                        }
+                        setEnergyUnit('kj');
+                      }}
+                      className={`rounded-full px-2 py-0.5 transition ${
+                        energyUnit === 'kj' ? 'bg-[#D97745] text-white' : 'text-stone-500'
+                      }`}
+                    >
+                      kJ
+                    </button>
+                  </div>
+                </div>
                 <input
                   type="number"
+                  step="0.1"
                   min="0"
                   required
                   value={calories}
@@ -433,7 +478,7 @@ function FoodDeckBody({
                   placeholder="380"
                   className="w-28 text-right text-sm font-bold tabular-nums text-stone-900 placeholder:text-stone-300 outline-none"
                 />
-              </label>
+              </div>
             </div>
 
             <div className="grid grid-cols-3 gap-2.5">
@@ -443,6 +488,7 @@ function FoodDeckBody({
                 </span>
                 <input
                   type="number"
+                  step="0.1"
                   min="0"
                   value={carbs}
                   onChange={(e) => setCarbs(e.target.value)}
@@ -455,6 +501,7 @@ function FoodDeckBody({
                 </span>
                 <input
                   type="number"
+                  step="0.1"
                   min="0"
                   value={protein}
                   onChange={(e) => setProtein(e.target.value)}
@@ -467,6 +514,7 @@ function FoodDeckBody({
                 </span>
                 <input
                   type="number"
+                  step="0.1"
                   min="0"
                   value={fat}
                   onChange={(e) => setFat(e.target.value)}
@@ -475,7 +523,20 @@ function FoodDeckBody({
               </label>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-4 gap-2">
+              <label className="rounded-[18px] bg-white px-3 py-2.5 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                <span className="block text-[10px] font-medium text-[#C85A32]">
+                  糖 (g)
+                </span>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  value={sugar}
+                  onChange={(e) => setSugar(e.target.value)}
+                  className="mt-0.5 w-full text-sm font-bold tabular-nums text-stone-800 outline-none"
+                />
+              </label>
               <label className="rounded-[20px] bg-white px-3.5 py-2.5 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
                 <span className="block text-[10px] font-medium text-stone-400">
                   钠 (mg)

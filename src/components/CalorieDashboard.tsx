@@ -1,4 +1,5 @@
 import { ChevronRight, Droplets } from 'lucide-react';
+import { formatNum } from '../lib/nutrition';
 import type { MacroTargets } from '../types';
 
 interface CalorieDashboardProps {
@@ -51,7 +52,7 @@ function MacroColumn({
             isOver ? 'text-[#C85A32]' : 'text-stone-900'
           }`}
         >
-          {Math.round(current)}
+          {formatNum(current)}
         </span>
         <span className="text-[11px] font-normal text-stone-400">/{target}g</span>
       </div>
@@ -176,7 +177,7 @@ export function CalorieDashboard({
                 isOver ? 'text-[#C85A32]' : 'text-stone-900'
               }`}
             >
-              {Math.abs(Math.round(remaining))}
+              {formatNum(Math.abs(remaining))}
             </span>
             <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-400">
               kcal
@@ -185,11 +186,11 @@ export function CalorieDashboard({
 
           <div className="-mt-2 flex items-center gap-3 rounded-full bg-[#F7F5F0] px-4 py-1.5 text-[11px] text-stone-500 tabular-nums">
             <span>
-              摄入 <strong className="font-semibold text-stone-900">{Math.round(totalIntake)}</strong>
+              摄入 <strong className="font-semibold text-stone-900">{formatNum(totalIntake)}</strong>
             </span>
             <span className="text-stone-300">·</span>
             <span>
-              消耗 <strong className="font-semibold text-[#5B8291]">{Math.round(totalBurn)}</strong>
+              消耗 <strong className="font-semibold text-[#5B8291]">{formatNum(totalBurn)}</strong>
             </span>
             <span className="text-stone-300">·</span>
             <span>

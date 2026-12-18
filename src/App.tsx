@@ -64,7 +64,7 @@ export default function App() {
   const [detailOpen, setDetailOpen] = useState(false);
   const [entryModal, setEntryModal] = useState<EntryModalState>(null);
   const [snapSheetOpen, setSnapSheetOpen] = useState(false);
-  const [capturedImage, setCapturedImage] = useState<ProcessedImage | null>(null);
+  const [capturedImages, setCapturedImages] = useState<ProcessedImage[] | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   // Background AI Diet Plan state (persists across tab switches)
@@ -136,6 +136,7 @@ export default function App() {
     const totalProtein = foodLogs.reduce((sum, item) => sum + item.protein, 0);
     const totalFat = foodLogs.reduce((sum, item) => sum + item.fat, 0);
     const totalFiber = foodLogs.reduce((sum, item) => sum + (item.fiber ?? 0), 0);
+    const totalSugar = foodLogs.reduce((sum, item) => sum + (item.sugar ?? 0), 0);
     const totalSodium = foodLogs.reduce((sum, item) => sum + (item.sodiumMg ?? 0), 0);
     const totalPotassium = foodLogs.reduce((sum, item) => sum + (item.potassiumMg ?? 0), 0);
     const totalBurn = exerciseLogs.reduce((sum, item) => sum + item.calories, 0);
@@ -146,6 +147,7 @@ export default function App() {
       totalProtein,
       totalFat,
       totalFiber,
+      totalSugar,
       totalSodium,
       totalPotassium,
     };
@@ -229,14 +231,14 @@ export default function App() {
   };
 
   const handleFileSelected = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const files = Array.from(e.target.files ?? []).slice(0, 3);
     e.target.value = '';
     setSnapSheetOpen(false);
-    if (!file) return;
+    if (files.length === 0) return;
 
     try {
-      const processed = await processFoodImage(file);
-      setCapturedImage(processed);
+      const processed = await Promise.all(files.map((f) => processFoodImage(f)));
+      setCapturedImages(processed);
     } catch {
       setToast('图片读取失败，请换一张重试');
     }
@@ -420,6 +422,7 @@ export default function App() {
         ref={galleryInputRef}
         type="file"
         accept="image/*"
+        multiple
         onChange={handleFileSelected}
         className="hidden"
       />
@@ -572,12 +575,12 @@ export default function App() {
         </div>
       )}
 
-      {capturedImage && (
+      {capturedImages && (
         <SnapReviewModal
-          image={capturedImage}
+          images={capturedImages}
           aiSettings={aiSettings}
           selectedDate={selectedDate}
-          onClose={() => setCapturedImage(null)}
+          onClose={() => setCapturedImages(null)}
           onSave={handleSaveFood}
           onOpenSettings={() => setActiveTab('me')}
         />
@@ -595,6 +598,7 @@ export default function App() {
         totalProtein={totals.totalProtein}
         totalFat={totals.totalFat}
         totalFiber={totals.totalFiber}
+        totalSugar={totals.totalSugar}
         totalSodium={totals.totalSodium}
         totalPotassium={totals.totalPotassium}
         waterMl={waterMl}
