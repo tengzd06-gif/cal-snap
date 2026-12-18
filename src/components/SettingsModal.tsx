@@ -25,13 +25,11 @@ import type {
   AISettings,
   BackupPayload,
   Gender,
-  GoalMode,
-  GoalPlan,
   MacroTargets,
   ProviderPresetId,
 } from '../types';
-import { generateGoalPlan, testAIConnection } from '../lib/ai';
-import { exportAllLogs, getLogsInDateRange, replaceAllLogs } from '../lib/db';
+import { testAIConnection } from '../lib/ai';
+import { exportAllLogs, replaceAllLogs } from '../lib/db';
 import { computeSugarTargetG } from '../lib/nutrition';
 import type { StreakSummary } from '../lib/streak';
 import { EdgeSwipeBack } from './EdgeSwipeBack';
@@ -40,19 +38,17 @@ import {
   PROVIDER_PRESETS,
   getTodayDateString,
   loadAIUsage,
-  loadGoalPlan,
   loadPrivacyLock,
   resetAIUsage,
   saveAIPricePerMillion,
   saveAISettings,
-  saveGoalPlan,
   saveMacroTargets,
   savePrivacyLock,
   saveUserWeight,
   type AIUsageStats,
   type PrivacyLockConfig,
 } from '../lib/storage';
-import { calculateTDEE } from '../lib/tdee';
+import { calculateGoalBudget } from '../lib/tdee';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -112,32 +108,22 @@ export function SettingsModal({
   const [heightInput, setHeightInput] = useState('175');
   const [weightInput, setWeightInput] = useState(String(initialWeightKg));
   const [activity, setActivity] = useState<ActivityLevel>('moderate');
-  const [goal, setGoal] = useState<GoalMode>('cut');
 
-  // AI Long/Short-Term Goal Plan state
-  const [goalPlan, setGoalPlan] = useState<GoalPlan | null>(() => loadGoalPlan());
   const [targetWeightInput, setTargetWeightInput] = useState(() =>
-    String(loadGoalPlan()?.targetWeightKg ?? Math.max(40, initialWeightKg - 5)),
+    String(Math.max(40, initialWeightKg)),
   );
-  const [targetWeeksInput, setTargetWeeksInput] = useState(() =>
-    String(loadGoalPlan()?.targetWeeks ?? 12),
-  );
-  const [goalNote, setGoalNote] = useState(() => loadGoalPlan()?.note ?? '');
-  const [planningGoal, setPlanningGoal] = useState(false);
-  const [planError, setPlanError] = useState<string | null>(null);
+  const [targetWeeksInput, setTargetWeeksInput] = useState('12');
 
   const age = Math.max(12, Number(ageInput) || 25);
   const heightCm = Math.max(100, Number(heightInput) || 170);
   const weightKg = Math.min(300, Math.max(30, Number(weightInput) || 68));
-  const targetWeightKg = Math.min(300, Math.max(30, Number(targetWeightInput) || 60));
+  const targetWeightKg = Math.min(300, Math.max(30, Number(targetWeightInput) || weightKg));
   const targetWeeks = Math.max(1, Math.round(Number(targetWeeksInput) || 12));
 
   useEffect(() => {
     if (!isOpen) return;
     setView('menu');
     setUsage(loadAIUsage());
-    setGoalPlan(loadGoalPlan());
-    setPlanError(null);
     const currentLock = loadPrivacyLock();
     setLockConfig(currentLock);
     setPinDraft(currentLock.pin);
@@ -155,14 +141,17 @@ export function SettingsModal({
   const activePreset =
     PROVIDER_PRESETS.find((p) => p.id === settings.presetId) ?? PROVIDER_PRESETS[3];
 
-  const tdeeResult = calculateTDEE({
-    gender,
-    age: Math.max(12, age || 25),
-    heightCm: Math.max(100, heightCm || 170),
-    weightKg: Math.max(30, weightKg || 65),
-    activity,
-    goal,
-  });
+  const tdeeResult = calculateGoalBudget(
+    {
+      gender,
+      age: Math.max(12, age || 25),
+      heightCm: Math.max(100, heightCm || 170),
+      weightKg: Math.max(30, weightKg || 65),
+      activity,
+    },
+    targetWeightKg,
+    targetWeeks,
+  );
 
   const totalMacroKcal = Math.max(
     1,
@@ -204,6 +193,7 @@ export function SettingsModal({
       protein: Math.max(0, Math.round(Number(targets.protein) || 0)),
       fat: Math.max(0, Math.round(Number(targets.fat) || 0)),
       fiber: Math.max(0, Math.round(Number(targets.fiber ?? 25) || 0)),
+      sugar: Math.max(0, Math.round(Number(targets.sugar ?? computeSugarTargetG(targets.calories)) || 0)),
       sodiumMg: Math.max(0, Math.round(Number(targets.sodiumMg ?? 2000) || 0)),
       potassiumMg: Math.max(0, Math.round(Number(targets.potassiumMg ?? 2000) || 0)),
     };
@@ -213,63 +203,6 @@ export function SettingsModal({
     saveUserWeight(cleanedWeight);
     onSave(cleanedSettings, cleanedTargets, cleanedWeight);
     if (closeAfter) onClose();
-  };
-
-  const handleGenerateGoalPlan = async () => {
-    setPlanningGoal(true);
-    setPlanError(null);
-    try {
-      const today = getTodayDateString();
-      const [y, m, d] = today.split('-').map(Number);
-      const startDt = new Date(y, m - 1, d);
-      startDt.setDate(startDt.getDate() - 6);
-      const startStr = `${startDt.getFullYear()}-${String(startDt.getMonth() + 1).padStart(2, '0')}-${String(startDt.getDate()).padStart(2, '0')}`;
-
-      const { foodLogs, exerciseLogs, weightLogs } = await getLogsInDateRange(startStr, today);
-      const days = new Set<string>();
-      let intake = 0;
-      let protein = 0;
-      for (const f of foodLogs) {
-        days.add(f.date);
-        intake += f.calories;
-        protein += f.protein;
-      }
-      let burn = 0;
-      for (const e of exerciseLogs) {
-        days.add(e.date);
-        burn += e.calories;
-      }
-      const loggedCount = days.size;
-      const recent7DaysSummary =
-        loggedCount > 0
-          ? `近7天记录${loggedCount}天，日均净摄入${Math.round((intake - burn) / loggedCount)}kcal，日均蛋白${Math.round(protein / loggedCount)}g，累计运动消耗${Math.round(burn)}kcal${weightLogs.length > 0 ? `，最新体重${weightLogs[weightLogs.length - 1].weightKg}kg` : ''}`
-          : '近7天暂无历史记录，请直接依据身体档案推算';
-
-      const plan = await generateGoalPlan(
-        {
-          gender,
-          age: Math.max(12, age || 25),
-          heightCm: Math.max(100, heightCm || 170),
-          weightKg: Math.max(30, weightKg || 68),
-          activity,
-          targetWeightKg: Math.max(30, targetWeightKg || 60),
-          targetWeeks: Math.max(1, targetWeeks || 12),
-          note: goalNote,
-          recent7DaysSummary,
-        },
-        settings,
-      );
-
-      saveGoalPlan(plan);
-      setGoalPlan(plan);
-      setTargets(plan.recommendedTargets);
-      setUsage(loadAIUsage());
-      setShowTdee(false);
-    } catch (err) {
-      setPlanError(err instanceof Error ? err.message : '生成目标失败，请检查 AI 配置');
-    } finally {
-      setPlanningGoal(false);
-    }
   };
 
   const handleApplyTdee = () => {
@@ -441,11 +374,7 @@ export function SettingsModal({
                 <MenuRow
                   icon={<User className="h-4 w-4 text-[#234E3E]" />}
                   title="身体档案与目标"
-                  summary={
-                    goalPlan
-                      ? `${weightKg}→${goalPlan.targetWeightKg}kg · ${targets.calories} kcal`
-                      : `${weightKg}kg · ${targets.calories} kcal`
-                  }
+                  summary={`${weightKg}kg · ${targets.calories} kcal`}
                   onClick={() => setView('profile')}
                 />
                 <MenuRow
@@ -501,20 +430,19 @@ export function SettingsModal({
 
           {view === 'profile' && (
             <div className="space-y-4">
-              {/* AI Long & Short-term Goal Plan Card */}
+              {/* Scientific Offline TDEE & Goal Rate Calculator */}
               <div className="rounded-[24px] bg-white p-4 shadow-[0_2px_12px_rgba(35,40,32,0.03)] space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
-                    <Sparkles className="h-4 w-4 text-[#234E3E]" />
-                    <span className="text-sm font-bold text-stone-900">AI 长短期目标规划</span>
+                    <Calculator className="h-4 w-4 text-[#234E3E]" />
+                    <span className="text-sm font-bold text-stone-900">科学预算推算（离线）</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setShowTdee((v) => !v)}
                     className="inline-flex items-center gap-1 rounded-full bg-[#F7F5F0] px-3 py-1 text-xs font-semibold text-[#234E3E]"
                   >
-                    <Calculator className="h-3.5 w-3.5" />
-                    <span>{goalPlan ? '重新规划' : '去设定目标'}</span>
+                    <span>{showTdee ? '收起' : '调整档案重算'}</span>
                     {showTdee ? (
                       <ChevronUp className="h-3.5 w-3.5" />
                     ) : (
@@ -523,30 +451,24 @@ export function SettingsModal({
                   </button>
                 </div>
 
-                {goalPlan ? (
-                  <div className="space-y-2 rounded-2xl bg-[#F7F5F0] p-3.5 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-[#234E3E]">
-                        长期：{weightKg}kg → {goalPlan.targetWeightKg}kg · {goalPlan.targetWeeks}周
-                      </span>
-                      <span className="text-[10px] text-stone-400">{goalPlan.generatedAt}</span>
-                    </div>
-                    <p className="leading-relaxed text-stone-700">{goalPlan.longTermSummary}</p>
-                    <div className="border-t border-[#E8E4DA] pt-2">
-                      <span className="font-semibold text-[#5B8291]">短期本周：</span>
-                      <span className="text-stone-600">{goalPlan.shortTermFocus}</span>
-                    </div>
-                    {goalPlan.safetyWarning && (
-                      <p className="rounded-xl bg-[#FDF3EC] px-2.5 py-1.5 text-[11px] font-medium text-[#C85A32]">
-                        ⚠️ {goalPlan.safetyWarning}
-                      </p>
-                    )}
+                <div className="space-y-1.5 rounded-2xl bg-[#F7F5F0] p-3.5 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-[#234E3E]">
+                      {weightKg}kg → {targetWeightKg}kg · {targetWeeks}周
+                    </span>
+                    <span className="text-[11px] tabular-nums text-stone-500">
+                      TDEE {tdeeResult.tdee} kcal · 每日 {tdeeResult.dailyDelta >= 0 ? `+${tdeeResult.dailyDelta}` : tdeeResult.dailyDelta} kcal
+                    </span>
                   </div>
-                ) : (
-                  <p className="text-xs leading-relaxed text-stone-400">
-                    尚未设定目标体重。点右上角「去设定目标」，AI 将结合你近 7 天记录为你拆解长期路线与本周短期预算。
+                  <p className="text-[11px] text-stone-600">
+                    推算每日预算：<strong className="text-stone-900">{tdeeResult.targets.calories} kcal</strong>（碳 {tdeeResult.targets.carbs}g · 蛋 {tdeeResult.targets.protein}g · 脂 {tdeeResult.targets.fat}g）
                   </p>
-                )}
+                  {tdeeResult.safetyWarning && (
+                    <p className="rounded-xl bg-[#FDF3EC] px-2.5 py-1.5 text-[11px] font-medium text-[#C85A32]">
+                      ⚠️ {tdeeResult.safetyWarning}
+                    </p>
+                  )}
+                </div>
 
                 {showTdee && (
                   <div className="space-y-3 rounded-2xl bg-[#F7F5F0] p-3.5">
@@ -612,77 +534,28 @@ export function SettingsModal({
                       </label>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <label className="block space-y-1">
-                        <span className="text-[11px] text-stone-500">日常活动</span>
-                        <select
-                          value={activity}
-                          onChange={(e) => setActivity(e.target.value as ActivityLevel)}
-                          className="w-full rounded-xl bg-white px-3 py-2 text-xs font-medium outline-none"
-                        >
-                          <option value="sedentary">久坐少动</option>
-                          <option value="light">轻度 (每周1-3练)</option>
-                          <option value="moderate">中度 (每周3-5练)</option>
-                          <option value="active">活跃 (每周6-7练)</option>
-                          <option value="very_active">高强度运动</option>
-                        </select>
-                      </label>
-                      <label className="block space-y-1">
-                        <span className="text-[11px] text-stone-500">离线公式模式</span>
-                        <select
-                          value={goal}
-                          onChange={(e) => setGoal(e.target.value as GoalMode)}
-                          className="w-full rounded-xl bg-white px-3 py-2 text-xs font-medium outline-none"
-                        >
-                          <option value="cut">减脂 (-400 kcal)</option>
-                          <option value="maintain">维持体重</option>
-                          <option value="bulk">增肌 (+300 kcal)</option>
-                        </select>
-                      </label>
-                    </div>
-
                     <label className="block space-y-1">
-                      <span className="text-[11px] text-stone-500">习惯/偏好备注（可选）</span>
-                      <input
-                        type="text"
-                        value={goalNote}
-                        onChange={(e) => setGoalNote(e.target.value)}
-                        placeholder="如：每周3次力量训练，工作日中午外食"
-                        className="w-full rounded-xl bg-white px-3 py-2 text-xs text-stone-900 placeholder:text-stone-400 outline-none"
-                      />
+                      <span className="text-[11px] text-stone-500">日常活动水平</span>
+                      <select
+                        value={activity}
+                        onChange={(e) => setActivity(e.target.value as ActivityLevel)}
+                        className="w-full rounded-xl bg-white px-3 py-2 text-xs font-medium outline-none"
+                      >
+                        <option value="sedentary">久坐少动</option>
+                        <option value="light">轻度 (每周1-3练)</option>
+                        <option value="moderate">中度 (每周3-5练)</option>
+                        <option value="active">活跃 (每周6-7练)</option>
+                        <option value="very_active">高强度运动</option>
+                      </select>
                     </label>
 
-                    {planError && (
-                      <p className="text-[11px] text-[#C85A32]">{planError}</p>
-                    )}
-
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={handleApplyTdee}
-                        className="rounded-xl bg-white py-2.5 text-xs font-semibold text-stone-700 active:scale-[0.99]"
-                      >
-                        离线 TDEE ({tdeeResult.targets.calories})
-                      </button>
-                      <button
-                        type="button"
-                        disabled={planningGoal}
-                        onClick={() => void handleGenerateGoalPlan()}
-                        className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#234E3E] py-2.5 text-xs font-semibold text-white active:scale-[0.99] disabled:opacity-50"
-                      >
-                        {planningGoal ? (
-                          <>
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            <span>规划中</span>
-                          </>
-                        ) : (
-                          <>
-                            <Sparkles className="h-3.5 w-3.5" />
-                            <span>AI 生成方案</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={handleApplyTdee}
+                      className="w-full rounded-xl bg-[#234E3E] py-2.5 text-xs font-semibold text-white active:scale-[0.99]"
+                    >
+                      应用推算预算到下方 ({tdeeResult.targets.calories} kcal)
+                    </button>
                   </div>
                 )}
               </div>
