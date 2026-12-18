@@ -92,7 +92,12 @@ export default function App() {
     setExerciseLogs(exercises);
     setWaterMl(water);
     const todayStr = getTodayDateString();
-    const nextSummary = computeStreakSummary(allLogs.foodLogs, allLogs.exerciseLogs, todayStr);
+    const nextSummary = computeStreakSummary(
+      allLogs.foodLogs,
+      allLogs.exerciseLogs,
+      todayStr,
+      allLogs.waterLogs,
+    );
 
     if (checkCelebrate && nextSummary.todayChecked) {
       const celebratedDate = localStorage.getItem('calsnap_celebrated_date');

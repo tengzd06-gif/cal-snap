@@ -1,15 +1,13 @@
 import { useState } from 'react';
-import { Award, CalendarDays, Check, ChevronDown, Download, Flame, X } from 'lucide-react';
+import { Award, CalendarDays, Check, ChevronDown, Download, Flame, Sparkles, X } from 'lucide-react';
 import type { HeatmapCell, StreakMilestone, StreakSummary } from '../lib/streak';
 import { MedalBadge } from './MedalBadge';
 
-const MEDAL_QUOTES: Record<string, string> = {
-  first: '万事开头难，但你已经迈出了扎实的第一步。',
-  streak3: '连续三天的坚持，已经让自律开始有了惯性。',
-  streak7: '整整一周的认真记录，你的节奏正在稳步建立。',
-  streak14: '半个月的自律积累，身体已经开始默默给出回响。',
-  streak21: '二十一天足以养成一个好习惯，自律已成日常。',
-  streak30: '三十天完整印记，你用行动证明了自己对身体的掌控力。',
+const TIER_LABEL: Record<StreakMilestone['tier'], string> = {
+  bronze: '铜质典藏',
+  silver: '铂银高光',
+  gold: '鎏金臻品',
+  prismatic: '幻彩稀有',
 };
 
 interface StreakCardProps {
@@ -28,6 +26,8 @@ export function StreakCard({ summary, onJumpToDate }: StreakCardProps) {
   const [exporting, setExporting] = useState(false);
 
   const unlockedCount = milestones.filter((m) => Boolean(m.unlockedAt)).length;
+  const streakMilestones = milestones.filter((m) => m.category === 'streak');
+  const highlightMilestones = milestones.filter((m) => m.category === 'highlight');
 
   const statusText = todayChecked
     ? '今日已点亮 · 保持得很好'
@@ -38,9 +38,11 @@ export function StreakCard({ summary, onJumpToDate }: StreakCardProps) {
   const handleExportMemorialCard = async () => {
     setExporting(true);
     try {
+      const rows = Math.ceil(milestones.length / 3);
+      const heatmapTop = 278 + rows * 114 + 36;
       const canvas = document.createElement('canvas');
       canvas.width = 750;
-      canvas.height = 920;
+      canvas.height = heatmapTop + 340;
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
@@ -69,32 +71,32 @@ export function StreakCard({ summary, onJumpToDate }: StreakCardProps) {
         const col = idx % 3;
         const row = Math.floor(idx / 3);
         const x = 48 + col * 224;
-        const y = 278 + row * 124;
+        const y = 278 + row * 114;
         const unlocked = Boolean(ms.unlockedAt);
 
         ctx.fillStyle = unlocked ? '#FFFFFF' : '#ECE9E0';
         ctx.beginPath();
-        ctx.roundRect(x, y, 206, 106, 20);
+        ctx.roundRect(x, y, 206, 98, 20);
         ctx.fill();
 
         ctx.fillStyle = unlocked ? '#234E3E' : '#A8A29E';
-        ctx.font = 'bold 22px system-ui, -apple-system, sans-serif';
-        ctx.fillText(ms.title, x + 20, y + 44);
+        ctx.font = 'bold 21px system-ui, -apple-system, sans-serif';
+        ctx.fillText(ms.title, x + 18, y + 40);
 
         ctx.fillStyle = unlocked ? '#D97745' : '#A8A29E';
-        ctx.font = '500 18px system-ui, -apple-system, sans-serif';
-        ctx.fillText(unlocked ? `${ms.unlockedAt} 达成` : `需连续 ${ms.requirementDays} 天`, x + 20, y + 80);
+        ctx.font = '500 16px system-ui, -apple-system, sans-serif';
+        ctx.fillText(unlocked ? `${ms.unlockedAt} 达成` : ms.subtitle.slice(0, 12), x + 18, y + 72);
       });
 
       // 12-week heatmap block
       ctx.fillStyle = '#1C1917';
       ctx.font = 'bold 26px system-ui, -apple-system, sans-serif';
-      ctx.fillText('近 12 周打卡足迹', 48, 570);
+      ctx.fillText('近 12 周打卡足迹', 48, heatmapTop);
 
       heatmapWeeks.forEach((week, wIdx) => {
         week.forEach((cell, dIdx) => {
           const cx = 48 + wIdx * 55;
-          const cy = 598 + dIdx * 34;
+          const cy = heatmapTop + 28 + dIdx * 34;
           if (cell.isFuture) {
             ctx.fillStyle = '#ECE9E0';
           } else if (cell.count >= 3) {
@@ -112,7 +114,7 @@ export function StreakCard({ summary, onJumpToDate }: StreakCardProps) {
 
       ctx.fillStyle = '#78716C';
       ctx.font = '500 19px system-ui, -apple-system, sans-serif';
-      ctx.fillText('每一克认真记录，都在雕刻未来的轮廓 · 拍卡 CalSnap', 48, 882);
+      ctx.fillText('每一克认真记录，都在雕刻未来的轮廓 · 拍卡 CalSnap', 48, heatmapTop + 306);
 
       const blob = await new Promise<Blob | null>((resolve) =>
         canvas.toBlob(resolve, 'image/png'),
@@ -254,11 +256,11 @@ export function StreakCard({ summary, onJumpToDate }: StreakCardProps) {
       </div>
 
       {/* Milestone Badges Wall */}
-      <div className="space-y-2 border-t border-[#F1EFE9] pt-3">
+      <div className="space-y-3 border-t border-[#F1EFE9] pt-3">
         <div className="flex items-center justify-between">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700">
             <Award className="h-3.5 w-3.5 text-[#D97745]" />
-            <span>习惯里程碑 ({unlockedCount}/{milestones.length})</span>
+            <span>勋章陈列柜 ({unlockedCount}/{milestones.length})</span>
           </span>
           <button
             type="button"
@@ -271,38 +273,89 @@ export function StreakCard({ summary, onJumpToDate }: StreakCardProps) {
           </button>
         </div>
 
-        <div className="grid grid-cols-3 gap-2.5">
-          {milestones.map((ms) => {
-            const unlocked = Boolean(ms.unlockedAt);
-            return (
-              <button
-                key={ms.id}
-                type="button"
-                onClick={() => setInspectMedal(ms)}
-                className={`flex flex-col items-center rounded-2xl px-2 py-3 text-center transition active:scale-95 ${
-                  unlocked
-                    ? 'bg-gradient-to-b from-[#FAF8F4] to-[#F3EFE6] shadow-[0_2px_10px_rgba(35,40,32,0.04)]'
-                    : 'bg-[#F7F5F0]/80'
-                }`}
-              >
-                <MedalBadge id={ms.id} unlocked={unlocked} size="sm" />
-                <p
-                  className={`mt-1.5 truncate text-[11px] font-bold ${
-                    unlocked ? 'text-stone-900' : 'text-stone-400'
+        {/* Group 1: Streak Journey */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between px-0.5">
+            <span className="text-[11px] font-semibold text-stone-500">
+              连击征程 ({streakMilestones.filter((m) => m.unlockedAt).length}/{streakMilestones.length})
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {streakMilestones.map((ms) => {
+              const unlocked = Boolean(ms.unlockedAt);
+              return (
+                <button
+                  key={ms.id}
+                  type="button"
+                  onClick={() => setInspectMedal(ms)}
+                  className={`flex flex-col items-center rounded-2xl px-1.5 py-2.5 text-center transition active:scale-95 ${
+                    unlocked
+                      ? 'bg-gradient-to-b from-[#FAF8F4] to-[#F3EFE6] shadow-[0_2px_10px_rgba(35,40,32,0.04)]'
+                      : 'bg-[#F7F5F0]/80'
                   }`}
                 >
-                  {ms.title}
-                </p>
-                <p
-                  className={`mt-0.5 text-[9px] tabular-nums ${
-                    unlocked ? 'font-semibold text-[#D97745]' : 'text-stone-400'
+                  <MedalBadge id={ms.id} unlocked={unlocked} size="sm" />
+                  <p
+                    className={`mt-1.5 truncate text-[11px] font-bold ${
+                      unlocked ? 'text-stone-900' : 'text-stone-400'
+                    }`}
+                  >
+                    {ms.title}
+                  </p>
+                  <p
+                    className={`mt-0.5 truncate text-[9px] tabular-nums ${
+                      unlocked ? 'font-semibold text-[#D97745]' : 'text-stone-400'
+                    }`}
+                  >
+                    {unlocked ? `${ms.unlockedAt?.slice(5)} 达成` : ms.subtitle}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Group 2: Highlight Achievements */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between px-0.5">
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-stone-500">
+              <Sparkles className="h-3 w-3 text-[#234E3E]" />
+              <span>拍卡高光 ({highlightMilestones.filter((m) => m.unlockedAt).length}/{highlightMilestones.length})</span>
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {highlightMilestones.map((ms) => {
+              const unlocked = Boolean(ms.unlockedAt);
+              return (
+                <button
+                  key={ms.id}
+                  type="button"
+                  onClick={() => setInspectMedal(ms)}
+                  className={`flex flex-col items-center rounded-2xl px-1.5 py-2.5 text-center transition active:scale-95 ${
+                    unlocked
+                      ? 'bg-gradient-to-b from-[#FAF8F4] to-[#F3EFE6] shadow-[0_2px_10px_rgba(35,40,32,0.04)]'
+                      : 'bg-[#F7F5F0]/80'
                   }`}
                 >
-                  {unlocked ? `${ms.unlockedAt?.slice(5)} 达成` : `需连续 ${ms.requirementDays}天`}
-                </p>
-              </button>
-            );
-          })}
+                  <MedalBadge id={ms.id} unlocked={unlocked} size="sm" />
+                  <p
+                    className={`mt-1.5 truncate text-[11px] font-bold ${
+                      unlocked ? 'text-stone-900' : 'text-stone-400'
+                    }`}
+                  >
+                    {ms.title}
+                  </p>
+                  <p
+                    className={`mt-0.5 truncate text-[9px] tabular-nums ${
+                      unlocked ? 'font-semibold text-[#D97745]' : 'text-stone-400'
+                    }`}
+                  >
+                    {unlocked ? `${ms.unlockedAt?.slice(5)} 达成` : ms.subtitle}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
@@ -413,18 +466,32 @@ export function StreakCard({ summary, onJumpToDate }: StreakCardProps) {
                 unlocked={Boolean(inspectMedal.unlockedAt)}
                 size="lg"
                 interactive3D
+                flippable
+                code={inspectMedal.code}
+                title={inspectMedal.title}
+                inscription={inspectMedal.inscription}
+                unlockedAt={inspectMedal.unlockedAt}
               />
             </div>
-            <p className="mt-1.5 text-[10px] text-stone-400">手指滑动可 3D 旋转把玩</p>
+            <p className="mt-2 text-[10px] text-stone-400">拖动 3D 旋转把玩 · 轻点翻看背面铭文</p>
 
-            <h3 className="mt-3 text-xl font-bold text-stone-900">{inspectMedal.title}</h3>
+            <div className="mt-2.5 flex items-center justify-center gap-1.5">
+              <span className="rounded-full bg-[#EFECE4] px-2 py-0.5 text-[10px] font-semibold text-stone-600">
+                {inspectMedal.code}
+              </span>
+              <span className="rounded-full bg-[#EEF4F1] px-2 py-0.5 text-[10px] font-semibold text-[#234E3E]">
+                {TIER_LABEL[inspectMedal.tier]}
+              </span>
+            </div>
+
+            <h3 className="mt-2 text-xl font-bold text-stone-900">{inspectMedal.title}</h3>
             <p className="mt-1 text-xs font-semibold text-[#D97745]">
               {inspectMedal.unlockedAt
-                ? `解锁于 ${inspectMedal.unlockedAt}`
-                : `待解锁 · 需连续打卡 ${inspectMedal.requirementDays} 天（当前 ${currentStreak} 天）`}
+                ? `解锁于 ${inspectMedal.unlockedAt} · ${inspectMedal.subtitle}`
+                : `待解锁 · ${inspectMedal.subtitle}`}
             </p>
             <p className="mt-3 rounded-2xl bg-white px-4 py-3 text-xs leading-relaxed text-stone-600 shadow-xs">
-              {MEDAL_QUOTES[inspectMedal.id] ?? '每一天的认真记录，都会成为未来的底气。'}
+              {inspectMedal.inscription}
             </p>
           </div>
         </div>
