@@ -9,6 +9,7 @@ import {
 } from '../lib/aiContext';
 import type { AISettings, ExerciseEntry, FoodEntry, MacroTargets } from '../types';
 import { EdgeSwipeBack } from './EdgeSwipeBack';
+import { MarkdownText } from './MarkdownText';
 
 interface AIChatViewProps {
   selectedDate: string;
@@ -236,13 +237,19 @@ export function AIChatView({
                 className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}
               >
                 <div
-                  className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap ${
+                  className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-[14px] leading-relaxed ${
                     isUser
-                      ? 'rounded-br-md bg-[#234E3E] text-white'
+                      ? 'rounded-br-md bg-[#234E3E] whitespace-pre-wrap text-white'
                       : 'rounded-bl-md border border-[#E5E5E5] bg-white text-stone-800 shadow-[0_1px_4px_rgba(0,0,0,0.025)]'
                   }`}
                 >
-                  {msg.content || (
+                  {msg.content ? (
+                    isUser ? (
+                      msg.content
+                    ) : (
+                      <MarkdownText text={msg.content} />
+                    )
+                  ) : (
                     <span className="inline-flex items-center gap-1.5 text-xs text-stone-400">
                       <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#234E3E]" />
                       <span>正在思考中...</span>

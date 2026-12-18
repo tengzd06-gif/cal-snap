@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState } from 'react';
 import { ChevronLeft, Droplets, Sparkles } from 'lucide-react';
 import { streamDailyNutritionAnalysis } from '../lib/ai';
+import { MarkdownText } from './MarkdownText';
 import { loadDailyAnalysisCache, saveDailyAnalysisCache } from '../lib/aiContext';
 import { computeSugarTargetG, formatNum } from '../lib/nutrition';
 import type { AISettings, FoodEntry, MacroTargets } from '../types';
@@ -326,12 +327,10 @@ export function NutritionDetailModal({
               </div>
             ) : streamText ? (
               <div className="rounded-2xl bg-[#EDEDED] p-3.5">
-                <p className="whitespace-pre-line text-xs leading-relaxed text-stone-700">
-                  {streamText}
-                  {analyzing && (
-                    <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse rounded-xs bg-[#234E3E] align-middle" />
-                  )}
-                </p>
+                <MarkdownText text={streamText} />
+                {analyzing && (
+                  <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse rounded-xs bg-[#234E3E] align-middle" />
+                )}
               </div>
             ) : analysisErr ? (
               <p className="text-xs text-[#C85A32]">{analysisErr}</p>
