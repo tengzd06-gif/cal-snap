@@ -30,6 +30,8 @@ export interface AIUsageStats {
   totalPromptTokens: number;
   totalCompletionTokens: number;
   pricePerMillionCny: number;
+  inputPricePerMillionCny?: number;
+  outputPricePerMillionCny?: number;
 }
 
 export interface PrivacyLockConfig {
@@ -186,6 +188,14 @@ export function loadAIUsage(): AIUsageStats {
       totalPromptTokens: Number(parsed.totalPromptTokens) || 0,
       totalCompletionTokens: Number(parsed.totalCompletionTokens) || 0,
       pricePerMillionCny: Math.max(0, Number(parsed.pricePerMillionCny) || 0),
+      inputPricePerMillionCny:
+        parsed.inputPricePerMillionCny !== undefined
+          ? Math.max(0, Number(parsed.inputPricePerMillionCny) || 0)
+          : Math.max(0, Number(parsed.pricePerMillionCny) || 0),
+      outputPricePerMillionCny:
+        parsed.outputPricePerMillionCny !== undefined
+          ? Math.max(0, Number(parsed.outputPricePerMillionCny) || 0)
+          : Math.max(0, Number(parsed.pricePerMillionCny) || 0),
     };
   } catch {
     return empty;
@@ -216,15 +226,21 @@ export function recordAIUsage(usage?: {
     totalPromptTokens: current.totalPromptTokens + p + totalFallback,
     totalCompletionTokens: current.totalCompletionTokens + c,
     pricePerMillionCny: current.pricePerMillionCny,
+    inputPricePerMillionCny: current.inputPricePerMillionCny,
+    outputPricePerMillionCny: current.outputPricePerMillionCny,
   };
   localStorage.setItem(AI_USAGE_KEY, JSON.stringify(next));
 }
 
-export function saveAIPricePerMillion(priceCny: number): void {
+export function saveAIPrices(inputCny: number, outputCny: number): void {
   const current = loadAIUsage();
+  const inVal = Math.max(0, Number(inputCny) || 0);
+  const outVal = Math.max(0, Number(outputCny) || 0);
   const next: AIUsageStats = {
     ...current,
-    pricePerMillionCny: Math.max(0, Number(priceCny) || 0),
+    pricePerMillionCny: Number(((inVal + outVal) / 2).toFixed(2)),
+    inputPricePerMillionCny: inVal,
+    outputPricePerMillionCny: outVal,
   };
   localStorage.setItem(AI_USAGE_KEY, JSON.stringify(next));
 }
@@ -247,6 +263,8 @@ export function resetAIUsage(): void {
       totalPromptTokens: 0,
       totalCompletionTokens: 0,
       pricePerMillionCny: current.pricePerMillionCny,
+      inputPricePerMillionCny: current.inputPricePerMillionCny,
+      outputPricePerMillionCny: current.outputPricePerMillionCny,
     }),
   );
 }

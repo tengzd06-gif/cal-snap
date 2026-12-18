@@ -43,7 +43,7 @@ import {
   loadAIUsage,
   loadPrivacyLock,
   resetAIUsage,
-  saveAIPricePerMillion,
+  saveAIPrices,
   saveAISettings,
   saveMacroTargets,
   savePrivacyLock,
@@ -66,6 +66,40 @@ interface SettingsModalProps {
 }
 
 type SettingsView = 'menu' | 'medals' | 'profile' | 'ai' | 'usage' | 'backup' | 'lock' | 'guide' | 'about';
+
+interface ModelPricePreset {
+  id: string;
+  label: string;
+  inputCny: number;
+  outputCny: number;
+  note: string;
+}
+
+const MODEL_PRICE_PRESETS: ModelPricePreset[] = [
+  { id: 'free', label: '免费额度', inputCny: 0, outputCny: 0, note: 'Google AI Studio / 免费版模型' },
+  { id: 'gemini_flash', label: 'Gemini Flash', inputCny: 1.1, outputCny: 4.4, note: '官方约 ¥1.1 / ¥4.4 每百万' },
+  { id: 'qwen_vl', label: 'Qwen-VL-72B', inputCny: 4.13, outputCny: 4.13, note: '硅基流动约 ¥4.13 / 百万' },
+  { id: 'glm', label: 'GLM 系列', inputCny: 5, outputCny: 5, note: '智谱官方约 ¥5~10 / 百万' },
+  { id: 'gpt4o', label: 'GPT-4o', inputCny: 18, outputCny: 72, note: '旗舰多模态约 ¥18 / ¥72' },
+];
+
+function inferModelPricePreset(modelName: string): ModelPricePreset {
+  const m = modelName.toLowerCase();
+  if (!m.trim() || m.includes('free') || m.includes('7b')) {
+    return MODEL_PRICE_PRESETS[0];
+  }
+  if (m.includes('gemini') && m.includes('pro')) {
+    return { id: 'gemini_pro', label: 'Gemini Pro', inputCny: 9, outputCny: 72, note: '官方约 ¥9 / ¥72 每百万' };
+  }
+  if (m.includes('gemini')) return MODEL_PRICE_PRESETS[1];
+  if (m.includes('qwen')) return MODEL_PRICE_PRESETS[2];
+  if (m.includes('glm')) return MODEL_PRICE_PRESETS[3];
+  if (m.includes('4o-mini') || m.includes('mini') || m.includes('deepseek')) {
+    return { id: 'light', label: '轻量/DeepSeek', inputCny: 1.5, outputCny: 6, note: '轻量模型约 ¥1~2 / ¥4~8' };
+  }
+  if (m.includes('gpt-4') || m.includes('claude')) return MODEL_PRICE_PRESETS[4];
+  return MODEL_PRICE_PRESETS[3];
+}
 
 const VIEW_TITLES: Record<SettingsView, string> = {
   menu: '我的',
@@ -174,8 +208,15 @@ export function SettingsModal({
   const todayTokens = usage.todayPromptTokens + usage.todayCompletionTokens;
   const monthTokens = usage.monthPromptTokens + usage.monthCompletionTokens;
   const totalTokens = usage.totalPromptTokens + usage.totalCompletionTokens;
-  const monthCostCny = (monthTokens / 1_000_000) * usage.pricePerMillionCny;
-  const totalCostCny = (totalTokens / 1_000_000) * usage.pricePerMillionCny;
+  const inputPrice = usage.inputPricePerMillionCny ?? usage.pricePerMillionCny;
+  const outputPrice = usage.outputPricePerMillionCny ?? usage.pricePerMillionCny;
+  const monthInCost = (usage.monthPromptTokens / 1_000_000) * inputPrice;
+  const monthOutCost = (usage.monthCompletionTokens / 1_000_000) * outputPrice;
+  const monthCostCny = monthInCost + monthOutCost;
+  const totalCostCny =
+    (usage.totalPromptTokens / 1_000_000) * inputPrice +
+    (usage.totalCompletionTokens / 1_000_000) * outputPrice;
+  const inferredPreset = inferModelPricePreset(settings.model);
 
   const formatTokenCount = (n: number) => {
     if (n >= 10000) return `${(n / 1000).toFixed(1)}k`;
@@ -184,7 +225,7 @@ export function SettingsModal({
   };
 
   const usageMenuSummary = `本月 ${usage.monthCount} 次 · ${formatTokenCount(monthTokens)}${
-    usage.pricePerMillionCny > 0 ? ` ≈ ¥${monthCostCny.toFixed(2)}` : ''
+    inputPrice > 0 || outputPrice > 0 ? ` ≈ ¥${monthCostCny.toFixed(2)}` : ''
   }`;
 
   const persistProfileAndAI = (closeAfter = false) => {
@@ -931,36 +972,113 @@ export function SettingsModal({
                 </div>
               </div>
 
-              {/* Token Breakdown & Optional Price Estimator */}
+              {/* Token Breakdown & Transparent Price Estimator */}
               <div className="space-y-3 rounded-[22px] border border-[#E5E5E5] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-stone-500">本月输入 / 输出 Token</span>
-                  <span className="font-semibold tabular-nums text-stone-800">
-                    {usage.monthPromptTokens.toLocaleString()} /{' '}
-                    {usage.monthCompletionTokens.toLocaleString()}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs text-stone-500">当前模型</span>
+                  <span className="truncate text-xs font-semibold text-stone-800">
+                    {settings.model || '未填写'}
                   </span>
                 </div>
 
-                <label className="flex items-center justify-between gap-3 rounded-xl bg-[#EDEDED] px-3.5 py-2.5">
-                  <span className="text-xs text-stone-600">参考单价 (元 / 百万Token)</span>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.1"
-                    value={usage.pricePerMillionCny || ''}
-                    onChange={(e) => {
-                      const val = Math.max(0, Number(e.target.value) || 0);
-                      saveAIPricePerMillion(val);
+                {/* Auto-recommended pricing banner */}
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-[#F7F7F7] px-3 py-2">
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-semibold text-stone-700">
+                      参考价（{inferredPreset.label}）：输入 ¥{inferredPreset.inputCny} / 输出 ¥{inferredPreset.outputCny}
+                    </p>
+                    <p className="text-[10px] text-stone-400">
+                      {inferredPreset.note}（每百万 Token）
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      saveAIPrices(inferredPreset.inputCny, inferredPreset.outputCny);
                       setUsage(loadAIUsage());
                     }}
-                    placeholder="选填，如 2"
-                    className="w-24 bg-transparent text-right text-xs font-semibold tabular-nums text-stone-900 placeholder:text-stone-400 outline-none"
-                  />
-                </label>
+                    className="shrink-0 rounded-lg bg-[#234E3E] px-2.5 py-1 text-[10px] font-semibold text-white active:scale-95"
+                  >
+                    一键套用
+                  </button>
+                </div>
 
-                {usage.pricePerMillionCny > 0 && (
-                  <div className="flex items-center justify-between rounded-xl bg-[#EEF4F1] px-3.5 py-2.5 text-xs">
-                    <span className="font-medium text-[#234E3E]">本月预估花费</span>
+                {/* Quick preset pills */}
+                <div className="flex flex-wrap gap-1.5">
+                  {MODEL_PRICE_PRESETS.map((preset) => {
+                    const active =
+                      Math.abs(inputPrice - preset.inputCny) < 0.05 &&
+                      Math.abs(outputPrice - preset.outputCny) < 0.05;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => {
+                          saveAIPrices(preset.inputCny, preset.outputCny);
+                          setUsage(loadAIUsage());
+                        }}
+                        className={`rounded-full border px-2.5 py-1 text-[10px] font-medium transition active:scale-95 ${
+                          active
+                            ? 'border-[#234E3E]/40 bg-[#EEF4F1] font-semibold text-[#234E3E]'
+                            : 'border-[#E5E5E5] bg-[#F7F7F7] text-stone-600'
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Separate Input / Output Pricing */}
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="rounded-xl bg-[#EDEDED] px-3 py-2">
+                    <span className="block text-[10px] text-stone-500">输入单价 (元/百万)</span>
+                    <div className="mt-0.5 flex items-baseline justify-between gap-1">
+                      <span className="text-[10px] text-stone-400 tabular-nums">
+                        {usage.monthPromptTokens.toLocaleString()} tok
+                      </span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        value={inputPrice || ''}
+                        onChange={(e) => {
+                          const val = Math.max(0, Number(e.target.value) || 0);
+                          saveAIPrices(val, outputPrice);
+                          setUsage(loadAIUsage());
+                        }}
+                        placeholder="0"
+                        className="w-16 bg-transparent text-right text-xs font-bold tabular-nums text-stone-900 outline-none"
+                      />
+                    </div>
+                  </label>
+
+                  <label className="rounded-xl bg-[#EDEDED] px-3 py-2">
+                    <span className="block text-[10px] text-stone-500">输出单价 (元/百万)</span>
+                    <div className="mt-0.5 flex items-baseline justify-between gap-1">
+                      <span className="text-[10px] text-stone-400 tabular-nums">
+                        {usage.monthCompletionTokens.toLocaleString()} tok
+                      </span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        value={outputPrice || ''}
+                        onChange={(e) => {
+                          const val = Math.max(0, Number(e.target.value) || 0);
+                          saveAIPrices(inputPrice, val);
+                          setUsage(loadAIUsage());
+                        }}
+                        placeholder="0"
+                        className="w-16 bg-transparent text-right text-xs font-bold tabular-nums text-stone-900 outline-none"
+                      />
+                    </div>
+                  </label>
+                </div>
+
+                <div className="space-y-1 rounded-xl bg-[#EEF4F1] px-3.5 py-2.5 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-[#234E3E]">本月预估花费</span>
                     <span className="font-bold tabular-nums text-[#234E3E]">
                       ≈ ¥{monthCostCny.toFixed(3)}
                       <span className="ml-2 font-normal text-stone-500">
@@ -968,11 +1086,14 @@ export function SettingsModal({
                       </span>
                     </span>
                   </div>
-                )}
+                  <p className="text-[10px] text-[#234E3E]/75 tabular-nums">
+                    算法：输入 ¥{monthInCost.toFixed(3)} + 输出 ¥{monthOutCost.toFixed(3)}（分开按百万 Token 计费后相加）
+                  </p>
+                </div>
               </div>
 
               <p className="px-1 text-[11px] leading-relaxed text-stone-400">
-                仅统计接口实际返回的 usage Token；若部分中转站未返回 usage，则仅计入调用次数、Token 记为 0。
+                说明：AI 接口按「输入(发给AI的内容)」与「输出(AI回复的内容)」分别计费，通常输出单价更高。以上内置为常见公开参考价，实际账单以你使用的 API 服务商为准。
               </p>
 
               <button
