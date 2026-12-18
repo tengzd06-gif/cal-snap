@@ -426,7 +426,7 @@ export function SnapReviewModal({
               </div>
               <input
                 type="number"
-                step="0.1"
+                step="any"
                 min="0"
                 required
                 value={calories}
@@ -444,7 +444,7 @@ export function SnapReviewModal({
               </span>
               <input
                 type="number"
-                step="0.1"
+                step="any"
                 min="0"
                 value={carbs}
                 onChange={(e) => setCarbs(e.target.value)}
@@ -457,7 +457,7 @@ export function SnapReviewModal({
               </span>
               <input
                 type="number"
-                step="0.1"
+                step="any"
                 min="0"
                 value={protein}
                 onChange={(e) => setProtein(e.target.value)}
@@ -470,7 +470,7 @@ export function SnapReviewModal({
               </span>
               <input
                 type="number"
-                step="0.1"
+                step="any"
                 min="0"
                 value={fat}
                 onChange={(e) => setFat(e.target.value)}
@@ -484,7 +484,7 @@ export function SnapReviewModal({
               <span className="block text-[10px] font-medium text-[#C85A32]">糖 (g)</span>
               <input
                 type="number"
-                step="0.1"
+                step="any"
                 min="0"
                 value={sugar}
                 onChange={(e) => setSugar(e.target.value)}
@@ -515,7 +515,7 @@ export function SnapReviewModal({
               <span className="block text-[10px] font-medium text-stone-400">纤维 (g)</span>
               <input
                 type="number"
-                step="0.1"
+                step="any"
                 min="0"
                 value={fiber}
                 onChange={(e) => setFiber(e.target.value)}

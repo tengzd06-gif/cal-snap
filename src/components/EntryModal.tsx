@@ -721,7 +721,7 @@ function FoodDeckBody({
                 </div>
                 <input
                   type="number"
-                  step="0.1"
+                  step="any"
                   min="0"
                   required
                   value={calories}
@@ -739,7 +739,7 @@ function FoodDeckBody({
                 </span>
                 <input
                   type="number"
-                  step="0.1"
+                  step="any"
                   min="0"
                   value={carbs}
                   onChange={(e) => setCarbs(e.target.value)}
@@ -752,7 +752,7 @@ function FoodDeckBody({
                 </span>
                 <input
                   type="number"
-                  step="0.1"
+                  step="any"
                   min="0"
                   value={protein}
                   onChange={(e) => setProtein(e.target.value)}
@@ -765,7 +765,7 @@ function FoodDeckBody({
                 </span>
                 <input
                   type="number"
-                  step="0.1"
+                  step="any"
                   min="0"
                   value={fat}
                   onChange={(e) => setFat(e.target.value)}
@@ -781,7 +781,7 @@ function FoodDeckBody({
                 </span>
                 <input
                   type="number"
-                  step="0.1"
+                  step="any"
                   min="0"
                   value={sugar}
                   onChange={(e) => setSugar(e.target.value)}
@@ -794,6 +794,7 @@ function FoodDeckBody({
                 </span>
                 <input
                   type="number"
+                  step="any"
                   min="0"
                   value={sodiumMg}
                   onChange={(e) => setSodiumMg(e.target.value)}
@@ -806,6 +807,7 @@ function FoodDeckBody({
                 </span>
                 <input
                   type="number"
+                  step="any"
                   min="0"
                   value={potassiumMg}
                   onChange={(e) => setPotassiumMg(e.target.value)}
@@ -818,6 +820,7 @@ function FoodDeckBody({
                 </span>
                 <input
                   type="number"
+                  step="any"
                   min="0"
                   value={fiber}
                   onChange={(e) => setFiber(e.target.value)}
