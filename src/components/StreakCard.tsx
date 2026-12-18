@@ -1,5 +1,6 @@
-import { Check, Flame } from 'lucide-react';
-import type { StreakSummary } from '../lib/streak';
+import { useState } from 'react';
+import { Award, CalendarDays, Check, ChevronDown, Download, Flame, Lock } from 'lucide-react';
+import type { HeatmapCell, StreakSummary } from '../lib/streak';
 
 interface StreakCardProps {
   summary: StreakSummary;
@@ -7,8 +8,15 @@ interface StreakCardProps {
 }
 
 export function StreakCard({ summary, onJumpToDate }: StreakCardProps) {
-  const { currentStreak, bestStreak, totalDays, todayChecked, weekDays } = summary;
+  const { currentStreak, bestStreak, totalDays, todayChecked, weekDays, milestones, heatmapWeeks } =
+    summary;
   const hasStreak = currentStreak > 0;
+
+  const [showHeatmap, setShowHeatmap] = useState(false);
+  const [selectedCell, setSelectedCell] = useState<HeatmapCell | null>(null);
+  const [exporting, setExporting] = useState(false);
+
+  const unlockedCount = milestones.filter((m) => Boolean(m.unlockedAt)).length;
 
   const statusText = todayChecked
     ? '今日已点亮 · 保持得很好'
@@ -16,8 +24,112 @@ export function StreakCard({ summary, onJumpToDate }: StreakCardProps) {
       ? '今天记一笔即可延续连胜'
       : '记录任意饮食或运动即自动打卡';
 
+  const handleExportMemorialCard = async () => {
+    setExporting(true);
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = 750;
+      canvas.height = 920;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      // Warm paper background
+      ctx.fillStyle = '#F7F5F0';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Header band
+      ctx.fillStyle = '#234E3E';
+      ctx.fillRect(0, 0, canvas.width, 190);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 40px system-ui, -apple-system, sans-serif';
+      ctx.fillText('拍卡 · 自律打卡纪念卡', 48, 86);
+
+      ctx.fillStyle = '#CBE0D6';
+      ctx.font = '500 22px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`连续坚持 ${currentStreak} 天 · 历史最长 ${bestStreak} 天 · 累计 ${totalDays} 天`, 48, 136);
+
+      // Milestone badges block
+      ctx.fillStyle = '#1C1917';
+      ctx.font = 'bold 26px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`习惯里程碑 (${unlockedCount}/${milestones.length})`, 48, 250);
+
+      milestones.forEach((ms, idx) => {
+        const col = idx % 3;
+        const row = Math.floor(idx / 3);
+        const x = 48 + col * 224;
+        const y = 278 + row * 124;
+        const unlocked = Boolean(ms.unlockedAt);
+
+        ctx.fillStyle = unlocked ? '#FFFFFF' : '#ECE9E0';
+        ctx.beginPath();
+        ctx.roundRect(x, y, 206, 106, 20);
+        ctx.fill();
+
+        ctx.fillStyle = unlocked ? '#234E3E' : '#A8A29E';
+        ctx.font = 'bold 22px system-ui, -apple-system, sans-serif';
+        ctx.fillText(ms.title, x + 20, y + 44);
+
+        ctx.fillStyle = unlocked ? '#D97745' : '#A8A29E';
+        ctx.font = '500 18px system-ui, -apple-system, sans-serif';
+        ctx.fillText(unlocked ? `${ms.unlockedAt} 达成` : `需连续 ${ms.requirementDays} 天`, x + 20, y + 80);
+      });
+
+      // 12-week heatmap block
+      ctx.fillStyle = '#1C1917';
+      ctx.font = 'bold 26px system-ui, -apple-system, sans-serif';
+      ctx.fillText('近 12 周打卡足迹', 48, 570);
+
+      heatmapWeeks.forEach((week, wIdx) => {
+        week.forEach((cell, dIdx) => {
+          const cx = 48 + wIdx * 55;
+          const cy = 598 + dIdx * 34;
+          if (cell.isFuture) {
+            ctx.fillStyle = '#ECE9E0';
+          } else if (cell.count >= 3) {
+            ctx.fillStyle = '#234E3E';
+          } else if (cell.count >= 1) {
+            ctx.fillStyle = '#D97745';
+          } else {
+            ctx.fillStyle = '#E5E1D8';
+          }
+          ctx.beginPath();
+          ctx.roundRect(cx, cy, 42, 24, 6);
+          ctx.fill();
+        });
+      });
+
+      ctx.fillStyle = '#78716C';
+      ctx.font = '500 19px system-ui, -apple-system, sans-serif';
+      ctx.fillText('每一克认真记录，都在雕刻未来的轮廓 · 拍卡 CalSnap', 48, 882);
+
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, 'image/png'),
+      );
+      if (!blob) return;
+
+      const file = new File([blob], `calsnap-streak-${currentStreak}d.png`, {
+        type: 'image/png',
+      });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: `拍卡连续打卡 ${currentStreak} 天` });
+        return;
+      }
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `calsnap-streak-${currentStreak}d.png`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
-    <div className="rounded-[24px] bg-white p-4 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+    <div className="space-y-4 rounded-[24px] bg-white p-4 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+      {/* Top Streak Counter */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
           <div
@@ -56,7 +168,7 @@ export function StreakCard({ summary, onJumpToDate }: StreakCardProps) {
       </div>
 
       {/* 7-day weekly streak & back-fill strip */}
-      <div className="mt-4 grid grid-cols-7 gap-1.5 rounded-2xl bg-[#F7F5F0] p-2.5">
+      <div className="grid grid-cols-7 gap-1.5 rounded-2xl bg-[#F7F5F0] p-2.5">
         {weekDays.map((day, idx) => {
           const prevChecked = idx > 0 && weekDays[idx - 1].checked;
           const nextChecked = idx < weekDays.length - 1 && weekDays[idx + 1].checked;
@@ -91,7 +203,6 @@ export function StreakCard({ summary, onJumpToDate }: StreakCardProps) {
                 {day.isToday ? '今' : day.label}
               </span>
 
-              {/* Connector bar between consecutive checked days */}
               <div className="relative flex w-full items-center justify-center">
                 {day.checked && prevChecked && (
                   <span
@@ -129,6 +240,151 @@ export function StreakCard({ summary, onJumpToDate }: StreakCardProps) {
             </button>
           );
         })}
+      </div>
+
+      {/* Milestone Badges Wall */}
+      <div className="space-y-2 border-t border-[#F1EFE9] pt-3">
+        <div className="flex items-center justify-between">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700">
+            <Award className="h-3.5 w-3.5 text-[#D97745]" />
+            <span>习惯里程碑 ({unlockedCount}/{milestones.length})</span>
+          </span>
+          <button
+            type="button"
+            disabled={exporting}
+            onClick={() => void handleExportMemorialCard()}
+            className="inline-flex items-center gap-1 rounded-full bg-[#EEF4F1] px-2.5 py-1 text-[10px] font-semibold text-[#234E3E] transition active:scale-95 disabled:opacity-50"
+          >
+            <Download className="h-3 w-3" />
+            <span>{exporting ? '生成中...' : '存纪念卡'}</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2">
+          {milestones.map((ms) => {
+            const unlocked = Boolean(ms.unlockedAt);
+            return (
+              <div
+                key={ms.id}
+                className={`rounded-2xl px-2.5 py-2.5 text-center transition ${
+                  unlocked
+                    ? 'bg-gradient-to-b from-[#FDF3EC] to-[#FAF0E6]'
+                    : 'bg-[#F7F5F0]'
+                }`}
+              >
+                <div
+                  className={`mx-auto flex h-7 w-7 items-center justify-center rounded-full ${
+                    unlocked
+                      ? 'bg-[#D97745] text-white shadow-xs'
+                      : 'bg-white text-stone-300'
+                  }`}
+                >
+                  {unlocked ? (
+                    <Award className="h-3.5 w-3.5" />
+                  ) : (
+                    <Lock className="h-3 w-3" />
+                  )}
+                </div>
+                <p
+                  className={`mt-1.5 truncate text-[11px] font-semibold ${
+                    unlocked ? 'text-stone-900' : 'text-stone-400'
+                  }`}
+                >
+                  {ms.title}
+                </p>
+                <p
+                  className={`mt-0.5 text-[9px] tabular-nums ${
+                    unlocked ? 'font-medium text-[#D97745]' : 'text-stone-400'
+                  }`}
+                >
+                  {unlocked ? `${ms.unlockedAt?.slice(5)} 达成` : `需连续 ${ms.requirementDays}天`}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Expandable 12-week Heatmap */}
+      <div className="border-t border-[#F1EFE9] pt-2.5">
+        <button
+          type="button"
+          onClick={() => setShowHeatmap((v) => !v)}
+          className="flex w-full items-center justify-between text-xs font-medium text-stone-500"
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <CalendarDays className="h-3.5 w-3.5 text-[#234E3E]" />
+            <span>近 12 周坚持热力图</span>
+          </span>
+          <ChevronDown
+            className={`h-3.5 w-3.5 transition-transform ${
+              showHeatmap ? 'rotate-180' : ''
+            }`}
+          />
+        </button>
+
+        {showHeatmap && (
+          <div className="mt-2.5 space-y-2 rounded-2xl bg-[#F7F5F0] p-3">
+            <div className="grid grid-cols-12 gap-1">
+              {heatmapWeeks.map((week, wIdx) => (
+                <div key={wIdx} className="flex flex-col gap-1">
+                  {week.map((cell) => {
+                    const colorClass = cell.isFuture
+                      ? 'bg-white/50'
+                      : cell.count >= 3
+                        ? 'bg-[#234E3E]'
+                        : cell.count >= 1
+                          ? 'bg-[#D97745]'
+                          : 'bg-[#E5E1D8]';
+                    const isSelected = selectedCell?.date === cell.date;
+
+                    return (
+                      <button
+                        key={cell.date}
+                        type="button"
+                        disabled={cell.isFuture}
+                        onClick={() => setSelectedCell(cell)}
+                        title={cell.date}
+                        className={`aspect-square w-full rounded-[4px] transition ${colorClass} ${
+                          isSelected ? 'ring-2 ring-stone-800' : ''
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+
+            <div className="flex items-center justify-between text-[10px] text-stone-500">
+              {selectedCell ? (
+                <span>
+                  {selectedCell.date}：
+                  {selectedCell.count > 0 ? (
+                    <strong className="text-[#234E3E]">已记 {selectedCell.count} 笔</strong>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onJumpToDate(selectedCell.date)}
+                      className="font-semibold text-[#D97745] underline"
+                    >
+                      未记录 · 点此去补记
+                    </button>
+                  )}
+                </span>
+              ) : (
+                <span>点任意格子查看当日详情或补记</span>
+              )}
+
+              <div className="flex items-center gap-1">
+                <span>少</span>
+                <span className="h-2.5 w-2.5 rounded-[2px] bg-[#E5E1D8]" />
+                <span className="h-2.5 w-2.5 rounded-[2px] bg-[#D97745]" />
+                <span className="h-2.5 w-2.5 rounded-[2px] bg-[#234E3E]" />
+                <span>多</span>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

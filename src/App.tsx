@@ -11,6 +11,7 @@ import { ReportModal } from './components/ReportModal';
 import { SettingsModal } from './components/SettingsModal';
 import { SnapReviewModal } from './components/SnapReviewModal';
 import { SplashScreen } from './components/SplashScreen';
+import { StreakCelebrateModal } from './components/StreakCelebrateModal';
 import {
   deleteExerciseLog,
   deleteFoodLog,
@@ -27,7 +28,7 @@ import { scaleFoodPreset, type FoodPreset } from './data/presets';
 import { generateCustomDietPlan } from './lib/ai';
 import { processFoodImage, type ProcessedImage } from './lib/image';
 import { inferMealTypeFromTimestamp } from './lib/mealTime';
-import { computeStreakSummary, type StreakSummary } from './lib/streak';
+import { computeStreakSummary, type StreakMilestone, type StreakSummary } from './lib/streak';
 import {
   getTodayDateString,
   loadAISettings,
@@ -66,6 +67,11 @@ export default function App() {
   const [snapSheetOpen, setSnapSheetOpen] = useState(false);
   const [capturedImages, setCapturedImages] = useState<ProcessedImage[] | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [celebrateState, setCelebrateState] = useState<{
+    streak: number;
+    milestone: StreakMilestone | null;
+  } | null>(null);
+  const prevTodayCheckedRef = useRef<boolean | null>(null);
 
   // Background AI Diet Plan state (persists across tab switches)
   const [aiDietPlan, setAiDietPlan] = useState<SavedDietPlan | null>(() => loadSavedDietPlan());
@@ -86,9 +92,23 @@ export default function App() {
     setFoodLogs(foods);
     setExerciseLogs(exercises);
     setWaterMl(water);
-    setStreakSummary(
-      computeStreakSummary(allLogs.foodLogs, allLogs.exerciseLogs, getTodayDateString()),
-    );
+    const todayStr = getTodayDateString();
+    const nextSummary = computeStreakSummary(allLogs.foodLogs, allLogs.exerciseLogs, todayStr);
+    const wasChecked = prevTodayCheckedRef.current;
+    prevTodayCheckedRef.current = nextSummary.todayChecked;
+
+    if (wasChecked === false && nextSummary.todayChecked) {
+      const newlyUnlocked =
+        [...nextSummary.milestones]
+          .reverse()
+          .find((m) => m.unlockedAt === todayStr) ?? null;
+      setCelebrateState({
+        streak: nextSummary.currentStreak,
+        milestone: newlyUnlocked,
+      });
+    }
+
+    setStreakSummary(nextSummary);
   }, []);
 
   useEffect(() => {
@@ -399,6 +419,18 @@ export default function App() {
             setTargets(loadMacroTargets());
             setWeightKg(loadUserWeight());
             void refreshLogs(selectedDate);
+          }}
+        />
+      )}
+
+      {celebrateState && (
+        <StreakCelebrateModal
+          currentStreak={celebrateState.streak}
+          unlockedMilestone={celebrateState.milestone}
+          onClose={() => setCelebrateState(null)}
+          onViewDetails={() => {
+            setCelebrateState(null);
+            setActiveTab('me');
           }}
         />
       )}
