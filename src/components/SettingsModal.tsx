@@ -33,6 +33,7 @@ import { exportAllLogs, replaceAllLogs } from '../lib/db';
 import { computeSugarTargetG } from '../lib/nutrition';
 import type { StreakSummary } from '../lib/streak';
 import { EdgeSwipeBack } from './EdgeSwipeBack';
+import { MedalGalleryView } from './MedalGalleryView';
 import { StreakCard } from './StreakCard';
 import {
   PROVIDER_PRESETS,
@@ -62,10 +63,11 @@ interface SettingsModalProps {
   onRestored: () => void;
 }
 
-type SettingsView = 'menu' | 'profile' | 'ai' | 'usage' | 'backup' | 'lock' | 'guide' | 'about';
+type SettingsView = 'menu' | 'medals' | 'profile' | 'ai' | 'usage' | 'backup' | 'lock' | 'guide' | 'about';
 
 const VIEW_TITLES: Record<SettingsView, string> = {
   menu: '我的',
+  medals: '勋章陈列馆',
   profile: '身体档案与目标',
   ai: 'AI 识图引擎',
   usage: 'AI 用量统计',
@@ -367,6 +369,7 @@ export function SettingsModal({
                   onJumpToDate(date);
                   onClose();
                 }}
+                onOpenMedals={() => setView('medals')}
               />
 
               {/* Group 1: Core Profile & AI */}
@@ -1110,6 +1113,8 @@ export function SettingsModal({
               </div>
             </div>
           )}
+
+          {view === 'medals' && <MedalGalleryView summary={streakSummary} />}
 
           {view === 'about' && (
             <div className="space-y-3">
