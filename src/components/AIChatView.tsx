@@ -48,7 +48,8 @@ export function AIChatView({
   const [streaming, setStreaming] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const listEndRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const autoFollowRef = useRef(true);
 
   const sharedContext = useMemo(
     () =>
@@ -64,12 +65,29 @@ export function AIChatView({
   );
 
   useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, []);
+
+  useEffect(() => {
     saveAIChatHistory(messages);
   }, [messages]);
 
   useEffect(() => {
-    listEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const el = listRef.current;
+    if (!el || !autoFollowRef.current) return;
+    el.scrollTop = el.scrollHeight;
   }, [messages, streaming]);
+
+  const handleListScroll = () => {
+    const el = listRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    autoFollowRef.current = distanceFromBottom < 64;
+  };
 
   const sendPrompt = async (rawText: string) => {
     const trimmed = rawText.trim();
@@ -91,6 +109,7 @@ export function AIChatView({
     };
 
     const nextHistory = [...messages, userMsg];
+    autoFollowRef.current = true;
     setMessages([...nextHistory, placeholderMsg]);
     setInput('');
     setStreaming(true);
@@ -127,7 +146,7 @@ export function AIChatView({
   return (
     <EdgeSwipeBack
       onBack={onBack}
-      className="fixed inset-0 z-50 mx-auto flex max-w-md flex-col bg-[#EDEDED] text-stone-900"
+      className="fixed inset-0 z-50 mx-auto flex h-dvh max-w-md flex-col overflow-hidden bg-[#EDEDED] text-stone-900"
     >
       {/* WeChat-style Top Header */}
       <header className="border-b border-[#E0E0E0] bg-[#EDEDED]/95 px-4 pt-[max(0.875rem,calc(0.5rem+env(safe-area-inset-top)))] pb-2.5 backdrop-blur-md">
@@ -185,7 +204,11 @@ export function AIChatView({
       </header>
 
       {/* Message List */}
-      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
+      <div
+        ref={listRef}
+        onScroll={handleListScroll}
+        className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain touch-pan-y px-4 py-4 [-webkit-overflow-scrolling:touch]"
+      >
         {!hasApiKey && (
           <div className="rounded-2xl border border-[#E5E5E5] bg-white p-4 text-xs leading-relaxed text-stone-600">
             <p className="font-bold text-stone-900">尚未配置 AI API Key</p>
@@ -266,7 +289,6 @@ export function AIChatView({
             {errorMsg}
           </div>
         )}
-        <div ref={listEndRef} />
       </div>
 
       {/* Bottom Input Bar */}
