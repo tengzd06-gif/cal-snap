@@ -28,3 +28,22 @@
     opacity: 1;
   }
 }
+
+
+@keyframes medal-float-3d {
+  0%, 100% {
+    transform: rotateY(-10deg) rotateX(4deg) translateY(0px);
+  }
+  50% {
+    transform: rotateY(10deg) rotateX(-4deg) translateY(-4px);
+  }
+}
+
+@keyframes medal-sheen {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  38%, 100% {
+    transform: translateX(220%) skewX(-22deg);
+  }
+}

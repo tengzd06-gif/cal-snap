@@ -412,8 +412,10 @@ export function StreakCard({ summary, onJumpToDate }: StreakCardProps) {
                 id={inspectMedal.id}
                 unlocked={Boolean(inspectMedal.unlockedAt)}
                 size="lg"
+                interactive3D
               />
             </div>
+            <p className="mt-1.5 text-[10px] text-stone-400">手指滑动可 3D 旋转把玩</p>
 
             <h3 className="mt-3 text-xl font-bold text-stone-900">{inspectMedal.title}</h3>
             <p className="mt-1 text-xs font-semibold text-[#D97745]">

@@ -26,7 +26,7 @@ export function StreakCelebrateModal({
       >
         <div className="flex justify-center">
           {unlockedMilestone ? (
-            <MedalBadge id={unlockedMilestone.id} unlocked size="lg" />
+            <MedalBadge id={unlockedMilestone.id} unlocked size="lg" interactive3D />
           ) : (
             <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-[#D97745] to-[#E99566] text-white shadow-sm">
               <Flame className="h-8 w-8 fill-white/25" />
