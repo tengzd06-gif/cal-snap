@@ -15,51 +15,43 @@ interface CalorieDashboardProps {
   onQuickDrink: () => void;
 }
 
-interface MacroColumnProps {
+interface MacroSlotProps {
   label: string;
   current: number;
   target: number;
-  accentText: string;
-  barColor: string;
 }
 
-function MacroColumn({
-  label,
-  current,
-  target,
-  accentText,
-  barColor,
-}: MacroColumnProps) {
+function MacroSlot({ label, current, target }: MacroSlotProps) {
   const rawPct = target > 0 ? Math.round((current / target) * 100) : 0;
   const barPct = Math.min(100, rawPct);
   const isOver = target > 0 && current > target;
 
   return (
-    <div className="space-y-1.5">
+    <div className="rounded-2xl border border-[#EFEFF4] bg-[#F5F5F7] px-3 py-2.5">
       <div className="flex items-center justify-between text-[11px]">
-        <span className={`font-semibold ${accentText}`}>{label}</span>
+        <span className="font-medium text-stone-500">{label}</span>
         <span
           className={`tabular-nums ${
-            isOver ? 'font-semibold text-[#C85A32]' : 'text-stone-400'
+            isOver ? 'font-bold text-[#C85A32]' : 'font-medium text-stone-400'
           }`}
         >
           {rawPct}%
         </span>
       </div>
-      <div className="flex items-baseline gap-0.5 tabular-nums">
+      <div className="mt-1 flex items-baseline gap-0.5 tabular-nums">
         <span
-          className={`text-base font-bold tracking-tight ${
+          className={`text-[17px] font-bold tracking-tight ${
             isOver ? 'text-[#C85A32]' : 'text-stone-900'
           }`}
         >
           {formatNum(current)}
         </span>
-        <span className="text-[11px] font-normal text-stone-400">/{target}g</span>
+        <span className="text-[11px] text-stone-400">/{target}g</span>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#F1EFE9]">
+      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-[4px] bg-[#E5E5EA]">
         <div
-          className={`h-full rounded-full transition-all duration-300 ${
-            isOver ? 'bg-[#C85A32]' : barColor
+          className={`h-full rounded-[4px] transition-all duration-300 ${
+            isOver ? 'bg-[#C85A32]' : 'bg-stone-800'
           }`}
           style={{ width: `${barPct}%` }}
         />
@@ -87,12 +79,11 @@ export function CalorieDashboard({
   const sodiumTarget = targets.sodiumMg ?? 2000;
   const isSodiumOver = totalSodium > sodiumTarget;
 
-  const radius = 84;
-  const circumference = 2 * Math.PI * radius;
-  const arcLength = circumference * (240 / 360);
-  const progress =
-    targets.calories > 0 ? Math.min(1, Math.max(0, netCalories / targets.calories)) : 0;
-  const activeLength = arcLength * progress;
+  const denom = Math.max(1, targets.calories);
+  const netPct = Math.min(100, Math.max(0, (netCalories / denom) * 100));
+  const burnBonusPct =
+    totalBurn > 0 ? Math.min(100 - netPct, (totalBurn / denom) * 100) : 0;
+  const displayPct = targets.calories > 0 ? Math.round((netCalories / denom) * 100) : 0;
 
   return (
     <div
@@ -106,123 +97,112 @@ export function CalorieDashboard({
         }
       }}
       aria-label="查看微营养与饮水详情"
-      className="relative block w-full cursor-pointer rounded-[28px] bg-white px-5 pt-4 pb-5 text-left shadow-[0_2px_20px_rgba(35,40,32,0.04)] transition active:scale-[0.99]"
+      className="relative block w-full cursor-pointer rounded-[26px] border border-[#E5E5EA] bg-white px-5 pt-4 pb-4 text-left shadow-[0_4px_20px_rgba(0,0,0,0.035)] transition active:scale-[0.992]"
     >
-      {/* Subtle Top-Right Water Quick +250 & Detail Hint */}
-      <div className="flex items-center justify-end gap-1.5 text-[11px] font-medium text-stone-400">
-        {isSodiumOver && (
-          <span
-            aria-hidden="true"
-            className="h-1.5 w-1.5 rounded-full bg-[#D97745]"
-          />
-        )}
-        <Droplets className="h-3 w-3 text-[#5B8291]" />
-        <span className="tabular-nums">{waterMl}ml</span>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onQuickDrink();
-          }}
-          className="rounded-full bg-[#EEF5F7] px-2 py-0.5 text-[10px] font-semibold text-[#5B8291] transition active:scale-95"
-        >
-          +250
-        </button>
-        <ChevronRight className="h-3.5 w-3.5 text-stone-300" />
+      {/* Top Row: Monochrome detail link + Clean neutral water control */}
+      <div className="flex items-center justify-between gap-2 text-[11px]">
+        <span className="inline-flex items-center gap-1 font-medium text-stone-500">
+          {isSodiumOver && (
+            <span aria-hidden="true" className="mr-0.5 h-1.5 w-1.5 rounded-full bg-[#D97745]" />
+          )}
+          <span>{isSodiumOver ? '高钠提醒 · 建议补水' : '微营养与饮水'}</span>
+          <ChevronRight className="h-3.5 w-3.5 text-stone-300" />
+        </span>
+
+        <div className="inline-flex items-center overflow-hidden rounded-xl border border-[#E5E5EA] bg-[#F5F5F7]">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-stone-700">
+            <Droplets className="h-3 w-3 text-stone-400" />
+            <span>{waterMl}ml</span>
+          </span>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onQuickDrink();
+            }}
+            className="border-l border-[#E5E5EA] bg-white px-2 py-1 text-[10px] font-bold text-stone-700 transition active:bg-stone-100"
+          >
+            +250
+          </button>
+        </div>
       </div>
 
-      {/* 240° Open Gauge Arc */}
-      <div className="-mt-1 flex flex-col items-center">
-        <div className="relative flex w-full max-w-[240px] flex-col items-center">
-          <svg className="h-[148px] w-[216px]" viewBox="0 0 220 154">
-            <defs>
-              <linearGradient id="dawnArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor={isOver ? '#D97745' : '#234E3E'} />
-                <stop offset="100%" stopColor={isOver ? '#C85A32' : '#4A7C66'} />
-              </linearGradient>
-            </defs>
-            <circle
-              cx="110"
-              cy="102"
-              r={radius}
-              fill="none"
-              stroke="#ECE9E0"
-              strokeWidth="8.5"
-              strokeLinecap="round"
-              strokeDasharray={`${arcLength} ${circumference}`}
-              transform="rotate(150 110 102)"
-            />
-            {progress > 0 && (
-              <circle
-                cx="110"
-                cy="102"
-                r={radius}
-                fill="none"
-                stroke="url(#dawnArcGrad)"
-                strokeWidth="8.5"
-                strokeLinecap="round"
-                strokeDasharray={`${activeLength} ${circumference}`}
-                transform="rotate(150 110 102)"
-                className="transition-all duration-500"
-              />
-            )}
-          </svg>
-
-          <div className="pointer-events-none absolute top-11 inset-x-0 flex flex-col items-center text-center">
-            <span className="text-[11px] font-medium text-stone-400">
-              {isOver ? '今日已略超' : '今日剩余额度'}
-            </span>
+      {/* Editorial Hero Number + Subtle Target */}
+      <div className="mt-3.5 flex items-end justify-between gap-3">
+        <div>
+          <p className="text-xs font-medium text-stone-400">
+            {isOver ? '今日已超出预算' : '今日剩余热量'}
+          </p>
+          <div className="mt-0.5 flex items-baseline gap-1.5 tabular-nums">
             <span
-              className={`mt-0.5 text-[40px] font-bold tracking-tight tabular-nums leading-none ${
+              className={`text-[44px] font-bold tracking-tight leading-none ${
                 isOver ? 'text-[#C85A32]' : 'text-stone-900'
               }`}
             >
               {formatNum(Math.abs(remaining))}
             </span>
-            <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-400">
+            <span className="text-xs font-bold uppercase tracking-widest text-stone-400">
               kcal
             </span>
           </div>
+        </div>
 
-          <div className="-mt-2 flex items-center gap-3 rounded-full bg-[#F7F5F0] px-4 py-1.5 text-[11px] text-stone-500 tabular-nums">
-            <span>
-              摄入 <strong className="font-semibold text-stone-900">{formatNum(totalIntake)}</strong>
-            </span>
-            <span className="text-stone-300">·</span>
-            <span>
-              消耗 <strong className="font-semibold text-[#5B8291]">{formatNum(totalBurn)}</strong>
-            </span>
-            <span className="text-stone-300">·</span>
-            <span>
-              目标 <strong className="font-semibold text-stone-700">{targets.calories}</strong>
-            </span>
-          </div>
+        <div className="text-right tabular-nums">
+          <span
+            className={`inline-block rounded-lg px-2 py-0.5 text-[11px] font-semibold ${
+              isOver
+                ? 'bg-[#FDF1EC] text-[#C85A32]'
+                : 'bg-[#F5F5F7] text-stone-700'
+            }`}
+          >
+            已用 {displayPct}%
+          </span>
+          <p className="mt-1.5 text-[11px] text-stone-400">
+            目标 <strong className="font-semibold text-stone-700">{targets.calories}</strong>
+          </p>
         </div>
       </div>
 
-      {/* 3 Morandi Macro Columns */}
-      <div className="mt-5 grid grid-cols-3 gap-4 border-t border-[#F1EFE9] pt-4">
-        <MacroColumn
-          label="碳水"
-          current={totalCarbs}
-          target={targets.carbs}
-          accentText="text-[#5B8291]"
-          barColor="bg-[#5B8291]"
-        />
-        <MacroColumn
-          label="蛋白"
-          current={totalProtein}
-          target={targets.protein}
-          accentText="text-[#234E3E]"
-          barColor="bg-[#234E3E]"
-        />
-        <MacroColumn
-          label="脂肪"
-          current={totalFat}
-          target={targets.fat}
-          accentText="text-[#D97745]"
-          barColor="bg-[#D97745]"
-        />
+      {/* Single Accent Focal Point: Main Calorie Energy Bar */}
+      <div className="mt-3.5 space-y-2">
+        <div className="flex h-3 w-full gap-0.5 overflow-hidden rounded-lg bg-[#E5E5EA] p-0.5">
+          {netPct > 0 && (
+            <div
+              style={{ width: `${netPct}%` }}
+              className={`h-full rounded-[6px] transition-all duration-500 ${
+                isOver
+                  ? 'bg-gradient-to-r from-[#E07A48] to-[#C85A32]'
+                  : 'bg-gradient-to-r from-[#234E3E] to-[#3B7C64]'
+              }`}
+            />
+          )}
+          {burnBonusPct > 0 && (
+            <div
+              style={{ width: `${burnBonusPct}%` }}
+              title="运动抵扣额度"
+              className="h-full rounded-[6px] bg-stone-400/45 transition-all duration-500"
+            />
+          )}
+        </div>
+
+        <div className="flex items-center justify-between text-[11px] text-stone-400 tabular-nums">
+          <span>
+            饮食摄入 <strong className="font-semibold text-stone-800">{formatNum(totalIntake)}</strong>
+          </span>
+          <span>
+            运动消耗 <strong className="font-semibold text-stone-800">{formatNum(totalBurn)}</strong>
+          </span>
+          <span>
+            净摄入 <strong className="font-semibold text-stone-800">{formatNum(netCalories)}</strong>
+          </span>
+        </div>
+      </div>
+
+      {/* Monochrome Macro Grid (only warns in orange if over target) */}
+      <div className="mt-4 grid grid-cols-3 gap-2.5">
+        <MacroSlot label="碳水" current={totalCarbs} target={targets.carbs} />
+        <MacroSlot label="蛋白" current={totalProtein} target={targets.protein} />
+        <MacroSlot label="脂肪" current={totalFat} target={targets.fat} />
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { ChevronDown, Flame, Utensils } from 'lucide-react';
+import { ChevronDown, Flame } from 'lucide-react';
 import {
   FOOD_PRESETS,
   QUICK_LOG_FOOD_IDS,
@@ -22,6 +22,15 @@ const QUICK_EMOJI: Record<string, string> = {
   'boiled-egg': '🥚',
   'cooked-rice': '🍚',
   'whey-protein': '🥤',
+};
+
+const DISPLAY_MEAL_DOTS: Record<DisplayMealSlot, string> = {
+  breakfast: 'bg-[#E59852]',
+  snack_morning: 'bg-stone-400',
+  lunch: 'bg-[#234E3E]',
+  snack_afternoon: 'bg-stone-400',
+  dinner: 'bg-[#5B8291]',
+  snack_night: 'bg-stone-500',
 };
 
 export type UnifiedLogItem =
@@ -125,7 +134,7 @@ function SwipeToDeleteRow({
   };
 
   return (
-    <div className="relative overflow-hidden rounded-[20px] bg-[#C85A32]">
+    <div className="relative overflow-hidden bg-[#C85A32]">
       {/* Right Revealed Delete Action */}
       <button
         type="button"
@@ -138,14 +147,14 @@ function SwipeToDeleteRow({
         {confirming ? '确认删除' : '删除'}
       </button>
 
-      {/* Foreground Card */}
+      {/* Foreground Row */}
       <div
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
         onClick={handleContentClick}
         style={{ transform: `translateX(${currentOffset}px)` }}
-        className={`relative z-10 flex w-full cursor-pointer items-center gap-3 bg-white p-3.5 shadow-[0_1px_10px_rgba(0,0,0,0.035)] ${
+        className={`relative z-10 flex w-full cursor-pointer items-center gap-3 bg-white px-4 py-3 active:bg-[#F5F5F7] ${
           dragX === null ? 'transition-transform duration-200 ease-out' : ''
         }`}
       >
@@ -187,7 +196,7 @@ export function LogList({
                 key={preset.id}
                 type="button"
                 onClick={() => onQuickLogFood(preset)}
-                className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-xs shadow-[0_1px_6px_rgba(0,0,0,0.04)] transition active:scale-95 active:bg-stone-50"
+                className="inline-flex items-center gap-2 rounded-full border border-[#E5E5EA] bg-white px-3.5 py-2 text-xs shadow-[0_1px_4px_rgba(0,0,0,0.03)] transition active:scale-95 active:bg-[#F5F5F7]"
               >
                 <span aria-hidden="true" className="text-sm leading-none">
                   {emoji}
@@ -215,33 +224,29 @@ export function LogList({
         onTapContent={() => onEditFood(f)}
         onDelete={() => onDeleteFood(f.id)}
       >
-        {f.thumbnail ? (
+        {f.thumbnail && (
           <img
             src={f.thumbnail}
             alt={f.name}
-            className="h-12 w-12 shrink-0 rounded-xl object-cover"
+            className="h-10 w-10 shrink-0 rounded-xl object-cover ring-1 ring-[#E5E5EA]"
           />
-        ) : (
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#EEF4F1] text-[#234E3E]">
-            <Utensils className="h-5 w-5" />
-          </div>
         )}
 
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">
-            <p className="truncate text-sm font-semibold text-stone-900">{f.name}</p>
-            <span className="shrink-0 text-sm font-bold tabular-nums text-stone-900">
+            <p className="truncate text-[14px] font-semibold text-stone-900">{f.name}</p>
+            <span className="shrink-0 text-[14px] font-bold tabular-nums text-stone-900">
               +{formatNum(f.calories)}{' '}
               <span className="text-[11px] font-normal text-stone-400">kcal</span>
             </span>
           </div>
           <div className="mt-1 flex items-center justify-between text-[11px] text-stone-400">
             <span className="tabular-nums">
-              <span className="text-[#5B8291]">碳{formatNum(f.carbs)}g</span> ·{' '}
-              <span className="text-[#234E3E]">蛋{formatNum(f.protein)}g</span> ·{' '}
-              <span className="text-[#D97745]">脂{formatNum(f.fat)}g</span>
+              碳 <span className="font-medium text-stone-600">{formatNum(f.carbs)}g</span> · 蛋{' '}
+              <span className="font-medium text-stone-600">{formatNum(f.protein)}g</span> · 脂{' '}
+              <span className="font-medium text-stone-600">{formatNum(f.fat)}g</span>
             </span>
-            <span>{formatTimeHHMM(f.createdAt)}</span>
+            <span className="tabular-nums">{formatTimeHHMM(f.createdAt)}</span>
           </div>
         </div>
       </SwipeToDeleteRow>
@@ -259,21 +264,21 @@ export function LogList({
         onTapContent={() => onEditExercise(ex)}
         onDelete={() => onDeleteExercise(ex.id)}
       >
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#FDF3EC] text-[#D97745]">
-          <Flame className="h-5 w-5" />
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FDF3EC] text-[#D97745]">
+          <Flame className="h-4 w-4" />
         </div>
 
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">
-            <p className="truncate text-sm font-semibold text-stone-900">{ex.name}</p>
-            <span className="shrink-0 text-sm font-bold tabular-nums text-[#D97745]">
+            <p className="truncate text-[14px] font-semibold text-stone-900">{ex.name}</p>
+            <span className="shrink-0 text-[14px] font-bold tabular-nums text-[#D97745]">
               -{Math.round(ex.calories)}{' '}
               <span className="text-[11px] font-normal text-[#D97745]/70">kcal</span>
             </span>
           </div>
-          <div className="mt-1 flex items-center justify-between text-[11px] text-stone-400">
+          <div className="mt-0.5 flex items-center justify-between text-[11px] text-stone-400">
             <span>运动消耗</span>
-            <span>{formatTimeHHMM(ex.createdAt)}</span>
+            <span className="tabular-nums">{formatTimeHHMM(ex.createdAt)}</span>
           </div>
         </div>
       </SwipeToDeleteRow>
@@ -330,7 +335,7 @@ export function LogList({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between px-1">
-        <h2 className="text-xs font-medium tracking-wide text-stone-400">
+        <h2 className="text-xs font-medium tracking-wide text-stone-500">
           今日流水 ({items.length})
         </h2>
         {activeGroupKeys.length > 0 && (
@@ -344,7 +349,7 @@ export function LogList({
         )}
       </div>
 
-      <div className="space-y-3.5">
+      <div className="space-y-3">
         {DISPLAY_MEAL_SLOTS.map((slotKey) => {
           const list = foodGroups[slotKey];
           if (list.length === 0) return null;
@@ -353,33 +358,40 @@ export function LogList({
           const isCollapsed = Boolean(collapsedGroups[slotKey]);
 
           return (
-            <section key={slotKey} className="space-y-2">
+            <section
+              key={slotKey}
+              className="overflow-hidden rounded-[22px] border border-[#E5E5EA] bg-white shadow-[0_2px_10px_rgba(0,0,0,0.025)]"
+            >
               <button
                 type="button"
                 onClick={() => toggleGroup(slotKey)}
                 aria-expanded={!isCollapsed}
-                className={`flex w-full items-center justify-between text-left transition ${
-                  isCollapsed
-                    ? 'rounded-2xl bg-white/85 px-3.5 py-2.5 shadow-[0_1px_6px_rgba(35,40,32,0.03)] active:scale-[0.99]'
-                    : 'px-1 py-0.5'
+                className={`flex w-full items-center justify-between bg-[#F8F8FA] px-4 py-2.5 text-left transition active:bg-[#F0F0F5] ${
+                  !isCollapsed ? 'border-b border-[#EFEFF4]' : ''
                 }`}
               >
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600">
+                <span className="inline-flex items-center gap-2 text-xs font-semibold text-stone-700">
+                  <span
+                    aria-hidden="true"
+                    className={`h-2 w-2 rounded-full ${DISPLAY_MEAL_DOTS[slotKey]}`}
+                  />
                   <span>{DISPLAY_MEAL_LABELS[slotKey]}</span>
                   <span className="text-[11px] font-normal text-stone-400">
                     ({sorted.length})
                   </span>
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium tabular-nums text-stone-400">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold tabular-nums text-stone-500">
                   <span>+{formatNum(sumKcal)} kcal</span>
                   <ChevronDown
-                    className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                    className={`h-3.5 w-3.5 text-stone-400 transition-transform duration-200 ${
                       isCollapsed ? '-rotate-90' : ''
                     }`}
                   />
                 </span>
               </button>
-              {!isCollapsed && <div className="space-y-2.5">{sorted.map(renderFoodCard)}</div>}
+              {!isCollapsed && (
+                <div className="divide-y divide-[#EFEFF4]">{sorted.map(renderFoodCard)}</div>
+              )}
             </section>
           );
         })}
@@ -392,24 +404,26 @@ export function LogList({
           );
 
           return (
-            <section className="space-y-2">
+            <section
+              key="exercise"
+              className="overflow-hidden rounded-[22px] border border-[#E5E5EA] bg-white shadow-[0_2px_10px_rgba(0,0,0,0.025)]"
+            >
               <button
                 type="button"
                 onClick={() => toggleGroup('exercise')}
                 aria-expanded={!isCollapsed}
-                className={`flex w-full items-center justify-between text-left transition ${
-                  isCollapsed
-                    ? 'rounded-2xl bg-white/85 px-3.5 py-2.5 shadow-[0_1px_6px_rgba(35,40,32,0.03)] active:scale-[0.99]'
-                    : 'px-1 py-0.5'
+                className={`flex w-full items-center justify-between bg-[#F8F8FA] px-4 py-2.5 text-left transition active:bg-[#F0F0F5] ${
+                  !isCollapsed ? 'border-b border-[#EFEFF4]' : ''
                 }`}
               >
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D97745]">
+                <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#D97745]">
+                  <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#D97745]" />
                   <span>运动</span>
                   <span className="text-[11px] font-normal text-[#D97745]/70">
                     ({exerciseEntries.length})
                   </span>
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium tabular-nums text-[#D97745]/80">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold tabular-nums text-[#D97745]">
                   <span>-{sumBurn} kcal</span>
                   <ChevronDown
                     className={`h-3.5 w-3.5 transition-transform duration-200 ${
@@ -419,7 +433,7 @@ export function LogList({
                 </span>
               </button>
               {!isCollapsed && (
-                <div className="space-y-2.5">
+                <div className="divide-y divide-[#EFEFF4]">
                   {[...exerciseEntries]
                     .sort((a, b) => b.createdAt - a.createdAt)
                     .map(renderExerciseCard)}
