@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+﻿import { useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, Flame } from 'lucide-react';
 import {
   FOOD_PRESETS,
@@ -154,7 +154,7 @@ function SwipeToDeleteRow({
         onTouchEnd={handleTouchEnd}
         onClick={handleContentClick}
         style={{ transform: `translateX(${currentOffset}px)` }}
-        className={`relative z-10 flex w-full cursor-pointer items-center gap-3 bg-white px-4 py-3 active:bg-[#F5F5F7] ${
+        className={`relative z-10 flex w-full cursor-pointer items-center gap-3 bg-white px-4 py-3 active:bg-[#F7F7F7] ${
           dragX === null ? 'transition-transform duration-200 ease-out' : ''
         }`}
       >
@@ -196,7 +196,7 @@ export function LogList({
                 key={preset.id}
                 type="button"
                 onClick={() => onQuickLogFood(preset)}
-                className="inline-flex items-center gap-2 rounded-full border border-[#E5E5EA] bg-white px-3.5 py-2 text-xs shadow-[0_1px_4px_rgba(0,0,0,0.03)] transition active:scale-95 active:bg-[#F5F5F7]"
+                className="inline-flex items-center gap-2 rounded-full border border-[#E5E5E5] bg-white px-3.5 py-2 text-xs shadow-[0_1px_4px_rgba(0,0,0,0.03)] transition active:scale-95 active:bg-[#F7F7F7]"
               >
                 <span aria-hidden="true" className="text-sm leading-none">
                   {emoji}
@@ -228,7 +228,7 @@ export function LogList({
           <img
             src={f.thumbnail}
             alt={f.name}
-            className="h-10 w-10 shrink-0 rounded-xl object-cover ring-1 ring-[#E5E5EA]"
+            className="h-10 w-10 shrink-0 rounded-xl object-cover ring-1 ring-[#E5E5E5]"
           />
         )}
 
@@ -360,14 +360,14 @@ export function LogList({
           return (
             <section
               key={slotKey}
-              className="overflow-hidden rounded-[22px] border border-[#E5E5EA] bg-white shadow-[0_2px_10px_rgba(0,0,0,0.025)]"
+              className="overflow-hidden rounded-[22px] border border-[#E5E5E5] bg-white shadow-[0_2px_10px_rgba(0,0,0,0.025)]"
             >
               <button
                 type="button"
                 onClick={() => toggleGroup(slotKey)}
                 aria-expanded={!isCollapsed}
-                className={`flex w-full items-center justify-between bg-[#F8F8FA] px-4 py-2.5 text-left transition active:bg-[#F0F0F5] ${
-                  !isCollapsed ? 'border-b border-[#EFEFF4]' : ''
+                className={`flex w-full items-center justify-between bg-[#F7F7F7] px-4 py-2.5 text-left transition active:bg-[#F0F0F5] ${
+                  !isCollapsed ? 'border-b border-[#ECECEC]' : ''
                 }`}
               >
                 <span className="inline-flex items-center gap-2 text-xs font-semibold text-stone-700">
@@ -390,7 +390,7 @@ export function LogList({
                 </span>
               </button>
               {!isCollapsed && (
-                <div className="divide-y divide-[#EFEFF4]">{sorted.map(renderFoodCard)}</div>
+                <div className="divide-y divide-[#ECECEC]">{sorted.map(renderFoodCard)}</div>
               )}
             </section>
           );
@@ -406,14 +406,14 @@ export function LogList({
           return (
             <section
               key="exercise"
-              className="overflow-hidden rounded-[22px] border border-[#E5E5EA] bg-white shadow-[0_2px_10px_rgba(0,0,0,0.025)]"
+              className="overflow-hidden rounded-[22px] border border-[#E5E5E5] bg-white shadow-[0_2px_10px_rgba(0,0,0,0.025)]"
             >
               <button
                 type="button"
                 onClick={() => toggleGroup('exercise')}
                 aria-expanded={!isCollapsed}
-                className={`flex w-full items-center justify-between bg-[#F8F8FA] px-4 py-2.5 text-left transition active:bg-[#F0F0F5] ${
-                  !isCollapsed ? 'border-b border-[#EFEFF4]' : ''
+                className={`flex w-full items-center justify-between bg-[#F7F7F7] px-4 py-2.5 text-left transition active:bg-[#F0F0F5] ${
+                  !isCollapsed ? 'border-b border-[#ECECEC]' : ''
                 }`}
               >
                 <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#D97745]">
@@ -433,7 +433,7 @@ export function LogList({
                 </span>
               </button>
               {!isCollapsed && (
-                <div className="divide-y divide-[#EFEFF4]">
+                <div className="divide-y divide-[#ECECEC]">
                   {[...exerciseEntries]
                     .sort((a, b) => b.createdAt - a.createdAt)
                     .map(renderExerciseCard)}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 
 const ENCOURAGEMENTS = [
   '每一克干净饮食，都在雕刻未来的轮廓',
@@ -60,7 +60,7 @@ export function SplashScreen() {
       aria-hidden="true"
       onClick={() => setPhase('done')}
       style={{ transitionDuration: `${FADE_MS}ms` }}
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#F7F5F0] bg-[radial-gradient(ellipse_at_top,rgba(217,119,69,0.10),transparent_55%)] transition-opacity ease-out ${
+      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#EDEDED] bg-[radial-gradient(ellipse_at_top,rgba(217,119,69,0.10),transparent_55%)] transition-opacity ease-out ${
         phase === 'fade' ? 'pointer-events-none opacity-0' : 'opacity-100'
       }`}
     >

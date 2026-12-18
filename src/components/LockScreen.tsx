@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Delete, Lock, ScanFace } from 'lucide-react';
 import { verifyBiometricLock } from '../lib/biometrics';
 import { loadPrivacyLock } from '../lib/storage';
@@ -62,7 +62,7 @@ export function LockScreen({ onUnlock }: LockScreenProps) {
   };
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center bg-[#F7F5F0] px-8 text-stone-900">
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center bg-[#EDEDED] px-8 text-stone-900">
       <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#234E3E] text-white shadow-sm">
         <Lock className="h-6 w-6" />
       </div>

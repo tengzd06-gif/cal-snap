@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+﻿import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Calculator, Loader2, Plus, RefreshCw, Sparkles, X } from 'lucide-react';
 import { estimateFoodFromImage } from '../lib/ai';
 import { processFoodImage, type ProcessedImage } from '../lib/image';
@@ -190,7 +190,7 @@ export function SnapReviewModal({
       <form
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[92dvh] w-full max-w-md flex-col rounded-t-[28px] bg-[#F7F5F0] text-stone-900 shadow-2xl sm:rounded-[28px]"
+        className="flex max-h-[92dvh] w-full max-w-md flex-col rounded-t-[28px] bg-[#EDEDED] text-stone-900 shadow-2xl sm:rounded-[28px]"
       >
         <div className="flex items-center justify-between px-5 pt-4 pb-3">
           <div className="flex items-center gap-2">
@@ -244,7 +244,7 @@ export function SnapReviewModal({
                   <button
                     type="button"
                     onClick={() => addImgInputRef.current?.click()}
-                    className="flex h-16 w-16 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-dashed border-stone-300 bg-[#F7F5F0] text-stone-500 transition active:scale-95"
+                    className="flex h-16 w-16 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-dashed border-stone-300 bg-[#EDEDED] text-stone-500 transition active:scale-95"
                   >
                     <Plus className="h-4 w-4" />
                     <span className="text-[9px] font-medium">补拍背面</span>
@@ -288,7 +288,7 @@ export function SnapReviewModal({
                   <button
                     type="button"
                     onClick={() => void runEstimation(images, extraNote)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#F7F5F0] px-2.5 py-1 text-[11px] font-medium text-stone-700 active:scale-95"
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#EDEDED] px-2.5 py-1 text-[11px] font-medium text-stone-700 active:scale-95"
                   >
                     <RefreshCw className="h-3 w-3" />
                     <span>重试</span>
@@ -311,7 +311,7 @@ export function SnapReviewModal({
 
             {/* Quick label portion converter (e.g. 30g -> 68g) */}
             {showScale && (
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F1EFE9] pt-2.5 text-[11px]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#ECECEC] pt-2.5 text-[11px]">
                 <div className="flex items-center gap-1 text-stone-600">
                   <span>按</span>
                   <input
@@ -319,7 +319,7 @@ export function SnapReviewModal({
                     step="any"
                     value={basePortion}
                     onChange={(e) => setBasePortion(e.target.value)}
-                    className="w-12 rounded-lg bg-[#F7F5F0] px-1.5 py-1 text-center font-bold text-stone-900 outline-none"
+                    className="w-12 rounded-lg bg-[#EDEDED] px-1.5 py-1 text-center font-bold text-stone-900 outline-none"
                   />
                   <span>→ 实吃</span>
                   <input
@@ -327,7 +327,7 @@ export function SnapReviewModal({
                     step="any"
                     value={actualPortion}
                     onChange={(e) => setActualPortion(e.target.value)}
-                    className="w-12 rounded-lg bg-[#F7F5F0] px-1.5 py-1 text-center font-bold text-stone-900 outline-none"
+                    className="w-12 rounded-lg bg-[#EDEDED] px-1.5 py-1 text-center font-bold text-stone-900 outline-none"
                   />
                 </div>
                 <button
@@ -353,7 +353,7 @@ export function SnapReviewModal({
                     className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition active:scale-95 ${
                       extraNote.includes(chip)
                         ? 'bg-[#234E3E] text-white'
-                        : 'bg-[#F7F5F0] text-stone-600'
+                        : 'bg-[#EDEDED] text-stone-600'
                     }`}
                   >
                     {chip}
@@ -373,7 +373,7 @@ export function SnapReviewModal({
                     }
                   }}
                   placeholder="补充重量或做法（如：整包68g、无油）"
-                  className="min-w-0 flex-1 rounded-xl bg-[#F7F5F0] px-3 py-2 text-xs text-stone-900 placeholder:text-stone-400 outline-none"
+                  className="min-w-0 flex-1 rounded-xl bg-[#EDEDED] px-3 py-2 text-xs text-stone-900 placeholder:text-stone-400 outline-none"
                 />
                 <button
                   type="button"
@@ -387,7 +387,7 @@ export function SnapReviewModal({
             </div>
           )}
 
-          <div className="divide-y divide-[#F1EFE9] overflow-hidden rounded-[22px] bg-white shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+          <div className="divide-y divide-[#ECECEC] overflow-hidden rounded-[22px] bg-white shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
             <label className="flex items-center justify-between gap-3 px-4 py-3">
               <span className="shrink-0 text-sm text-stone-500">食物名称</span>
               <input
@@ -403,7 +403,7 @@ export function SnapReviewModal({
             <div className="flex items-center justify-between gap-2 px-4 py-3">
               <div className="flex items-center gap-1.5">
                 <span className="text-sm text-stone-500">热量</span>
-                <div className="inline-flex rounded-full bg-[#F7F5F0] p-0.5 text-[10px] font-semibold">
+                <div className="inline-flex rounded-full bg-[#EDEDED] p-0.5 text-[10px] font-semibold">
                   <button
                     type="button"
                     onClick={() => handleSwitchEnergyUnit('kcal')}

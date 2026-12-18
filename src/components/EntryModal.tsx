@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+﻿import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   Camera,
   ChevronLeft,
@@ -97,7 +97,7 @@ export function EntryModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[28px] bg-[#F7F5F0] text-stone-900 shadow-2xl sm:rounded-[28px]"
+        className="flex h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[28px] bg-[#EDEDED] text-stone-900 shadow-2xl sm:rounded-[28px]"
       >
         <div className="relative flex items-center justify-center px-5 pt-4 pb-3">
           {isEditing ? (
@@ -105,7 +105,7 @@ export function EntryModal({
               {state.mode === 'food' ? '编辑饮食卡片' : '编辑运动卡片'}
             </h2>
           ) : (
-            <div className="inline-flex items-center rounded-full bg-[#ECE9E0] p-1">
+            <div className="inline-flex items-center rounded-full bg-[#E5E5E5] p-1">
               <button
                 type="button"
                 onClick={() => setMode('food')}
@@ -418,7 +418,7 @@ function FoodDeckBody({
           {/* 1. Food Macro Breakdown Card (matches clean visual hierarchy) */}
           <div className="rounded-[24px] bg-white p-4 shadow-[0_2px_16px_rgba(35,40,32,0.04)]">
             <div className="flex items-center gap-3.5">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#F7F5F0] text-2xl">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#EDEDED] text-2xl">
                 {getFoodEmoji(selectedPreset.id)}
               </div>
               <div className="min-w-0 flex-1">
@@ -446,7 +446,7 @@ function FoodDeckBody({
             </div>
 
             {/* 3-segment macro energy ratio bar */}
-            <div className="mt-4 flex h-1.5 w-full overflow-hidden rounded-full bg-[#F1EFE9]">
+            <div className="mt-4 flex h-1.5 w-full overflow-hidden rounded-full bg-[#ECECEC]">
               {cPct > 0 && <div className="bg-[#5B8291]" style={{ width: `${cPct}%` }} />}
               {pPct > 0 && <div className="bg-[#234E3E]" style={{ width: `${pPct}%` }} />}
               {fPct > 0 && <div className="bg-[#D97745]" style={{ width: `${fPct}%` }} />}
@@ -668,7 +668,7 @@ function FoodDeckBody({
       <div className="flex-1 overflow-y-auto px-4 py-2">
         {customMode || initial ? (
           <form id="custom-food-form" onSubmit={handleCustomSubmit} className="space-y-3 pt-1">
-            <div className="divide-y divide-[#F1EFE9] overflow-hidden rounded-[22px] bg-white shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+            <div className="divide-y divide-[#ECECEC] overflow-hidden rounded-[22px] bg-white shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
               <label className="flex items-center justify-between gap-3 px-4 py-3.5">
                 <span className="shrink-0 text-sm text-stone-500">名称</span>
                 <input
@@ -684,7 +684,7 @@ function FoodDeckBody({
               <div className="flex items-center justify-between gap-2 px-4 py-3.5">
                 <div className="flex items-center gap-1.5">
                   <span className="text-sm text-stone-500">热量</span>
-                  <div className="inline-flex rounded-full bg-[#F7F5F0] p-0.5 text-[10px] font-semibold">
+                  <div className="inline-flex rounded-full bg-[#EDEDED] p-0.5 text-[10px] font-semibold">
                     <button
                       type="button"
                       onClick={() => {
@@ -839,7 +839,7 @@ function FoodDeckBody({
                       onClose();
                       onTriggerAI();
                     }}
-                    className="inline-flex items-center gap-1 rounded-full bg-[#F7F5F0] px-2.5 py-1 text-[11px] font-medium text-stone-600 active:scale-95"
+                    className="inline-flex items-center gap-1 rounded-full bg-[#EDEDED] px-2.5 py-1 text-[11px] font-medium text-stone-600 active:scale-95"
                   >
                     <Camera className="h-3 w-3" />
                     <span>拍照识别</span>
@@ -858,7 +858,7 @@ function FoodDeckBody({
                       }
                     }}
                     placeholder="如：两个水煮蛋加一杯无糖拿铁"
-                    className="min-w-0 flex-1 rounded-xl bg-[#F7F5F0] px-3 py-2 text-xs text-stone-900 placeholder:text-stone-400 outline-none"
+                    className="min-w-0 flex-1 rounded-xl bg-[#EDEDED] px-3 py-2 text-xs text-stone-900 placeholder:text-stone-400 outline-none"
                   />
                   <button
                     type="button"
@@ -918,7 +918,7 @@ function FoodDeckBody({
                     ) : (
                       <span className="text-xl leading-none">🍽️</span>
                     )}
-                    <span className="rounded-full bg-[#F7F5F0] px-2 py-0.5 text-[10px] text-stone-500">
+                    <span className="rounded-full bg-[#EDEDED] px-2 py-0.5 text-[10px] text-stone-500">
                       一键复记
                     </span>
                   </div>
@@ -948,7 +948,7 @@ function FoodDeckBody({
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-xl leading-none">{getFoodEmoji(preset.id)}</span>
-                    <span className="rounded-full bg-[#F7F5F0] px-2 py-0.5 text-[10px] font-medium text-stone-500">
+                    <span className="rounded-full bg-[#EDEDED] px-2 py-0.5 text-[10px] font-medium text-stone-500">
                       {getGentleTag(preset)}
                     </span>
                   </div>
@@ -1048,7 +1048,7 @@ function WeightDeckBody({
                 key={delta}
                 type="button"
                 onClick={() => adjust(delta)}
-                className="rounded-xl bg-[#F7F5F0] px-3 py-2 text-xs font-semibold tabular-nums text-stone-700 transition active:scale-95"
+                className="rounded-xl bg-[#EDEDED] px-3 py-2 text-xs font-semibold tabular-nums text-stone-700 transition active:scale-95"
               >
                 {delta > 0 ? `+${delta}` : delta}
               </button>
@@ -1288,7 +1288,7 @@ function ExerciseDeckBody({
       <div className="flex-1 overflow-y-auto px-4 py-2">
         {customMode || initial ? (
           <form id="custom-ex-form" onSubmit={handleCustomSubmit} className="space-y-3 pt-1">
-            <div className="divide-y divide-[#F1EFE9] overflow-hidden rounded-[22px] bg-white shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+            <div className="divide-y divide-[#ECECEC] overflow-hidden rounded-[22px] bg-white shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
               <label className="flex items-center justify-between gap-3 px-4 py-3.5">
                 <span className="shrink-0 text-sm text-stone-500">运动项目</span>
                 <input
@@ -1334,7 +1334,7 @@ function ExerciseDeckBody({
                 >
                   <div className="flex items-center justify-between">
                     <Flame className="h-4 w-4 text-[#D97745]" />
-                    <span className="rounded-full bg-[#F7F5F0] px-2 py-0.5 text-[10px] font-medium text-stone-500">
+                    <span className="rounded-full bg-[#EDEDED] px-2 py-0.5 text-[10px] font-medium text-stone-500">
                       {preset.category}
                     </span>
                   </div>

@@ -1,4 +1,4 @@
-import { Flame } from 'lucide-react';
+﻿import { Flame } from 'lucide-react';
 import type { StreakMilestone } from '../lib/streak';
 import { MedalBadge } from './MedalBadge';
 
@@ -22,7 +22,7 @@ export function StreakCelebrateModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xs rounded-[28px] bg-[#F7F5F0] p-6 text-center shadow-2xl animate-[splash-rise_320ms_cubic-bezier(0.2,0.8,0.2,1)_both]"
+        className="w-full max-w-xs rounded-[28px] bg-[#EDEDED] p-6 text-center shadow-2xl animate-[splash-rise_320ms_cubic-bezier(0.2,0.8,0.2,1)_both]"
       >
         <div className="flex flex-col items-center">
           {unlockedMilestone ? (

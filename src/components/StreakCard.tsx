@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+﻿import { useMemo, useState } from 'react';
 import { Award, CalendarDays, Check, ChevronDown, ChevronRight, Flame } from 'lucide-react';
 import type { HeatmapCell, StreakMilestone, StreakSummary } from '../lib/streak';
 import { MedalBadge } from './MedalBadge';
@@ -43,7 +43,7 @@ export function StreakCard({ summary, onJumpToDate, onOpenMedals }: StreakCardPr
       : '记录任意饮食或运动即自动打卡';
 
   return (
-    <div className="space-y-4 rounded-[24px] bg-white p-4 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+    <div className="space-y-4 rounded-[24px] border border-[#E5E5E5] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
       {/* Top Streak Counter */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -51,7 +51,7 @@ export function StreakCard({ summary, onJumpToDate, onOpenMedals }: StreakCardPr
             className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${
               hasStreak
                 ? 'bg-gradient-to-br from-[#FDF3EC] to-[#FAE4D2] text-[#D97745]'
-                : 'bg-[#F7F5F0] text-stone-400'
+                : 'bg-[#EDEDED] text-stone-400'
             }`}
           >
             <Flame className={`h-6 w-6 ${hasStreak ? 'fill-[#D97745]/25' : ''}`} />
@@ -83,7 +83,7 @@ export function StreakCard({ summary, onJumpToDate, onOpenMedals }: StreakCardPr
       </div>
 
       {/* 7-day weekly streak & back-fill strip */}
-      <div className="grid grid-cols-7 gap-1.5 rounded-2xl bg-[#F7F5F0] p-2.5">
+      <div className="grid grid-cols-7 gap-1.5 rounded-2xl bg-[#EDEDED] p-2.5">
         {weekDays.map((day, idx) => {
           const prevChecked = idx > 0 && weekDays[idx - 1].checked;
           const nextChecked = idx < weekDays.length - 1 && weekDays[idx + 1].checked;
@@ -158,7 +158,7 @@ export function StreakCard({ summary, onJumpToDate, onOpenMedals }: StreakCardPr
       </div>
 
       {/* Compact Featured 3-Medal Preview + Gallery Entry */}
-      <div className="space-y-2.5 border-t border-[#F1EFE9] pt-3">
+      <div className="space-y-2.5 border-t border-[#ECECEC] pt-3">
         <button
           type="button"
           onClick={onOpenMedals}
@@ -184,8 +184,8 @@ export function StreakCard({ summary, onJumpToDate, onOpenMedals }: StreakCardPr
                 onClick={onOpenMedals}
                 className={`flex flex-col items-center rounded-2xl px-1.5 py-2.5 text-center transition active:scale-95 ${
                   unlocked
-                    ? 'bg-gradient-to-b from-[#FAF8F4] to-[#F3EFE6] shadow-[0_2px_10px_rgba(35,40,32,0.04)]'
-                    : 'bg-[#F7F5F0]/80'
+                    ? 'bg-gradient-to-b from-[#F7F7F7] to-[#ECECEC] shadow-[0_2px_10px_rgba(35,40,32,0.04)]'
+                    : 'bg-[#EDEDED]/80'
                 }`}
               >
                 <MedalBadge id={ms.id} unlocked={unlocked} size="sm" />
@@ -210,7 +210,7 @@ export function StreakCard({ summary, onJumpToDate, onOpenMedals }: StreakCardPr
       </div>
 
       {/* Expandable 12-week Heatmap */}
-      <div className="border-t border-[#F1EFE9] pt-2.5">
+      <div className="border-t border-[#ECECEC] pt-2.5">
         <button
           type="button"
           onClick={() => setShowHeatmap((v) => !v)}
@@ -228,7 +228,7 @@ export function StreakCard({ summary, onJumpToDate, onOpenMedals }: StreakCardPr
         </button>
 
         {showHeatmap && (
-          <div className="mt-2.5 space-y-2 rounded-2xl bg-[#F7F5F0] p-3">
+          <div className="mt-2.5 space-y-2 rounded-2xl bg-[#EDEDED] p-3">
             <div className="grid grid-cols-12 gap-1">
               {heatmapWeeks.map((week, wIdx) => (
                 <div key={wIdx} className="flex flex-col gap-1">
@@ -239,7 +239,7 @@ export function StreakCard({ summary, onJumpToDate, onOpenMedals }: StreakCardPr
                         ? 'bg-[#234E3E]'
                         : cell.count >= 1
                           ? 'bg-[#D97745]'
-                          : 'bg-[#E5E1D8]';
+                          : 'bg-[#E5E5E5]';
                     const isSelected = selectedCell?.date === cell.date;
 
                     return (
@@ -281,7 +281,7 @@ export function StreakCard({ summary, onJumpToDate, onOpenMedals }: StreakCardPr
 
               <div className="flex items-center gap-1">
                 <span>少</span>
-                <span className="h-2.5 w-2.5 rounded-[2px] bg-[#E5E1D8]" />
+                <span className="h-2.5 w-2.5 rounded-[2px] bg-[#E5E5E5]" />
                 <span className="h-2.5 w-2.5 rounded-[2px] bg-[#D97745]" />
                 <span className="h-2.5 w-2.5 rounded-[2px] bg-[#234E3E]" />
                 <span>多</span>

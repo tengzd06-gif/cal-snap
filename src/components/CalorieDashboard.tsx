@@ -1,4 +1,4 @@
-import { ChevronRight, Droplets } from 'lucide-react';
+﻿import { ChevronRight, Droplets } from 'lucide-react';
 import { formatNum } from '../lib/nutrition';
 import type { MacroTargets } from '../types';
 
@@ -27,7 +27,7 @@ function MacroSlot({ label, current, target }: MacroSlotProps) {
   const isOver = target > 0 && current > target;
 
   return (
-    <div className="rounded-2xl border border-[#EFEFF4] bg-[#F5F5F7] px-3 py-2.5">
+    <div className="rounded-2xl border border-[#ECECEC] bg-[#F7F7F7] px-3 py-2.5">
       <div className="flex items-center justify-between text-[11px]">
         <span className="font-medium text-stone-500">{label}</span>
         <span
@@ -48,7 +48,7 @@ function MacroSlot({ label, current, target }: MacroSlotProps) {
         </span>
         <span className="text-[11px] text-stone-400">/{target}g</span>
       </div>
-      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-[4px] bg-[#E5E5EA]">
+      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-[4px] bg-[#E5E5E5]">
         <div
           className={`h-full rounded-[4px] transition-all duration-300 ${
             isOver ? 'bg-[#C85A32]' : 'bg-stone-800'
@@ -97,7 +97,7 @@ export function CalorieDashboard({
         }
       }}
       aria-label="查看微营养与饮水详情"
-      className="relative block w-full cursor-pointer rounded-[26px] border border-[#E5E5EA] bg-white px-5 pt-4 pb-4 text-left shadow-[0_4px_20px_rgba(0,0,0,0.035)] transition active:scale-[0.992]"
+      className="relative block w-full cursor-pointer rounded-[26px] border border-[#E5E5E5] bg-white px-5 pt-4 pb-4 text-left shadow-[0_4px_20px_rgba(0,0,0,0.035)] transition active:scale-[0.992]"
     >
       {/* Top Row: Monochrome detail link + Clean neutral water control */}
       <div className="flex items-center justify-between gap-2 text-[11px]">
@@ -109,7 +109,7 @@ export function CalorieDashboard({
           <ChevronRight className="h-3.5 w-3.5 text-stone-300" />
         </span>
 
-        <div className="inline-flex items-center overflow-hidden rounded-xl border border-[#E5E5EA] bg-[#F5F5F7]">
+        <div className="inline-flex items-center overflow-hidden rounded-xl border border-[#E5E5E5] bg-[#F7F7F7]">
           <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-stone-700">
             <Droplets className="h-3 w-3 text-stone-400" />
             <span>{waterMl}ml</span>
@@ -120,7 +120,7 @@ export function CalorieDashboard({
               e.stopPropagation();
               onQuickDrink();
             }}
-            className="border-l border-[#E5E5EA] bg-white px-2 py-1 text-[10px] font-bold text-stone-700 transition active:bg-stone-100"
+            className="border-l border-[#E5E5E5] bg-white px-2 py-1 text-[10px] font-bold text-stone-700 transition active:bg-stone-100"
           >
             +250
           </button>
@@ -152,7 +152,7 @@ export function CalorieDashboard({
             className={`inline-block rounded-lg px-2 py-0.5 text-[11px] font-semibold ${
               isOver
                 ? 'bg-[#FDF1EC] text-[#C85A32]'
-                : 'bg-[#F5F5F7] text-stone-700'
+                : 'bg-[#F7F7F7] text-stone-700'
             }`}
           >
             已用 {displayPct}%
@@ -165,7 +165,7 @@ export function CalorieDashboard({
 
       {/* Single Accent Focal Point: Main Calorie Energy Bar */}
       <div className="mt-3.5 space-y-2">
-        <div className="flex h-3 w-full gap-0.5 overflow-hidden rounded-lg bg-[#E5E5EA] p-0.5">
+        <div className="flex h-3 w-full gap-0.5 overflow-hidden rounded-lg bg-[#E5E5E5] p-0.5">
           {netPct > 0 && (
             <div
               style={{ width: `${netPct}%` }}

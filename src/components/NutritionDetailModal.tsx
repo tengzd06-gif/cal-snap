@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { ChevronLeft, Droplets, Sparkles } from 'lucide-react';
 import { streamDailyNutritionAnalysis } from '../lib/ai';
 import { computeSugarTargetG, formatNum } from '../lib/nutrition';
@@ -54,7 +54,7 @@ function MicroRow({
           / {target} {unit}
         </span>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#F1EFE9]">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#ECECEC]">
         <div
           className={`h-full rounded-full transition-all duration-300 ${
             isOver ? 'bg-[#C85A32]' : barColor
@@ -157,7 +157,7 @@ export function NutritionDetailModal({
   return (
     <EdgeSwipeBack
       onBack={onClose}
-      className="fixed inset-0 z-50 flex flex-col bg-[#F7F5F0] text-stone-900"
+      className="fixed inset-0 z-50 flex flex-col bg-[#EDEDED] text-stone-900"
     >
       <div className="mx-auto flex h-full w-full max-w-md flex-col">
         <header className="flex items-center justify-between px-5 pt-[max(1rem,calc(0.5rem+env(safe-area-inset-top)))] pb-3">
@@ -231,7 +231,7 @@ export function NutritionDetailModal({
               </span>
             </div>
 
-            <div className="h-2 w-full overflow-hidden rounded-full bg-[#F1EFE9]">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-[#ECECEC]">
               <div
                 className="h-full rounded-full bg-[#5B8291] transition-all duration-300"
                 style={{ width: `${waterPct}%` }}
@@ -250,7 +250,7 @@ export function NutritionDetailModal({
                   key={delta}
                   type="button"
                   onClick={() => void onSetWater(Math.max(0, waterMl + delta))}
-                  className="rounded-xl bg-[#F7F5F0] py-2 text-xs font-semibold tabular-nums text-stone-700 transition active:scale-95"
+                  className="rounded-xl bg-[#EDEDED] py-2 text-xs font-semibold tabular-nums text-stone-700 transition active:scale-95"
                 >
                   {delta > 0 ? `+${delta}` : delta}
                 </button>
@@ -258,7 +258,7 @@ export function NutritionDetailModal({
             </div>
 
             <div className="flex items-center gap-2 pt-0.5">
-              <div className="flex flex-1 items-center justify-between rounded-xl bg-[#F7F5F0] px-3 py-2">
+              <div className="flex flex-1 items-center justify-between rounded-xl bg-[#EDEDED] px-3 py-2">
                 <span className="text-xs text-stone-400">自定义总量</span>
                 <div className="flex items-baseline gap-1">
                   <input
@@ -306,7 +306,7 @@ export function NutritionDetailModal({
             </div>
 
             {analyzing && !streamText ? (
-              <div className="space-y-2.5 rounded-2xl bg-[#F7F5F0] p-4">
+              <div className="space-y-2.5 rounded-2xl bg-[#EDEDED] p-4">
                 <div className="flex items-center gap-2 text-xs font-medium text-[#234E3E]">
                   <span className="relative flex h-2.5 w-2.5">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#234E3E] opacity-50" />
@@ -315,13 +315,13 @@ export function NutritionDetailModal({
                   <span className="animate-pulse">正在结合今日营养数据思考...</span>
                 </div>
                 <div className="space-y-2 pt-1">
-                  <div className="h-2.5 w-4/5 animate-pulse rounded-full bg-[#E6E2D8]" />
-                  <div className="h-2.5 w-full animate-pulse rounded-full bg-[#E6E2D8]" />
-                  <div className="h-2.5 w-3/4 animate-pulse rounded-full bg-[#E6E2D8]" />
+                  <div className="h-2.5 w-4/5 animate-pulse rounded-full bg-[#E5E5E5]" />
+                  <div className="h-2.5 w-full animate-pulse rounded-full bg-[#E5E5E5]" />
+                  <div className="h-2.5 w-3/4 animate-pulse rounded-full bg-[#E5E5E5]" />
                 </div>
               </div>
             ) : streamText ? (
-              <div className="rounded-2xl bg-[#F7F5F0] p-3.5">
+              <div className="rounded-2xl bg-[#EDEDED] p-3.5">
                 <p className="whitespace-pre-line text-xs leading-relaxed text-stone-700">
                   {streamText}
                   {analyzing && (

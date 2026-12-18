@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent } from 'react';
+﻿import { useEffect, useState, type ChangeEvent } from 'react';
 import {
   Activity,
   BookOpen,
@@ -430,7 +430,7 @@ export function SettingsModal({
               />
 
               {/* Group 1: Core Profile & AI */}
-              <div className="divide-y divide-[#F1EFE9] overflow-hidden rounded-[22px] bg-white shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+              <div className="divide-y divide-[#ECECEC] overflow-hidden rounded-[22px] border border-[#E5E5E5] bg-white shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
                 <MenuRow
                   icon={<User className="h-4 w-4 text-[#234E3E]" />}
                   title="身体档案与目标"
@@ -453,7 +453,7 @@ export function SettingsModal({
               </div>
 
               {/* Group 2: Data & Privacy */}
-              <div className="divide-y divide-[#F1EFE9] overflow-hidden rounded-[22px] bg-white shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+              <div className="divide-y divide-[#ECECEC] overflow-hidden rounded-[22px] border border-[#E5E5E5] bg-white shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
                 <MenuRow
                   icon={<Database className="h-4 w-4 text-stone-600" />}
                   title="本地数据与备份"
@@ -472,7 +472,7 @@ export function SettingsModal({
               </div>
 
               {/* Group 3: Help & About */}
-              <div className="divide-y divide-[#F1EFE9] overflow-hidden rounded-[22px] bg-white shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+              <div className="divide-y divide-[#ECECEC] overflow-hidden rounded-[22px] border border-[#E5E5E5] bg-white shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
                 <MenuRow
                   icon={<BookOpen className="h-4 w-4 text-[#234E3E]" />}
                   title="使用指南与 API 教程"
@@ -491,7 +491,7 @@ export function SettingsModal({
           {view === 'profile' && (
             <div className="space-y-4">
               {/* Scientific Offline TDEE & Goal Rate Calculator */}
-              <div className="rounded-[24px] bg-white p-4 shadow-[0_2px_12px_rgba(35,40,32,0.03)] space-y-3">
+              <div className="rounded-[24px] border border-[#E5E5E5] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.025)] space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <Calculator className="h-4 w-4 text-[#234E3E]" />
@@ -500,7 +500,7 @@ export function SettingsModal({
                   <button
                     type="button"
                     onClick={() => setShowTdee((v) => !v)}
-                    className="inline-flex items-center gap-1 rounded-full bg-[#F7F5F0] px-3 py-1 text-xs font-semibold text-[#234E3E]"
+                    className="inline-flex items-center gap-1 rounded-full bg-[#EDEDED] px-3 py-1 text-xs font-semibold text-[#234E3E]"
                   >
                     <span>{showTdee ? '收起' : '调整档案重算'}</span>
                     {showTdee ? (
@@ -511,7 +511,7 @@ export function SettingsModal({
                   </button>
                 </div>
 
-                <div className="space-y-1.5 rounded-2xl bg-[#F7F5F0] p-3.5 text-xs">
+                <div className="space-y-1.5 rounded-2xl bg-[#EDEDED] p-3.5 text-xs">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-[#234E3E]">
                       {weightKg}kg → {targetWeightKg}kg · {targetWeeks}周
@@ -531,7 +531,7 @@ export function SettingsModal({
                 </div>
 
                 {showTdee && (
-                  <div className="space-y-3 rounded-2xl bg-[#F7F5F0] p-3.5">
+                  <div className="space-y-3 rounded-2xl bg-[#EDEDED] p-3.5">
                     <div className="grid grid-cols-2 gap-2.5">
                       <label className="block space-y-1">
                         <span className="text-[11px] text-stone-500">目标体重 (kg)</span>
@@ -620,7 +620,7 @@ export function SettingsModal({
                 )}
               </div>
 
-              <div className="rounded-[24px] bg-white p-4 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+              <div className="rounded-[24px] border border-[#E5E5E5] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
                 <div>
                   <p className="text-[11px] text-stone-400">当前每日执行预算</p>
                   <p className="text-2xl font-bold tabular-nums text-[#234E3E]">
@@ -630,7 +630,7 @@ export function SettingsModal({
                 </div>
 
                 <div className="mt-3.5 space-y-1.5">
-                  <div className="flex h-2 w-full overflow-hidden rounded-full bg-[#F1EFE9]">
+                  <div className="flex h-2 w-full overflow-hidden rounded-full bg-[#ECECEC]">
                     <div className="bg-[#5B8291]" style={{ width: `${carbsPct}%` }} />
                     <div className="bg-[#234E3E]" style={{ width: `${proteinPct}%` }} />
                     <div className="bg-[#D97745]" style={{ width: `${fatPct}%` }} />
@@ -642,7 +642,7 @@ export function SettingsModal({
                   </div>
                 </div>
 
-                <div className="mt-4 divide-y divide-[#F1EFE9] border-t border-[#F1EFE9]">
+                <div className="mt-4 divide-y divide-[#ECECEC] border-t border-[#ECECEC]">
                   <label className="flex items-center justify-between py-3">
                     <span className="text-xs text-stone-500">当前体重 (kg)</span>
                     <input
@@ -665,7 +665,7 @@ export function SettingsModal({
                     />
                   </label>
                   <div className="grid grid-cols-3 gap-2 pt-3">
-                    <label className="rounded-xl bg-[#F7F5F0] px-3 py-2">
+                    <label className="rounded-xl bg-[#EDEDED] px-3 py-2">
                       <span className="block text-[10px] font-semibold text-[#5B8291]">
                         碳水 (g)
                       </span>
@@ -678,7 +678,7 @@ export function SettingsModal({
                         className="mt-0.5 w-full bg-transparent text-sm font-bold tabular-nums outline-none"
                       />
                     </label>
-                    <label className="rounded-xl bg-[#F7F5F0] px-3 py-2">
+                    <label className="rounded-xl bg-[#EDEDED] px-3 py-2">
                       <span className="block text-[10px] font-semibold text-[#234E3E]">
                         蛋白 (g)
                       </span>
@@ -691,7 +691,7 @@ export function SettingsModal({
                         className="mt-0.5 w-full bg-transparent text-sm font-bold tabular-nums outline-none"
                       />
                     </label>
-                    <label className="rounded-xl bg-[#F7F5F0] px-3 py-2">
+                    <label className="rounded-xl bg-[#EDEDED] px-3 py-2">
                       <span className="block text-[10px] font-semibold text-[#D97745]">
                         脂肪 (g)
                       </span>
@@ -707,7 +707,7 @@ export function SettingsModal({
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 pt-2">
-                    <label className="rounded-xl bg-[#F7F5F0] px-3 py-2">
+                    <label className="rounded-xl bg-[#EDEDED] px-3 py-2">
                       <span className="block text-[10px] font-medium text-stone-500">
                         钠上限 (mg)
                       </span>
@@ -720,7 +720,7 @@ export function SettingsModal({
                         className="mt-0.5 w-full bg-transparent text-sm font-bold tabular-nums outline-none"
                       />
                     </label>
-                    <label className="rounded-xl bg-[#F7F5F0] px-3 py-2">
+                    <label className="rounded-xl bg-[#EDEDED] px-3 py-2">
                       <span className="block text-[10px] font-medium text-stone-500">
                         钾目标 (mg)
                       </span>
@@ -733,7 +733,7 @@ export function SettingsModal({
                         className="mt-0.5 w-full bg-transparent text-sm font-bold tabular-nums outline-none"
                       />
                     </label>
-                    <label className="rounded-xl bg-[#F7F5F0] px-3 py-2">
+                    <label className="rounded-xl bg-[#EDEDED] px-3 py-2">
                       <span className="block text-[10px] font-medium text-stone-500">
                         纤维 (g)
                       </span>
@@ -746,7 +746,7 @@ export function SettingsModal({
                         className="mt-0.5 w-full bg-transparent text-sm font-bold tabular-nums outline-none"
                       />
                     </label>
-                    <label className="rounded-xl bg-[#F7F5F0] px-3 py-2">
+                    <label className="rounded-xl bg-[#EDEDED] px-3 py-2">
                       <span className="block text-[10px] font-medium text-stone-500">
                         糖上限 (g · 5%热量)
                       </span>
@@ -779,8 +779,8 @@ export function SettingsModal({
 
           {view === 'ai' && (
             <div className="space-y-4">
-              <div className="space-y-3 rounded-[24px] bg-white p-4 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
-                <label className="flex items-center justify-between gap-3 rounded-xl bg-[#F7F5F0] px-3.5 py-2.5">
+              <div className="space-y-3 rounded-[24px] border border-[#E5E5E5] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
+                <label className="flex items-center justify-between gap-3 rounded-xl bg-[#EDEDED] px-3.5 py-2.5">
                   <span className="shrink-0 text-xs text-stone-500">服务商</span>
                   <select
                     value={settings.presetId}
@@ -795,7 +795,7 @@ export function SettingsModal({
                   </select>
                 </label>
 
-                <div className="flex items-center justify-between gap-2 rounded-xl bg-[#F7F5F0] px-3.5 py-2.5">
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-[#EDEDED] px-3.5 py-2.5">
                   <span className="shrink-0 text-xs text-stone-500">API Key</span>
                   <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
                     <input
@@ -819,7 +819,7 @@ export function SettingsModal({
                   </div>
                 </div>
 
-                <label className="flex items-center justify-between gap-3 rounded-xl bg-[#F7F5F0] px-3.5 py-2.5">
+                <label className="flex items-center justify-between gap-3 rounded-xl bg-[#EDEDED] px-3.5 py-2.5">
                   <span className="shrink-0 text-xs text-stone-500">Base URL</span>
                   <input
                     type="url"
@@ -833,7 +833,7 @@ export function SettingsModal({
                   />
                 </label>
 
-                <label className="flex items-center justify-between gap-3 rounded-xl bg-[#F7F5F0] px-3.5 py-2.5">
+                <label className="flex items-center justify-between gap-3 rounded-xl bg-[#EDEDED] px-3.5 py-2.5">
                   <span className="shrink-0 text-xs text-stone-500">视觉模型</span>
                   <input
                     type="text"
@@ -899,7 +899,7 @@ export function SettingsModal({
           {view === 'usage' && (
             <div className="space-y-4">
               <div className="grid grid-cols-3 gap-2.5">
-                <div className="rounded-[20px] bg-white p-3.5 text-center shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                <div className="rounded-[20px] bg-white p-3.5 text-center shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
                   <p className="text-[11px] text-stone-400">今日</p>
                   <p className="mt-1 text-xl font-bold tabular-nums text-stone-900">
                     {usage.todayCount}
@@ -909,7 +909,7 @@ export function SettingsModal({
                     {formatTokenCount(todayTokens)} tok
                   </p>
                 </div>
-                <div className="rounded-[20px] bg-white p-3.5 text-center shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                <div className="rounded-[20px] bg-white p-3.5 text-center shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
                   <p className="text-[11px] text-stone-400">本月</p>
                   <p className="mt-1 text-xl font-bold tabular-nums text-[#234E3E]">
                     {usage.monthCount}
@@ -919,7 +919,7 @@ export function SettingsModal({
                     {formatTokenCount(monthTokens)} tok
                   </p>
                 </div>
-                <div className="rounded-[20px] bg-white p-3.5 text-center shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                <div className="rounded-[20px] bg-white p-3.5 text-center shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
                   <p className="text-[11px] text-stone-400">累计</p>
                   <p className="mt-1 text-xl font-bold tabular-nums text-[#5B8291]">
                     {usage.totalCount}
@@ -932,7 +932,7 @@ export function SettingsModal({
               </div>
 
               {/* Token Breakdown & Optional Price Estimator */}
-              <div className="space-y-3 rounded-[22px] bg-white p-4 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+              <div className="space-y-3 rounded-[22px] border border-[#E5E5E5] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-stone-500">本月输入 / 输出 Token</span>
                   <span className="font-semibold tabular-nums text-stone-800">
@@ -941,7 +941,7 @@ export function SettingsModal({
                   </span>
                 </div>
 
-                <label className="flex items-center justify-between gap-3 rounded-xl bg-[#F7F5F0] px-3.5 py-2.5">
+                <label className="flex items-center justify-between gap-3 rounded-xl bg-[#EDEDED] px-3.5 py-2.5">
                   <span className="text-xs text-stone-600">参考单价 (元 / 百万Token)</span>
                   <input
                     type="number"
@@ -990,22 +990,22 @@ export function SettingsModal({
 
           {view === 'backup' && (
             <div className="space-y-4">
-              <div className="rounded-[24px] bg-white p-4 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+              <div className="rounded-[24px] border border-[#E5E5E5] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
                 <p className="text-xs font-medium text-stone-400">当前设备已存储</p>
                 <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded-xl bg-[#F7F5F0] py-2.5">
+                  <div className="rounded-xl bg-[#EDEDED] py-2.5">
                     <div className="text-lg font-bold tabular-nums text-stone-900">
                       {logCounts.food}
                     </div>
                     <div className="text-[11px] text-stone-400">饮食记录</div>
                   </div>
-                  <div className="rounded-xl bg-[#F7F5F0] py-2.5">
+                  <div className="rounded-xl bg-[#EDEDED] py-2.5">
                     <div className="text-lg font-bold tabular-nums text-stone-900">
                       {logCounts.exercise}
                     </div>
                     <div className="text-[11px] text-stone-400">运动记录</div>
                   </div>
-                  <div className="rounded-xl bg-[#F7F5F0] py-2.5">
+                  <div className="rounded-xl bg-[#EDEDED] py-2.5">
                     <div className="text-lg font-bold tabular-nums text-stone-900">
                       {logCounts.weight}
                     </div>
@@ -1018,12 +1018,12 @@ export function SettingsModal({
                 <button
                   type="button"
                   onClick={handleExport}
-                  className="flex items-center justify-center gap-1.5 rounded-2xl bg-white py-3.5 text-xs font-semibold text-[#234E3E] shadow-[0_2px_12px_rgba(35,40,32,0.03)] active:scale-95"
+                  className="flex items-center justify-center gap-1.5 rounded-2xl bg-white py-3.5 text-xs font-semibold text-[#234E3E] shadow-[0_2px_10px_rgba(0,0,0,0.025)] active:scale-95"
                 >
                   <Download className="h-4 w-4" />
                   <span>导出 JSON 备份</span>
                 </button>
-                <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl bg-white py-3.5 text-xs font-semibold text-[#234E3E] shadow-[0_2px_12px_rgba(35,40,32,0.03)] active:scale-95">
+                <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl bg-white py-3.5 text-xs font-semibold text-[#234E3E] shadow-[0_2px_10px_rgba(0,0,0,0.025)] active:scale-95">
                   <Upload className="h-4 w-4" />
                   <span>导入 JSON 恢复</span>
                   <input
@@ -1049,12 +1049,12 @@ export function SettingsModal({
 
           {view === 'lock' && (
             <div className="space-y-4">
-              <div className="space-y-3 rounded-[24px] bg-white p-4 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+              <div className="space-y-3 rounded-[24px] border border-[#E5E5E5] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
                 <p className="text-xs leading-relaxed text-stone-500">
                   可选功能（默认关闭）。开启后每次打开「拍卡」需输入 4 位数字密码，适合防止他人借用手机时看到体重与饮食记录。
                 </p>
 
-                <label className="flex items-center justify-between rounded-xl bg-[#F7F5F0] px-3.5 py-3">
+                <label className="flex items-center justify-between rounded-xl bg-[#EDEDED] px-3.5 py-3">
                   <span className="text-xs font-medium text-stone-700">4 位数字密码</span>
                   <input
                     type="password"
@@ -1093,7 +1093,7 @@ export function SettingsModal({
               </div>
 
               {/* Biometric / Face ID Card */}
-              <div className="space-y-3 rounded-[24px] bg-white p-4 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+              <div className="space-y-3 rounded-[24px] border border-[#E5E5E5] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-2.5">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF4F1] text-[#234E3E]">
@@ -1124,7 +1124,7 @@ export function SettingsModal({
                           type="button"
                           disabled={bioLoading}
                           onClick={() => void handleToggleBiometric(false)}
-                          className="flex-1 rounded-xl bg-[#F7F5F0] py-2.5 text-xs font-semibold text-stone-600 transition active:scale-95 disabled:opacity-50"
+                          className="flex-1 rounded-xl bg-[#EDEDED] py-2.5 text-xs font-semibold text-stone-600 transition active:scale-95 disabled:opacity-50"
                         >
                           关闭面容
                         </button>
@@ -1156,14 +1156,14 @@ export function SettingsModal({
 
           {view === 'guide' && (
             <div className="space-y-3">
-              <div className="rounded-[22px] bg-white p-4 space-y-1.5 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+              <div className="rounded-[22px] border border-[#E5E5E5] bg-white p-4 space-y-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
                 <h3 className="text-sm font-bold text-[#234E3E]">1. 配置 AI 识图引擎（获取 API Key）</h3>
                 <p className="text-xs leading-relaxed text-stone-500">
                   进入「我的 → AI 识图引擎」选择服务商预设并粘贴 API Key：
                 </p>
                 <ul className="space-y-1 pl-3.5 text-xs leading-relaxed text-stone-500 list-disc">
                   <li>
-                    <strong className="text-stone-700">国内直连推荐（硅基流动 SiliconFlow）</strong>：注册后在控制台创建 API Key，模型选择 <code className="rounded bg-[#F7F5F0] px-1">Qwen/Qwen2.5-VL-72B-Instruct</code> 或视觉系列模型即可。
+                    <strong className="text-stone-700">国内直连推荐（硅基流动 SiliconFlow）</strong>：注册后在控制台创建 API Key，模型选择 <code className="rounded bg-[#EDEDED] px-1">Qwen/Qwen2.5-VL-72B-Instruct</code> 或视觉系列模型即可。
                   </li>
                   <li>
                     <strong className="text-stone-700">Gemini / OpenAI 兼容接口</strong>：支持在 Base URL 填写任意 OpenAI 兼容中转地址与模型名，填完可点「测试连接」验证。
@@ -1171,14 +1171,14 @@ export function SettingsModal({
                 </ul>
               </div>
 
-              <div className="rounded-[22px] bg-white p-4 space-y-1.5 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+              <div className="rounded-[22px] border border-[#E5E5E5] bg-white p-4 space-y-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
                 <h3 className="text-sm font-bold text-[#234E3E]">2. 拍餐食与包装袋如何更精准</h3>
                 <ul className="space-y-1 pl-3.5 text-xs leading-relaxed text-stone-500 list-disc">
                   <li>
                     <strong className="text-stone-700">多图联合识别（正面 + 背面）</strong>：拍零食或预包装食品时，可先拍正面净含量，在确认页点「+ 补拍背面」或从相册一次多选（最多 3 张），AI 会结合净含量与成分表基准自动折算整包热量。
                   </li>
                   <li>
-                    <strong className="text-stone-700">千焦（kJ）与份量折算</strong>：确认页与手写录入的热量旁均可一键切换 <code className="rounded bg-[#F7F5F0] px-1">kcal / kJ</code>（按 1 kcal = 4.184 kJ 自动换算）；点「份量折算」可直接按包装基准（如 30g）折算成实际吃掉的克数（如 68g）。
+                    <strong className="text-stone-700">千焦（kJ）与份量折算</strong>：确认页与手写录入的热量旁均可一键切换 <code className="rounded bg-[#EDEDED] px-1">kcal / kJ</code>（按 1 kcal = 4.184 kJ 自动换算）；点「份量折算」可直接按包装基准（如 30g）折算成实际吃掉的克数（如 68g）。
                   </li>
                   <li>
                     <strong className="text-stone-700">日常菜品拍摄技巧</strong>：45° 斜拍看清菜品厚度并带入筷子/勺子作尺度参照，觉得油脂猜偏时可用下方烹饪标签（无油/水煮/重油外卖）点「重算」。
@@ -1186,28 +1186,28 @@ export function SettingsModal({
                 </ul>
               </div>
 
-              <div className="rounded-[22px] bg-white p-4 space-y-1.5 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+              <div className="rounded-[22px] border border-[#E5E5E5] bg-white p-4 space-y-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
                 <h3 className="text-sm font-bold text-[#234E3E]">3. 今日仪表盘、饮水与 AI 流式点评</h3>
                 <p className="text-xs leading-relaxed text-stone-500">
                   支持 1 位小数精度展示（如 322.3 kcal），三大营养素超标后会如实显示大于 100% 的比例。点主卡片右上角 <strong className="text-stone-700">+250</strong> 可直接记一杯水；点卡片本体可进入微营养与饮水详情（追踪钠、钾、膳食纤维及按总热量 5% 推算的糖上限），并可按需触发 AI 流式点评下一餐。
                 </p>
               </div>
 
-              <div className="rounded-[22px] bg-white p-4 space-y-1.5 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+              <div className="rounded-[22px] border border-[#E5E5E5] bg-white p-4 space-y-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
                 <h3 className="text-sm font-bold text-[#234E3E]">4. 「饮食」模板、我的方案与 AI 定制</h3>
                 <p className="text-xs leading-relaxed text-stone-500">
                   底栏「饮食」内置 16+8 轻断食、高蛋白增肌、碳循环模板；支持把「今日流水」一键存为「我的方案」或新建空白方案；所有方案支持调整参考总热量及碳/蛋/脂克数等比缩放，单餐内支持删减、拍照识餐、从「最近常吃」读取或手写加食材。AI 定制支持后台生成，等待期间可切去其他页面操作。
                 </p>
               </div>
 
-              <div className="rounded-[22px] bg-white p-4 space-y-1.5 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+              <div className="rounded-[22px] border border-[#E5E5E5] bg-white p-4 space-y-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
                 <h3 className="text-sm font-bold text-[#234E3E]">5. 手势操作与添加到桌面全屏</h3>
                 <p className="text-xs leading-relaxed text-stone-500">
                   流水卡片支持<strong className="text-stone-700">左滑两段确认删除</strong>；「我的」二级子页与详情页支持<strong className="text-stone-700">从屏幕最左边缘向右滑动返回</strong>。iPhone/iPad 请用 Safari 点底部分享 →「添加到主屏幕」；Android 用 Chrome/Edge 菜单 →「安装应用」。
                 </p>
               </div>
 
-              <div className="rounded-[22px] bg-white p-4 space-y-1.5 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+              <div className="rounded-[22px] border border-[#E5E5E5] bg-white p-4 space-y-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
                 <h3 className="text-sm font-bold text-[#234E3E]">6. 数据备份与防丢失（必读）</h3>
                 <p className="text-xs leading-relaxed text-stone-500">
                   拍卡没有任何后端服务器，所有记录与 API Key 均存储在当前设备浏览器本地。清理浏览器缓存、卸载浏览器或更换设备会导致数据清空，请定期到「我的 → 本地数据与备份」导出 JSON 文件妥善保存。
@@ -1235,7 +1235,7 @@ export function SettingsModal({
 
           {view === 'about' && (
             <div className="space-y-3">
-              <div className="rounded-[24px] bg-white p-5 space-y-2.5 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+              <div className="rounded-[24px] border border-[#E5E5E5] bg-white p-5 space-y-2.5 shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
                 <h3 className="text-base font-bold text-[#234E3E]">拍卡 CalSnap · v1.0.0</h3>
                 <p className="text-xs leading-relaxed text-stone-500">
                   面向手机端优先的极简热量、营养、饮水与体重记录 PWA 工具。坚持零后端、无会员、无广告，所有数据仅保存在当前设备本地（localStorage + IndexedDB），AI 请求由浏览器直连你自填的 API。
@@ -1258,7 +1258,7 @@ export function SettingsModal({
     return (
       <EdgeSwipeBack
         onBack={() => setView('menu')}
-        className="fixed inset-0 z-50 flex flex-col bg-[#F7F5F0] text-stone-900"
+        className="fixed inset-0 z-50 flex flex-col bg-[#EDEDED] text-stone-900"
       >
         {headerAndContent}
       </EdgeSwipeBack>
@@ -1289,7 +1289,7 @@ function MenuRow({
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-center justify-between px-4 py-3.5 text-left transition active:bg-[#F7F5F0]"
+      className="flex w-full items-center justify-between px-4 py-3.5 text-left transition active:bg-[#EDEDED]"
     >
       <div className="flex items-center gap-3">
         {icon}

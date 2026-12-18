@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+﻿import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import {
   BookmarkPlus,
   CalendarPlus,
@@ -588,11 +588,11 @@ export function DietPage({
   };
 
   const renderCalorieScaleBar = () => (
-    <div className="mt-2.5 space-y-2 border-t border-[#F1EFE9] pt-2.5">
+    <div className="mt-2.5 space-y-2 border-t border-[#ECECEC] pt-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-[11px] text-stone-500">
           <span>参考总热量</span>
-          <div className="flex items-center gap-1 rounded-xl bg-[#F7F5F0] px-2.5 py-1">
+          <div className="flex items-center gap-1 rounded-xl bg-[#EDEDED] px-2.5 py-1">
             <input
               type="number"
               min="400"
@@ -642,7 +642,7 @@ export function DietPage({
                 });
                 setUnalignedMap((prev) => ({ ...prev, [planScopeKey]: true }));
               }}
-              className="rounded-full bg-[#F7F5F0] px-2.5 py-1 text-[10px] font-medium text-stone-500"
+              className="rounded-full bg-[#EDEDED] px-2.5 py-1 text-[10px] font-medium text-stone-500"
             >
               看原版
             </button>
@@ -651,7 +651,7 @@ export function DietPage({
       </div>
 
       <div className="grid grid-cols-3 gap-2">
-        <label className="flex items-center justify-between rounded-xl bg-[#F7F5F0] px-2.5 py-1.5 text-[11px]">
+        <label className="flex items-center justify-between rounded-xl bg-[#EDEDED] px-2.5 py-1.5 text-[11px]">
           <span className="font-semibold text-[#5B8291]">碳水</span>
           <span className="flex items-baseline gap-0.5">
             <input
@@ -665,7 +665,7 @@ export function DietPage({
           </span>
         </label>
 
-        <label className="flex items-center justify-between rounded-xl bg-[#F7F5F0] px-2.5 py-1.5 text-[11px]">
+        <label className="flex items-center justify-between rounded-xl bg-[#EDEDED] px-2.5 py-1.5 text-[11px]">
           <span className="font-semibold text-[#234E3E]">蛋白</span>
           <span className="flex items-baseline gap-0.5">
             <input
@@ -679,7 +679,7 @@ export function DietPage({
           </span>
         </label>
 
-        <label className="flex items-center justify-between rounded-xl bg-[#F7F5F0] px-2.5 py-1.5 text-[11px]">
+        <label className="flex items-center justify-between rounded-xl bg-[#EDEDED] px-2.5 py-1.5 text-[11px]">
           <span className="font-semibold text-[#D97745]">脂肪</span>
           <span className="flex items-baseline gap-0.5">
             <input
@@ -703,7 +703,7 @@ export function DietPage({
         return (
           <div
             key={meal.id}
-            className="flex items-center justify-between gap-3 rounded-[22px] bg-white px-4 py-3.5 shadow-[0_2px_12px_rgba(35,40,32,0.03)]"
+            className="flex items-center justify-between gap-3 rounded-[22px] border border-[#E5E5E5] bg-white px-4 py-3.5 shadow-[0_2px_10px_rgba(0,0,0,0.025)]"
           >
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
@@ -729,7 +729,7 @@ export function DietPage({
               <button
                 type="button"
                 onClick={() => openMealEditor(meal, customPlanId)}
-                className="inline-flex items-center gap-1 rounded-full bg-[#F7F5F0] px-2.5 py-1 text-[11px] font-semibold text-[#234E3E] transition active:scale-95"
+                className="inline-flex items-center gap-1 rounded-full bg-[#EDEDED] px-2.5 py-1 text-[11px] font-semibold text-[#234E3E] transition active:scale-95"
               >
                 <Plus className="h-3 w-3" />
                 <span>改食/导入</span>
@@ -754,7 +754,7 @@ export function DietPage({
           </h1>
         </div>
 
-        <div className="inline-flex shrink-0 items-center rounded-full bg-[#ECE9E0] p-1">
+        <div className="inline-flex shrink-0 items-center rounded-full bg-[#E5E5E5] p-1">
           <button
             type="button"
             onClick={() => setSection('templates')}
@@ -832,7 +832,7 @@ export function DietPage({
               </div>
             )}
 
-            <div className="rounded-[24px] bg-white p-4 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+            <div className="rounded-[24px] border border-[#E5E5E5] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <span className="text-[11px] font-semibold text-[#D97745]">
@@ -853,7 +853,7 @@ export function DietPage({
                       )
                     }
                     title="复制到我的方案自由修改"
-                    className="inline-flex items-center gap-1 rounded-full bg-[#F7F5F0] px-2.5 py-1.5 text-[11px] font-semibold text-stone-600 transition active:scale-95"
+                    className="inline-flex items-center gap-1 rounded-full bg-[#EDEDED] px-2.5 py-1.5 text-[11px] font-semibold text-stone-600 transition active:scale-95"
                   >
                     <BookmarkPlus className="h-3.5 w-3.5" />
                     <span>另存</span>
@@ -901,7 +901,7 @@ export function DietPage({
             </div>
 
             {customPlans.length === 0 ? (
-              <div className="rounded-[24px] bg-white p-6 text-center shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+              <div className="rounded-[24px] border border-[#E5E5E5] bg-white p-6 text-center shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
                 <p className="text-sm font-semibold text-stone-800">还没有自定义方案</p>
                 <p className="mt-1 text-xs text-stone-400">
                   点上方「存今日流水为方案」或「新建空白方案」，也可以在模板库/AI 定制里点「另存」。
@@ -934,7 +934,7 @@ export function DietPage({
 
                 {activeCustomPlan && (
                   <>
-                    <div className="rounded-[24px] bg-white p-4 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                    <div className="rounded-[24px] border border-[#E5E5E5] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
                           <span className="text-[11px] font-medium text-stone-400">
@@ -946,7 +946,7 @@ export function DietPage({
                                 type="text"
                                 value={planTitleDraft}
                                 onChange={(e) => setPlanTitleDraft(e.target.value)}
-                                className="w-full rounded-xl bg-[#F7F5F0] px-2.5 py-1 text-sm font-bold text-stone-900 outline-none"
+                                className="w-full rounded-xl bg-[#EDEDED] px-2.5 py-1 text-sm font-bold text-stone-900 outline-none"
                               />
                               <button
                                 type="button"
@@ -1031,7 +1031,7 @@ export function DietPage({
 
         {section === 'ai' && (
           <>
-            <div className="space-y-3 rounded-[24px] bg-white p-4 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+            <div className="space-y-3 rounded-[24px] border border-[#E5E5E5] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
               <button
                 type="button"
                 onClick={() => setWizardOpen((v) => !v)}
@@ -1064,7 +1064,7 @@ export function DietPage({
                           className={`rounded-full px-3 py-1 text-[11px] font-medium transition ${
                             goalChoice === opt
                               ? 'bg-[#234E3E] text-white'
-                              : 'bg-[#F7F5F0] text-stone-600'
+                              : 'bg-[#EDEDED] text-stone-600'
                           }`}
                         >
                           {opt}
@@ -1090,7 +1090,7 @@ export function DietPage({
                             className={`rounded-full px-3 py-1 text-[11px] font-medium transition ${
                               active
                                 ? 'bg-[#234E3E] text-white'
-                                : 'bg-[#F7F5F0] text-stone-600'
+                                : 'bg-[#EDEDED] text-stone-600'
                             }`}
                           >
                             {opt}
@@ -1111,7 +1111,7 @@ export function DietPage({
                           className={`rounded-full px-3 py-1 text-[11px] font-medium transition ${
                             scheduleChoice === opt
                               ? 'bg-[#234E3E] text-white'
-                              : 'bg-[#F7F5F0] text-stone-600'
+                              : 'bg-[#EDEDED] text-stone-600'
                           }`}
                         >
                           {opt}
@@ -1131,7 +1131,7 @@ export function DietPage({
                           className={`rounded-full px-3 py-1 text-[11px] font-medium transition ${
                             trainingChoice === opt
                               ? 'bg-[#D97745] text-white'
-                              : 'bg-[#F7F5F0] text-stone-600'
+                              : 'bg-[#EDEDED] text-stone-600'
                           }`}
                         >
                           {opt}
@@ -1157,7 +1157,7 @@ export function DietPage({
                             className={`rounded-full px-3 py-1 text-[11px] font-medium transition ${
                               active
                                 ? 'bg-[#5B8291] text-white'
-                                : 'bg-[#F7F5F0] text-stone-600'
+                                : 'bg-[#EDEDED] text-stone-600'
                             }`}
                           >
                             {opt}
@@ -1172,7 +1172,7 @@ export function DietPage({
                     value={extraNote}
                     onChange={(e) => setExtraNote(e.target.value)}
                     placeholder="其他补充（可选），如：预算25元内、不爱吃水煮鸡胸"
-                    className="w-full rounded-2xl bg-[#F7F5F0] px-3.5 py-2.5 text-xs text-stone-800 placeholder:text-stone-400 outline-none"
+                    className="w-full rounded-2xl bg-[#EDEDED] px-3.5 py-2.5 text-xs text-stone-800 placeholder:text-stone-400 outline-none"
                   />
 
                   {aiError && <p className="text-xs text-[#C85A32]">{aiError}</p>}
@@ -1210,7 +1210,7 @@ export function DietPage({
 
             {aiPlan && (
               <>
-                <div className="rounded-[24px] bg-white p-4 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                <div className="rounded-[24px] border border-[#E5E5E5] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <span className="text-[11px] font-semibold text-[#5B8291]">
@@ -1230,7 +1230,7 @@ export function DietPage({
                             activeMeals,
                           )
                         }
-                        className="inline-flex items-center gap-1 rounded-full bg-[#F7F5F0] px-2.5 py-1.5 text-[11px] font-semibold text-stone-600"
+                        className="inline-flex items-center gap-1 rounded-full bg-[#EDEDED] px-2.5 py-1.5 text-[11px] font-semibold text-stone-600"
                       >
                         <BookmarkPlus className="h-3.5 w-3.5" />
                         <span>另存</span>
@@ -1264,7 +1264,7 @@ export function DietPage({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[28px] bg-[#F7F5F0] text-stone-900 shadow-2xl sm:rounded-[28px]"
+            className="flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[28px] bg-[#EDEDED] text-stone-900 shadow-2xl sm:rounded-[28px]"
           >
             <div className="flex items-center justify-between px-5 pt-4 pb-2">
               <div className="min-w-0 flex-1 pr-3">
@@ -1302,7 +1302,7 @@ export function DietPage({
                     </div>
 
                     <div className="flex shrink-0 items-center gap-1.5">
-                      <div className="flex items-center gap-1 rounded-xl bg-[#F7F5F0] px-2 py-1">
+                      <div className="flex items-center gap-1 rounded-xl bg-[#EDEDED] px-2 py-1">
                         <input
                           type="number"
                           min="0"
@@ -1356,7 +1356,7 @@ export function DietPage({
                 </button>
 
                 {addFoodOpen && (
-                  <div className="mt-2.5 space-y-3 border-t border-[#F1EFE9] pt-2.5">
+                  <div className="mt-2.5 space-y-3 border-t border-[#ECECEC] pt-2.5">
                     {/* Photo AI quick add */}
                     <div className="space-y-1.5">
                       <input
@@ -1431,7 +1431,7 @@ export function DietPage({
                         value={foodQuery}
                         onChange={(e) => setFoodQuery(e.target.value)}
                         placeholder="搜索食卡库添加（如：鸡蛋、米饭、牛肉）"
-                        className="w-full rounded-xl bg-[#F7F5F0] py-2 pr-3 pl-8 text-xs text-stone-900 placeholder:text-stone-400 outline-none"
+                        className="w-full rounded-xl bg-[#EDEDED] py-2 pr-3 pl-8 text-xs text-stone-900 placeholder:text-stone-400 outline-none"
                       />
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -1449,7 +1449,7 @@ export function DietPage({
                       ))}
                     </div>
 
-                    <div className="space-y-2 border-t border-[#F1EFE9] pt-2.5">
+                    <div className="space-y-2 border-t border-[#ECECEC] pt-2.5">
                       <p className="text-[10px] font-medium text-stone-400">或手写自添一项</p>
                       <div className="grid grid-cols-5 gap-1.5">
                         <input
@@ -1457,7 +1457,7 @@ export function DietPage({
                           value={manualName}
                           onChange={(e) => setManualName(e.target.value)}
                           placeholder="食物名称（如：鸡腿饭）"
-                          className="col-span-3 rounded-xl bg-[#F7F5F0] px-2.5 py-2 text-[11px] outline-none"
+                          className="col-span-3 rounded-xl bg-[#EDEDED] px-2.5 py-2 text-[11px] outline-none"
                         />
                         <input
                           type="number"
@@ -1465,7 +1465,7 @@ export function DietPage({
                           value={manualKcal}
                           onChange={(e) => setManualKcal(e.target.value)}
                           placeholder="热量 kcal"
-                          className="col-span-2 rounded-xl bg-[#F7F5F0] px-2.5 py-2 text-[11px] outline-none"
+                          className="col-span-2 rounded-xl bg-[#EDEDED] px-2.5 py-2 text-[11px] outline-none"
                         />
                       </div>
                       <div className="grid grid-cols-4 gap-1.5">
@@ -1475,7 +1475,7 @@ export function DietPage({
                           value={manualCarbs}
                           onChange={(e) => setManualCarbs(e.target.value)}
                           placeholder="碳水 g"
-                          className="rounded-xl bg-[#F7F5F0] px-2 py-2 text-[11px] outline-none"
+                          className="rounded-xl bg-[#EDEDED] px-2 py-2 text-[11px] outline-none"
                         />
                         <input
                           type="number"
@@ -1483,7 +1483,7 @@ export function DietPage({
                           value={manualProtein}
                           onChange={(e) => setManualProtein(e.target.value)}
                           placeholder="蛋白 g"
-                          className="rounded-xl bg-[#F7F5F0] px-2 py-2 text-[11px] outline-none"
+                          className="rounded-xl bg-[#EDEDED] px-2 py-2 text-[11px] outline-none"
                         />
                         <input
                           type="number"
@@ -1491,7 +1491,7 @@ export function DietPage({
                           value={manualFat}
                           onChange={(e) => setManualFat(e.target.value)}
                           placeholder="脂肪 g"
-                          className="rounded-xl bg-[#F7F5F0] px-2 py-2 text-[11px] outline-none"
+                          className="rounded-xl bg-[#EDEDED] px-2 py-2 text-[11px] outline-none"
                         />
                         <button
                           type="button"

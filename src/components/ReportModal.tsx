@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, Flame, Scale, Utensils } from 'lucide-react';
 import { getLogsInDateRange } from '../lib/db';
 import { getTodayDateString } from '../lib/storage';
@@ -115,12 +115,12 @@ function ReceiptDivider() {
     <div className="relative flex h-5 items-center bg-white">
       <span
         aria-hidden="true"
-        className="absolute -left-2.5 h-5 w-5 rounded-full bg-[#F7F5F0]"
+        className="absolute -left-2.5 h-5 w-5 rounded-full bg-[#EDEDED]"
       />
-      <div className="mx-4 w-full border-t border-dashed border-[#E5E1D8]" />
+      <div className="mx-4 w-full border-t border-dashed border-[#E5E5E5]" />
       <span
         aria-hidden="true"
-        className="absolute -right-2.5 h-5 w-5 rounded-full bg-[#F7F5F0]"
+        className="absolute -right-2.5 h-5 w-5 rounded-full bg-[#EDEDED]"
       />
     </div>
   );
@@ -391,7 +391,7 @@ export function ReportModal({
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
-      ctx.fillStyle = '#F7F5F0';
+      ctx.fillStyle = '#EDEDED';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       // Connected white ticket card
@@ -405,7 +405,7 @@ export function ReportModal({
       ctx.fill();
       ctx.fillRect(44, 88, 662, 28);
 
-      ctx.fillStyle = '#F7F5F0';
+      ctx.fillStyle = '#EDEDED';
       ctx.font = '600 22px system-ui, -apple-system, sans-serif';
       ctx.fillText(`健康${tab === 'month' ? '月报' : '周报'}  ${period.label}`, 76, 91);
       ctx.fillText('拍卡 CalSnap', 540, 91);
@@ -429,7 +429,7 @@ export function ReportModal({
         const w = tag.length * 20 + 28;
         drawRoundedRect(ctx, tagX, 278, w, 36, 10);
         ctx.fill();
-        ctx.fillStyle = '#F7F5F0';
+        ctx.fillStyle = '#EDEDED';
         ctx.font = '600 17px system-ui, -apple-system, sans-serif';
         ctx.fillText(tag, tagX + 14, 302);
         tagX += w + 12;
@@ -545,7 +545,7 @@ export function ReportModal({
     <div className="flex flex-1 flex-col pb-24 text-stone-900">
       {/* Top Switcher */}
       <div className="relative flex items-center justify-center px-5 pt-[max(0.875rem,calc(0.5rem+env(safe-area-inset-top)))] pb-2">
-          <div className="inline-flex items-center rounded-full bg-[#ECE9E0] p-1">
+          <div className="inline-flex items-center rounded-full bg-[#E5E5E5] p-1">
             <button
               type="button"
               onClick={() => setTab('week')}
@@ -603,10 +603,10 @@ export function ReportModal({
           )}
 
           {/* Continuous Connected Long Receipt Ticket */}
-          <div className="overflow-hidden rounded-[26px] bg-white shadow-[0_4px_24px_rgba(35,40,32,0.06)]">
+          <div className="overflow-hidden rounded-[26px] border border-[#E5E5E5] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.04)]">
             {/* Section 1: Banner + Dot-Matrix Persona */}
             <div
-              className="flex items-center justify-between px-4 py-2.5 text-xs font-medium text-[#F7F5F0]"
+              className="flex items-center justify-between px-4 py-2.5 text-xs font-medium text-[#EDEDED]"
               style={{
                 backgroundColor: '#234E3E',
                 backgroundImage:
@@ -681,7 +681,7 @@ export function ReportModal({
                   {persona.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-r-md border-l-4 border-[#4A7C66] bg-stone-900 px-3 py-1 text-[11px] font-semibold text-[#F7F5F0] shadow-xs"
+                      className="rounded-r-md border-l-4 border-[#4A7C66] bg-stone-900 px-3 py-1 text-[11px] font-semibold text-[#EDEDED] shadow-xs"
                     >
                       {tag}
                     </span>
@@ -746,7 +746,7 @@ export function ReportModal({
                 <span>饮食与运动记录</span>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 rounded-2xl bg-[#F7F5F0] p-3 text-center">
+              <div className="grid grid-cols-3 gap-2 rounded-2xl bg-[#EDEDED] p-3 text-center">
                 <div>
                   <p className="text-[10px] text-stone-400">打卡 / 达标</p>
                   <p className="mt-0.5 text-sm font-bold tabular-nums text-stone-900">
@@ -795,7 +795,7 @@ export function ReportModal({
                           className={`flex flex-col items-center justify-center rounded-xl py-1 transition ${
                             isFuture
                               ? 'opacity-30'
-                              : 'active:scale-95 active:bg-[#F7F5F0]'
+                              : 'active:scale-95 active:bg-[#EDEDED]'
                           }`}
                         >
                           <span
@@ -822,7 +822,7 @@ export function ReportModal({
                   </div>
                 </div>
               ) : (
-                <div className="mt-3 divide-y divide-[#F1EFE9]">
+                <div className="mt-3 divide-y divide-[#ECECEC]">
                   {daysList.map((d, idx) => {
                     const isFuture = d.ymd > todayStr;
                     const summary = dayMap.get(d.ymd);
@@ -835,7 +835,7 @@ export function ReportModal({
                           onSelectDate(d.ymd);
                           onClose();
                         }}
-                        className="flex w-full items-center justify-between py-2.5 text-left transition active:bg-[#F7F5F0] disabled:opacity-35"
+                        className="flex w-full items-center justify-between py-2.5 text-left transition active:bg-[#EDEDED] disabled:opacity-35"
                       >
                         <div>
                           <span className="text-xs font-semibold text-stone-900">

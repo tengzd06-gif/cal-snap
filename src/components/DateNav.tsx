@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+﻿import { useMemo, useState } from 'react';
 import { Calendar, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { getTodayDateString } from '../lib/storage';
 
@@ -104,7 +104,7 @@ export function DateNav({ selectedDate, onChangeDate }: DateNavProps) {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-t-[28px] bg-[#F7F5F0] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-stone-900 shadow-2xl sm:rounded-[28px]"
+            className="w-full max-w-md rounded-t-[28px] bg-[#EDEDED] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-stone-900 shadow-2xl sm:rounded-[28px]"
           >
             <div className="flex items-center justify-between pb-3">
               <div className="flex items-center gap-2">
@@ -184,7 +184,7 @@ export function DateNav({ selectedDate, onChangeDate }: DateNavProps) {
                           ? 'bg-[#234E3E] text-white'
                           : isFuture
                             ? 'text-stone-300'
-                            : 'text-stone-800 active:bg-[#F7F5F0]'
+                            : 'text-stone-800 active:bg-[#EDEDED]'
                       }`}
                     >
                       {cell.day}

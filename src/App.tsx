@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+﻿import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { BarChart3, Camera, Flame, Home, Image as ImageIcon, Plus, Scale, User, UtensilsCrossed } from 'lucide-react';
 import { CalorieDashboard } from './components/CalorieDashboard';
 import { DateNav } from './components/DateNav';
@@ -285,7 +285,7 @@ export default function App() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-[#F2F2F7] text-stone-900">
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-[#EDEDED] text-stone-900">
       <SplashScreen />
 
       {activeTab === 'today' && (
@@ -310,7 +310,7 @@ export default function App() {
                 className={`inline-flex h-9 items-center gap-1 rounded-full border px-2.5 text-xs font-bold tabular-nums shadow-[0_1px_6px_rgba(0,0,0,0.03)] transition active:scale-95 ${
                   streakSummary.todayChecked
                     ? 'border-[#F2D3BC] bg-[#FDF3EC] text-[#D97745]'
-                    : 'border-[#E5E5EA] bg-white text-stone-500'
+                    : 'border-[#E5E5E5] bg-white text-stone-500'
                 }`}
               >
                 <Flame
@@ -363,10 +363,10 @@ export default function App() {
                     setFabOpen(false);
                     setEntryModal({ mode: 'weight' });
                   }}
-                  className="inline-flex items-center gap-2.5 rounded-2xl border border-[#E5E5EA] bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 shadow-lg transition active:scale-95"
+                  className="inline-flex items-center gap-2.5 rounded-2xl border border-[#E5E5E5] bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 shadow-lg transition active:scale-95"
                 >
                   <span>记体重</span>
-                  <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#F5F5F7] text-stone-700">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#F7F7F7] text-stone-700">
                     <Scale className="h-3.5 w-3.5" />
                   </span>
                 </button>
@@ -377,7 +377,7 @@ export default function App() {
                     setFabOpen(false);
                     setEntryModal({ mode: 'exercise' });
                   }}
-                  className="inline-flex items-center gap-2.5 rounded-2xl border border-[#E5E5EA] bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 shadow-lg transition active:scale-95"
+                  className="inline-flex items-center gap-2.5 rounded-2xl border border-[#E5E5E5] bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 shadow-lg transition active:scale-95"
                 >
                   <span>记运动</span>
                   <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#FDF3EC] text-[#D97745]">
@@ -391,10 +391,10 @@ export default function App() {
                     setFabOpen(false);
                     setEntryModal({ mode: 'food' });
                   }}
-                  className="inline-flex items-center gap-2.5 rounded-2xl border border-[#E5E5EA] bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 shadow-lg transition active:scale-95"
+                  className="inline-flex items-center gap-2.5 rounded-2xl border border-[#E5E5E5] bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 shadow-lg transition active:scale-95"
                 >
                   <span>记饮食</span>
-                  <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#F5F5F7] text-[#234E3E]">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#F7F7F7] text-[#234E3E]">
                     <UtensilsCrossed className="h-3.5 w-3.5" />
                   </span>
                 </button>
@@ -414,7 +414,7 @@ export default function App() {
               {!fabOpen && (
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-[1px] rounded-full bg-gradient-to-b from-white via-white/30 to-[#E5E5EA]/40"
+                  className="pointer-events-none absolute inset-[1px] rounded-full bg-gradient-to-b from-white via-white/30 to-[#E5E5E5]/40"
                 />
               )}
               <Plus

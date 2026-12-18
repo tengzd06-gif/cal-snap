@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Award, Download, Sparkles, X } from 'lucide-react';
 import type { StreakMilestone, StreakSummary } from '../lib/streak';
 import { MedalBadge } from './MedalBadge';
@@ -45,7 +45,7 @@ export function MedalGalleryView({ summary }: MedalGalleryViewProps) {
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
-      ctx.fillStyle = '#F7F5F0';
+      ctx.fillStyle = '#EDEDED';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       ctx.fillStyle = '#234E3E';
@@ -74,7 +74,7 @@ export function MedalGalleryView({ summary }: MedalGalleryViewProps) {
         const y = 278 + row * 114;
         const unlocked = Boolean(ms.unlockedAt);
 
-        ctx.fillStyle = unlocked ? '#FFFFFF' : '#ECE9E0';
+        ctx.fillStyle = unlocked ? '#FFFFFF' : '#E5E5E5';
         ctx.beginPath();
         ctx.roundRect(x, y, 206, 98, 20);
         ctx.fill();
@@ -97,13 +97,13 @@ export function MedalGalleryView({ summary }: MedalGalleryViewProps) {
           const cx = 48 + wIdx * 55;
           const cy = heatmapTop + 28 + dIdx * 34;
           if (cell.isFuture) {
-            ctx.fillStyle = '#ECE9E0';
+            ctx.fillStyle = '#E5E5E5';
           } else if (cell.count >= 3) {
             ctx.fillStyle = '#234E3E';
           } else if (cell.count >= 1) {
             ctx.fillStyle = '#D97745';
           } else {
-            ctx.fillStyle = '#E5E1D8';
+            ctx.fillStyle = '#E5E5E5';
           }
           ctx.beginPath();
           ctx.roundRect(cx, cy, 42, 24, 6);
@@ -178,7 +178,7 @@ export function MedalGalleryView({ summary }: MedalGalleryViewProps) {
   return (
     <div className="space-y-4">
       {/* Collection Hero Summary */}
-      <div className="rounded-[24px] bg-white p-4 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+      <div className="rounded-[24px] border border-[#E5E5E5] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-[11px] font-semibold tracking-wider text-stone-400 uppercase">
@@ -199,7 +199,7 @@ export function MedalGalleryView({ summary }: MedalGalleryViewProps) {
           </button>
         </div>
 
-        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#F1EFE9]">
+        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#ECECEC]">
           <div
             style={{ width: `${progressPct}%` }}
             className="h-full rounded-full bg-gradient-to-r from-[#234E3E] to-[#D97745] transition-all duration-500"
@@ -221,7 +221,7 @@ export function MedalGalleryView({ summary }: MedalGalleryViewProps) {
               className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
                 filter === key
                   ? 'bg-[#234E3E] text-white'
-                  : 'bg-[#F7F5F0] text-stone-500'
+                  : 'bg-[#EDEDED] text-stone-500'
               }`}
             >
               {label}
@@ -266,7 +266,7 @@ export function MedalGalleryView({ summary }: MedalGalleryViewProps) {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-xs rounded-[28px] bg-[#F7F5F0] p-6 text-center shadow-2xl animate-[splash-rise_260ms_cubic-bezier(0.2,0.8,0.2,1)_both]"
+            className="relative w-full max-w-xs rounded-[28px] bg-[#EDEDED] p-6 text-center shadow-2xl animate-[splash-rise_260ms_cubic-bezier(0.2,0.8,0.2,1)_both]"
           >
             <button
               type="button"
@@ -293,7 +293,7 @@ export function MedalGalleryView({ summary }: MedalGalleryViewProps) {
             <p className="mt-2 text-[10px] text-stone-400">拖动 3D 旋转把玩 · 轻点翻看背面铭文</p>
 
             <div className="mt-2.5 flex items-center justify-center gap-1.5">
-              <span className="rounded-full bg-[#EFECE4] px-2 py-0.5 text-[10px] font-semibold text-stone-600">
+              <span className="rounded-full bg-[#ECECEC] px-2 py-0.5 text-[10px] font-semibold text-stone-600">
                 {inspectMedal.code}
               </span>
               <span className="rounded-full bg-[#EEF4F1] px-2 py-0.5 text-[10px] font-semibold text-[#234E3E]">

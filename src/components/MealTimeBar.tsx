@@ -1,4 +1,4 @@
-import { Clock } from 'lucide-react';
+﻿import { Clock } from 'lucide-react';
 import { MEAL_OPTIONS } from '../lib/mealTime';
 import type { MealType } from '../types';
 
@@ -22,7 +22,7 @@ export function MealTimeBar({
   return (
     <div className="flex items-center justify-between gap-2">
       {mealType && onChangeMealType ? (
-        <div className="flex items-center gap-1 rounded-full bg-[#F7F5F0] p-1">
+        <div className="flex items-center gap-1 rounded-full bg-[#EDEDED] p-1">
           {MEAL_OPTIONS.map((opt) => (
             <button
               key={opt.id}
@@ -40,7 +40,7 @@ export function MealTimeBar({
         <span className="text-xs font-medium text-stone-500">记录时间</span>
       )}
 
-      <label className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#F7F5F0] px-2.5 py-1 text-xs font-semibold tabular-nums text-stone-700">
+      <label className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#EDEDED] px-2.5 py-1 text-xs font-semibold tabular-nums text-stone-700">
         <Clock className="h-3 w-3 text-stone-400" />
         <input
           type="time"
