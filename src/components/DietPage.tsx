@@ -290,16 +290,25 @@ export function DietPage({
 
   const baseTotals = useMemo(() => sumMealsTotals(rawMeals), [rawMeals]);
   const isUnaligned = Boolean(unalignedMap[planScopeKey]);
+
+  // Distinct calorie multiplier per template goal so Cut < Low-Carb < Bulk < High-Carb
+  const recommendedCaloriesForScope = useMemo(() => {
+    const base = targets.calories;
+    if (section !== 'templates') return base;
+    if (modeId === 'if16_8') return Math.max(1200, Math.round(base * 0.78));
+    if (modeId === 'bulk') return Math.round(base >= 2600 ? base : base * 1.05);
+    if (activeVariant.id === 'cc-high') return Math.round(base * 1.1);
+    if (activeVariant.id === 'cc-low') return Math.max(1200, Math.round(base * 0.85));
+    if (activeVariant.id === 'cc-zero') return Math.max(1100, Math.round(base * 0.7));
+    return base;
+  }, [section, modeId, activeVariant.id, targets.calories]);
+
+  // When auto-aligning, scale ONLY by calories to preserve each mode's unique macro ratio!
   const activeDraft: CustomMacroDraft | undefined =
     customDraftMap[planScopeKey] ??
     (isUnaligned || rawMeals.length === 0
       ? undefined
-      : {
-          calories: String(targets.calories),
-          carbs: String(targets.carbs),
-          protein: String(targets.protein),
-          fat: String(targets.fat),
-        });
+      : { calories: String(recommendedCaloriesForScope) });
 
   const activeMeals = useMemo(
     () => scaleDietMeals(rawMeals, baseTotals, activeDraft),
@@ -331,10 +340,7 @@ export function DietPage({
       ...prev,
       [planScopeKey]: {
         ...(prev[planScopeKey] ?? {
-          calories: String(targets.calories),
-          carbs: String(targets.carbs),
-          protein: String(targets.protein),
-          fat: String(targets.fat),
+          calories: String(recommendedCaloriesForScope),
         }),
         [field]: value,
       },
