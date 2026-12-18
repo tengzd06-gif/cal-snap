@@ -313,7 +313,7 @@ async function streamChatCompletion(
       body: JSON.stringify({
         model,
         temperature: options.temperature ?? 0.4,
-        max_tokens: options.maxTokens ?? 1800,
+        max_tokens: options.maxTokens ?? 8192,
         stream: true,
         messages,
       }),
@@ -438,7 +438,7 @@ async function streamChatCompletion(
       body: JSON.stringify({
         model,
         temperature: options.temperature ?? 0.4,
-        max_tokens: Math.max(4096, options.maxTokens ?? 4096),
+        max_tokens: Math.max(8192, options.maxTokens ?? 8192),
         stream: false,
         messages,
       }),
@@ -494,7 +494,7 @@ export async function streamDailyNutritionAnalysis(
     ],
     settings,
     onChunk,
-    { temperature: 0.3, maxTokens: 1500 },
+    { temperature: 0.3, maxTokens: 8192 },
   );
 }
 
@@ -520,7 +520,7 @@ export async function streamAIChat(
 
   return streamChatCompletion(messages, settings, onChunk, {
     temperature: 0.45,
-    maxTokens: 4096,
+    maxTokens: 8192,
   });
 }
 
