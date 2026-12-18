@@ -349,49 +349,123 @@ async function streamChatCompletion(
   const reader = res.body.getReader();
   const decoder = new TextDecoder('utf-8');
   let buffer = '';
+  let rawFull = '';
   let accumulated = '';
   let recordedUsage = false;
+
+  const processLine = (rawLine: string) => {
+    const line = rawLine.trim();
+    if (!line.startsWith('data:')) return;
+    const payload = line.slice(5).trim();
+    if (!payload || payload === '[DONE]') return;
+
+    try {
+      const chunk = JSON.parse(payload) as {
+        choices?: Array<{
+          delta?: { content?: string };
+          message?: { content?: string };
+        }>;
+        usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
+      };
+      const delta = chunk.choices?.[0]?.delta?.content ?? chunk.choices?.[0]?.message?.content;
+      if (typeof delta === 'string' && delta.length > 0) {
+        accumulated += delta;
+        onChunk(accumulated);
+      }
+      if (chunk.usage && !recordedUsage) {
+        recordedUsage = true;
+        recordAIUsage({
+          promptTokens: chunk.usage.prompt_tokens,
+          completionTokens: chunk.usage.completion_tokens,
+          totalTokens: chunk.usage.total_tokens,
+        });
+      }
+    } catch {
+      // Ignore partial/malformed SSE chunk
+    }
+  };
 
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
-    buffer += decoder.decode(value, { stream: true });
+    const textChunk = decoder.decode(value, { stream: true });
+    rawFull += textChunk;
+    buffer += textChunk;
 
     const lines = buffer.split('\n');
     buffer = lines.pop() ?? '';
-
     for (const rawLine of lines) {
-      const line = rawLine.trim();
-      if (!line.startsWith('data:')) continue;
-      const payload = line.slice(5).trim();
-      if (!payload || payload === '[DONE]') continue;
+      processLine(rawLine);
+    }
+  }
+  if (buffer.trim()) {
+    processLine(buffer);
+  }
 
-      try {
-        const chunk = JSON.parse(payload) as {
-          choices?: Array<{ delta?: { content?: string } }>;
-          usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
-        };
-        const delta = chunk.choices?.[0]?.delta?.content;
-        if (typeof delta === 'string' && delta.length > 0) {
-          accumulated += delta;
-          onChunk(accumulated);
-        }
-        if (chunk.usage && !recordedUsage) {
+  // Some proxies send plain JSON without `data:` prefix even when stream=true
+  if (!accumulated.trim() && rawFull.trim().startsWith('{')) {
+    try {
+      const data = JSON.parse(rawFull) as {
+        choices?: Array<{ message?: { content?: string } }>;
+        usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
+      };
+      const fallbackText = data.choices?.[0]?.message?.content?.trim() ?? '';
+      if (fallbackText) {
+        accumulated = fallbackText;
+        onChunk(accumulated);
+        if (data.usage && !recordedUsage) {
           recordedUsage = true;
           recordAIUsage({
-            promptTokens: chunk.usage.prompt_tokens,
-            completionTokens: chunk.usage.completion_tokens,
-            totalTokens: chunk.usage.total_tokens,
+            promptTokens: data.usage.prompt_tokens,
+            completionTokens: data.usage.completion_tokens,
+            totalTokens: data.usage.total_tokens,
           });
         }
-      } catch {
-        // Ignore partial/malformed SSE chunk
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  // Automatic non-streaming fallback if stream returned empty (e.g. thinking models / proxy quirks)
+  if (!accumulated.trim()) {
+    const fallbackRes = await fetch(`${baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        temperature: options.temperature ?? 0.4,
+        max_tokens: Math.max(4096, options.maxTokens ?? 4096),
+        stream: false,
+        messages,
+      }),
+    });
+    if (fallbackRes.ok) {
+      const data = (await fallbackRes.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+        usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
+      };
+      const fallbackText = data.choices?.[0]?.message?.content?.trim() ?? '';
+      if (fallbackText) {
+        accumulated = fallbackText;
+        onChunk(accumulated);
+        if (data.usage && !recordedUsage) {
+          recordedUsage = true;
+          recordAIUsage({
+            promptTokens: data.usage.prompt_tokens,
+            completionTokens: data.usage.completion_tokens,
+            totalTokens: data.usage.total_tokens,
+          });
+        }
       }
     }
   }
 
   if (!accumulated.trim()) {
-    throw new Error('模型流式返回内容为空，请重试');
+    throw new Error('模型返回内容为空，请检查模型额度或稍后重试');
   }
   if (!recordedUsage) {
     recordAIUsage();
@@ -446,7 +520,7 @@ export async function streamAIChat(
 
   return streamChatCompletion(messages, settings, onChunk, {
     temperature: 0.45,
-    maxTokens: 1800,
+    maxTokens: 4096,
   });
 }
 
