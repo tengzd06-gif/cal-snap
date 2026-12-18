@@ -71,7 +71,6 @@ export default function App() {
     streak: number;
     milestone: StreakMilestone | null;
   } | null>(null);
-  const prevTodayCheckedRef = useRef<boolean | null>(null);
 
   // Background AI Diet Plan state (persists across tab switches)
   const [aiDietPlan, setAiDietPlan] = useState<SavedDietPlan | null>(() => loadSavedDietPlan());
@@ -82,7 +81,7 @@ export default function App() {
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
 
-  const refreshLogs = useCallback(async (date: string) => {
+  const refreshLogs = useCallback(async (date: string, checkCelebrate = false) => {
     const [foods, exercises, water, allLogs] = await Promise.all([
       getFoodLogsByDate(date),
       getExerciseLogsByDate(date),
@@ -94,18 +93,20 @@ export default function App() {
     setWaterMl(water);
     const todayStr = getTodayDateString();
     const nextSummary = computeStreakSummary(allLogs.foodLogs, allLogs.exerciseLogs, todayStr);
-    const wasChecked = prevTodayCheckedRef.current;
-    prevTodayCheckedRef.current = nextSummary.todayChecked;
 
-    if (wasChecked === false && nextSummary.todayChecked) {
-      const newlyUnlocked =
-        [...nextSummary.milestones]
-          .reverse()
-          .find((m) => m.unlockedAt === todayStr) ?? null;
-      setCelebrateState({
-        streak: nextSummary.currentStreak,
-        milestone: newlyUnlocked,
-      });
+    if (checkCelebrate && nextSummary.todayChecked) {
+      const celebratedDate = localStorage.getItem('calsnap_celebrated_date');
+      if (celebratedDate !== todayStr) {
+        localStorage.setItem('calsnap_celebrated_date', todayStr);
+        const newlyUnlocked =
+          [...nextSummary.milestones]
+            .reverse()
+            .find((m) => m.unlockedAt === todayStr) ?? null;
+        setCelebrateState({
+          streak: nextSummary.currentStreak,
+          milestone: newlyUnlocked,
+        });
+      }
     }
 
     setStreakSummary(nextSummary);
@@ -183,12 +184,13 @@ export default function App() {
 
   const handleSaveFood = async (entry: FoodEntry) => {
     await saveFoodLog(entry);
-    await refreshLogs(selectedDate);
+    await refreshLogs(selectedDate, true);
+    setToast(`已记入：${entry.name}`);
   };
 
   const handleImportDietEntries = async (entries: FoodEntry[], label: string) => {
     await Promise.all(entries.map((entry) => saveFoodLog(entry)));
-    await refreshLogs(selectedDate);
+    await refreshLogs(selectedDate, true);
     setToast(`已记入：${label}`);
   };
 
@@ -199,7 +201,8 @@ export default function App() {
 
   const handleSaveExercise = async (entry: ExerciseEntry) => {
     await saveExerciseLog(entry);
-    await refreshLogs(selectedDate);
+    await refreshLogs(selectedDate, true);
+    setToast(`已记入消耗：${entry.name}`);
   };
 
   const handleDeleteExercise = async (id: string) => {
@@ -246,7 +249,7 @@ export default function App() {
       source: 'manual',
       createdAt: now,
     });
-    await refreshLogs(selectedDate);
+    await refreshLogs(selectedDate, true);
     setToast(`已记入：${scaled.name}`);
   };
 
