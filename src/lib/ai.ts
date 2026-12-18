@@ -292,7 +292,7 @@ async function streamChatCompletion(
   messages: ChatTurnMessage[],
   settings: AISettings,
   onChunk: (accumulatedText: string) => void,
-  options: { temperature?: number; maxTokens?: number } = {},
+  options: { temperature?: number; maxTokens?: number; thinkingMode?: boolean } = {},
 ): Promise<string> {
   const baseUrl = settings.baseUrl.trim().replace(/\/+$/, '');
   const apiKey = settings.apiKey.trim();
@@ -302,6 +302,20 @@ async function streamChatCompletion(
     throw new Error('请先在设置 → AI 识图引擎中填写 Base URL、API Key 和模型名');
   }
 
+  const buildBody = (stream: boolean, includeReasoningHint: boolean) => {
+    const body: Record<string, unknown> = {
+      model,
+      temperature: options.temperature ?? 0.4,
+      max_tokens: options.maxTokens ?? 8192,
+      stream,
+      messages,
+    };
+    if (includeReasoningHint && typeof options.thinkingMode === 'boolean') {
+      body.reasoning_effort = options.thinkingMode ? 'high' : 'low';
+    }
+    return JSON.stringify(body);
+  };
+
   let res: Response;
   try {
     res = await fetch(`${baseUrl}/chat/completions`, {
@@ -310,14 +324,19 @@ async function streamChatCompletion(
         'Content-Type': 'application/json',
         Authorization: `Bearer ${apiKey}`,
       },
-      body: JSON.stringify({
-        model,
-        temperature: options.temperature ?? 0.4,
-        max_tokens: options.maxTokens ?? 8192,
-        stream: true,
-        messages,
-      }),
+      body: buildBody(true, typeof options.thinkingMode === 'boolean'),
     });
+    // Fallback without reasoning_effort if a custom relay rejects extra fields with 400
+    if (res.status === 400 && typeof options.thinkingMode === 'boolean') {
+      res = await fetch(`${baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: buildBody(true, false),
+      });
+    }
   } catch {
     throw new Error('网络请求失败，请检查网络或跨域设置');
   }
@@ -508,10 +527,16 @@ export async function streamAIChat(
   sharedContext: string | null,
   settings: AISettings,
   onChunk: (accumulatedText: string) => void,
+  thinkingMode = false,
 ): Promise<string> {
+  const modeHint = thinkingMode
+    ? '\n3. 【当前为深度思考模式】请先系统推演用户的热量缺口/盈余、三大营养素比例、钠钾纤维平衡与训练恢复需求，再给出分步可执行的精细建议。'
+    : '\n3. 【当前为极速直答模式】请直接给出简洁明了、可立刻照做的答案，无需长篇大论推导。';
+
+  const baseSystem = `${AI_CHAT_SYSTEM_PROMPT}${modeHint}`;
   const systemContent = sharedContext
-    ? `${AI_CHAT_SYSTEM_PROMPT}\n\n【当前用户全站共享上下文（无需重新询问）】\n${sharedContext}`
-    : AI_CHAT_SYSTEM_PROMPT;
+    ? `${baseSystem}\n\n【当前用户全站共享上下文（无需重新询问）】\n${sharedContext}`
+    : baseSystem;
 
   const messages: ChatTurnMessage[] = [
     { role: 'system', content: systemContent },
@@ -519,8 +544,9 @@ export async function streamAIChat(
   ];
 
   return streamChatCompletion(messages, settings, onChunk, {
-    temperature: 0.45,
+    temperature: thinkingMode ? 0.5 : 0.35,
     maxTokens: 8192,
+    thinkingMode,
   });
 }
 

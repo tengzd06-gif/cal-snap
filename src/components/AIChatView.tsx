@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUp, ChevronLeft, RotateCcw, Sparkles } from 'lucide-react';
+import { ArrowUp, Brain, ChevronLeft, RotateCcw, Sparkles } from 'lucide-react';
 import { streamAIChat } from '../lib/ai';
 import {
   buildSharedAIContext,
@@ -43,6 +43,7 @@ export function AIChatView({
   const [messages, setMessages] = useState<AIChatMessage[]>(() => loadAIChatHistory());
   const [input, setInput] = useState('');
   const [useSharedContext, setUseSharedContext] = useState(true);
+  const [thinkingMode, setThinkingMode] = useState(false);
   const [streaming, setStreaming] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -103,6 +104,7 @@ export function AIChatView({
             prev.map((m) => (m.id === assistantId ? { ...m, content: accumulated } : m)),
           );
         },
+        thinkingMode,
       );
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'AI 回复失败，请稍后重试';
@@ -266,8 +268,27 @@ export function AIChatView({
           e.preventDefault();
           void sendPrompt(input);
         }}
-        className="border-t border-[#E0E0E0] bg-[#F7F7F7] px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        className="border-t border-[#E0E0E0] bg-[#F7F7F7] px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
       >
+        <div className="mb-2 flex items-center justify-between px-0.5">
+          <button
+            type="button"
+            disabled={streaming}
+            onClick={() => setThinkingMode((v) => !v)}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition active:scale-95 disabled:opacity-50 ${
+              thinkingMode
+                ? 'border-[#234E3E]/30 bg-[#EEF4F1] text-[#234E3E]'
+                : 'border-[#E5E5E5] bg-white text-stone-500'
+            }`}
+          >
+            <Brain className="h-3.5 w-3.5" />
+            <span>深度思考 {thinkingMode ? '已开启' : '关闭'}</span>
+          </button>
+          <span className="text-[10px] text-stone-400">
+            {thinkingMode ? '深度推演 · 耗时略长' : '极速直答 · 省额度'}
+          </span>
+        </div>
+
         <div className="flex items-end gap-2">
           <textarea
             rows={1}
