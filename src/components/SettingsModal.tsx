@@ -1163,33 +1163,96 @@ export function SettingsModal({
 
           {view === 'guide' && (
             <div className="space-y-3">
-              <div className="rounded-[22px] bg-white p-4 space-y-1.5">
-                <h3 className="text-sm font-bold text-[#234E3E]">1. 如何免费获取 API Key</h3>
+              <div className="rounded-[22px] bg-white p-4 space-y-1.5 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                <h3 className="text-sm font-bold text-[#234E3E]">1. 配置 AI 识图引擎（获取 API Key）</h3>
                 <p className="text-xs leading-relaxed text-stone-500">
-                  海外网络推荐去 Google AI Studio 申请免费 Gemini Key；国内直连推荐注册「硅基流动 SiliconFlow」并选择 Qwen-VL 视觉模型，在本页「AI 识图引擎」粘贴即可。
+                  进入「我的 → AI 识图引擎」选择服务商预设并粘贴 API Key：
+                </p>
+                <ul className="space-y-1 pl-3.5 text-xs leading-relaxed text-stone-500 list-disc">
+                  <li>
+                    <strong className="text-stone-700">国内直连推荐（硅基流动 SiliconFlow）</strong>：注册后在控制台创建 API Key，模型选择 <code className="rounded bg-[#F7F5F0] px-1">Qwen/Qwen2.5-VL-72B-Instruct</code> 或视觉系列模型即可。
+                  </li>
+                  <li>
+                    <strong className="text-stone-700">Gemini / OpenAI 兼容接口</strong>：支持在 Base URL 填写任意 OpenAI 兼容中转地址与模型名，填完可点「测试连接」验证。
+                  </li>
+                </ul>
+              </div>
+
+              <div className="rounded-[22px] bg-white p-4 space-y-1.5 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                <h3 className="text-sm font-bold text-[#234E3E]">2. 拍餐食与包装袋如何更精准</h3>
+                <ul className="space-y-1 pl-3.5 text-xs leading-relaxed text-stone-500 list-disc">
+                  <li>
+                    <strong className="text-stone-700">多图联合识别（正面 + 背面）</strong>：拍零食或预包装食品时，可先拍正面净含量，在确认页点「+ 补拍背面」或从相册一次多选（最多 3 张），AI 会结合净含量与成分表基准自动折算整包热量。
+                  </li>
+                  <li>
+                    <strong className="text-stone-700">千焦（kJ）与份量折算</strong>：确认页与手写录入的热量旁均可一键切换 <code className="rounded bg-[#F7F5F0] px-1">kcal / kJ</code>（按 1 kcal = 4.184 kJ 自动换算）；点「份量折算」可直接按包装基准（如 30g）折算成实际吃掉的克数（如 68g）。
+                  </li>
+                  <li>
+                    <strong className="text-stone-700">日常菜品拍摄技巧</strong>：45° 斜拍看清菜品厚度并带入筷子/勺子作尺度参照，觉得油脂猜偏时可用下方烹饪标签（无油/水煮/重油外卖）点「重算」。
+                  </li>
+                </ul>
+              </div>
+
+              <div className="rounded-[22px] bg-white p-4 space-y-1.5 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                <h3 className="text-sm font-bold text-[#234E3E]">3. 今日仪表盘、饮水与 AI 流式点评</h3>
+                <p className="text-xs leading-relaxed text-stone-500">
+                  支持 1 位小数精度展示（如 322.3 kcal），三大营养素超标后会如实显示大于 100% 的比例。点主卡片右上角 <strong className="text-stone-700">+250</strong> 可直接记一杯水；点卡片本体可进入微营养与饮水详情（追踪钠、钾、膳食纤维及按总热量 5% 推算的糖上限），并可按需触发 AI 流式点评下一餐。
                 </p>
               </div>
-              <div className="rounded-[22px] bg-white p-4 space-y-1.5">
-                <h3 className="text-sm font-bold text-[#234E3E]">2. 怎么拍食物与包装袋更准</h3>
+
+              <div className="rounded-[22px] bg-white p-4 space-y-1.5 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                <h3 className="text-sm font-bold text-[#234E3E]">4. 「饮食」模板、我的方案与 AI 定制</h3>
                 <p className="text-xs leading-relaxed text-stone-500">
-                  日常餐食建议 45° 斜拍看清厚度并带入餐具作参照；拍食品包装袋背面「营养成分表」时，AI 会自动把千焦（kJ）除以 4.184 换算为千卡（kcal）。
+                  底栏「饮食」内置 16+8 轻断食、高蛋白增肌、碳循环模板；支持把「今日流水」一键存为「我的方案」或新建空白方案；所有方案支持调整参考总热量及碳/蛋/脂克数等比缩放，单餐内支持删减、拍照识餐、从「最近常吃」读取或手写加食材。AI 定制支持后台生成，等待期间可切去其他页面操作。
                 </p>
               </div>
-              <div className="rounded-[22px] bg-white p-4 space-y-1.5">
-                <h3 className="text-sm font-bold text-[#234E3E]">3. 手机/iPad 添加到桌面全屏</h3>
+
+              <div className="rounded-[22px] bg-white p-4 space-y-1.5 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                <h3 className="text-sm font-bold text-[#234E3E]">5. 手势操作与添加到桌面全屏</h3>
                 <p className="text-xs leading-relaxed text-stone-500">
-                  iPhone/iPad 请用 Safari 打开网页 → 点底部分享图标 → 「添加到主屏幕」；Android 用 Chrome/Edge 打开 → 菜单「安装应用」。
+                  流水卡片支持<strong className="text-stone-700">左滑两段确认删除</strong>；「我的」二级子页与详情页支持<strong className="text-stone-700">从屏幕最左边缘向右滑动返回</strong>。iPhone/iPad 请用 Safari 点底部分享 →「添加到主屏幕」；Android 用 Chrome/Edge 菜单 →「安装应用」。
                 </p>
+              </div>
+
+              <div className="rounded-[22px] bg-white p-4 space-y-1.5 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                <h3 className="text-sm font-bold text-[#234E3E]">6. 数据备份与防丢失（必读）</h3>
+                <p className="text-xs leading-relaxed text-stone-500">
+                  拍卡没有任何后端服务器，所有记录与 API Key 均存储在当前设备浏览器本地。清理浏览器缓存、卸载浏览器或更换设备会导致数据清空，请定期到「我的 → 本地数据与备份」导出 JSON 文件妥善保存。
+                </p>
+              </div>
+
+              <div className="rounded-[22px] bg-[#FDF3EC] p-4 space-y-1.5">
+                <h3 className="text-sm font-bold text-[#C85A32]">免责声明</h3>
+                <ul className="space-y-1 pl-3.5 text-xs leading-relaxed text-[#8C4324] list-disc">
+                  <li>
+                    <strong>非医疗与非专业营养诊断</strong>：本应用提供的热量、宏量/微营养素（含糖、钠、钾、纤维）参考、TDEE 推算及 AI 分析/饮食方案仅供日常健康自我管理参考，不构成医疗、临床营养诊断或治疗建议。孕期、哺乳期、糖尿病、肾病、进食障碍等特殊人群请务必遵从执业医师或注册营养师指导。
+                  </li>
+                  <li>
+                    <strong>AI 估算误差说明</strong>：视觉识别与文本估算受拍摄光线、角度、容器遮挡及隐性烹调油盐影响，结果可能与真实数值存在偏差，重要记录请结合食品营养成分表手动核对。
+                  </li>
+                  <li>
+                    <strong>本地存储与第三方接口责任</strong>：所有数据仅存于本地设备，开发者不承担因设备损坏或缓存清理造成的数据丢失责任；AI 请求由你的设备直连你自填的第三方服务商接口，相关调用费用与服务稳定性由对应接口方负责。
+                  </li>
+                </ul>
               </div>
             </div>
           )}
 
           {view === 'about' && (
-            <div className="rounded-[24px] bg-white p-5 space-y-2.5">
-              <h3 className="text-base font-bold text-[#234E3E]">拍卡 CalSnap · v1.0.0</h3>
-              <p className="text-xs leading-relaxed text-stone-500">
-                面向手机端优先的极简热量、营养与体重记录 PWA 工具。坚持零后端、无会员、无广告，所有数据仅保存在当前设备本地（localStorage + IndexedDB），AI 请求由浏览器直连你自填的 API。
-              </p>
+            <div className="space-y-3">
+              <div className="rounded-[24px] bg-white p-5 space-y-2.5 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                <h3 className="text-base font-bold text-[#234E3E]">拍卡 CalSnap · v1.0.0</h3>
+                <p className="text-xs leading-relaxed text-stone-500">
+                  面向手机端优先的极简热量、营养、饮水与体重记录 PWA 工具。坚持零后端、无会员、无广告，所有数据仅保存在当前设备本地（localStorage + IndexedDB），AI 请求由浏览器直连你自填的 API。
+                </p>
+              </div>
+
+              <div className="rounded-[24px] bg-[#FDF3EC] p-4 space-y-1.5">
+                <h4 className="text-xs font-bold text-[#C85A32]">免责声明</h4>
+                <p className="text-[11px] leading-relaxed text-[#8C4324]">
+                  本应用所有热量与营养估算、TDEE 预算、饮食方案及 AI 点评内容仅供参考，不替代专业医疗或临床营养师建议；AI 识别存在一定误差，请结合实际包装标签核对；数据仅存储于本地，请定期导出备份。
+                </p>
+              </div>
             </div>
           )}
         </div>
