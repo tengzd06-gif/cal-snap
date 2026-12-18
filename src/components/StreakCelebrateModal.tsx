@@ -1,5 +1,6 @@
-import { Award, Flame } from 'lucide-react';
+import { Flame } from 'lucide-react';
 import type { StreakMilestone } from '../lib/streak';
+import { MedalBadge } from './MedalBadge';
 
 interface StreakCelebrateModalProps {
   currentStreak: number;
@@ -23,17 +24,13 @@ export function StreakCelebrateModal({
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-xs rounded-[28px] bg-[#F7F5F0] p-6 text-center shadow-2xl animate-[splash-rise_320ms_cubic-bezier(0.2,0.8,0.2,1)_both]"
       >
-        <div
-          className={`mx-auto flex h-16 w-16 items-center justify-center rounded-3xl shadow-sm ${
-            unlockedMilestone
-              ? 'bg-gradient-to-br from-[#234E3E] to-[#3A755E] text-white'
-              : 'bg-gradient-to-br from-[#D97745] to-[#E99566] text-white'
-          }`}
-        >
+        <div className="flex justify-center">
           {unlockedMilestone ? (
-            <Award className="h-8 w-8" />
+            <MedalBadge id={unlockedMilestone.id} unlocked size="lg" />
           ) : (
-            <Flame className="h-8 w-8 fill-white/25" />
+            <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-[#D97745] to-[#E99566] text-white shadow-sm">
+              <Flame className="h-8 w-8 fill-white/25" />
+            </div>
           )}
         </div>
 

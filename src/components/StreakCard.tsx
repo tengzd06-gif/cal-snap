@@ -1,6 +1,16 @@
 import { useState } from 'react';
-import { Award, CalendarDays, Check, ChevronDown, Download, Flame, Lock } from 'lucide-react';
-import type { HeatmapCell, StreakSummary } from '../lib/streak';
+import { Award, CalendarDays, Check, ChevronDown, Download, Flame, X } from 'lucide-react';
+import type { HeatmapCell, StreakMilestone, StreakSummary } from '../lib/streak';
+import { MedalBadge } from './MedalBadge';
+
+const MEDAL_QUOTES: Record<string, string> = {
+  first: '万事开头难，但你已经迈出了扎实的第一步。',
+  streak3: '连续三天的坚持，已经让自律开始有了惯性。',
+  streak7: '整整一周的认真记录，你的节奏正在稳步建立。',
+  streak14: '半个月的自律积累，身体已经开始默默给出回响。',
+  streak21: '二十一天足以养成一个好习惯，自律已成日常。',
+  streak30: '三十天完整印记，你用行动证明了自己对身体的掌控力。',
+};
 
 interface StreakCardProps {
   summary: StreakSummary;
@@ -14,6 +24,7 @@ export function StreakCard({ summary, onJumpToDate }: StreakCardProps) {
 
   const [showHeatmap, setShowHeatmap] = useState(false);
   const [selectedCell, setSelectedCell] = useState<HeatmapCell | null>(null);
+  const [inspectMedal, setInspectMedal] = useState<StreakMilestone | null>(null);
   const [exporting, setExporting] = useState(false);
 
   const unlockedCount = milestones.filter((m) => Boolean(m.unlockedAt)).length;
@@ -260,33 +271,23 @@ export function StreakCard({ summary, onJumpToDate }: StreakCardProps) {
           </button>
         </div>
 
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-2.5">
           {milestones.map((ms) => {
             const unlocked = Boolean(ms.unlockedAt);
             return (
-              <div
+              <button
                 key={ms.id}
-                className={`rounded-2xl px-2.5 py-2.5 text-center transition ${
+                type="button"
+                onClick={() => setInspectMedal(ms)}
+                className={`flex flex-col items-center rounded-2xl px-2 py-3 text-center transition active:scale-95 ${
                   unlocked
-                    ? 'bg-gradient-to-b from-[#FDF3EC] to-[#FAF0E6]'
-                    : 'bg-[#F7F5F0]'
+                    ? 'bg-gradient-to-b from-[#FAF8F4] to-[#F3EFE6] shadow-[0_2px_10px_rgba(35,40,32,0.04)]'
+                    : 'bg-[#F7F5F0]/80'
                 }`}
               >
-                <div
-                  className={`mx-auto flex h-7 w-7 items-center justify-center rounded-full ${
-                    unlocked
-                      ? 'bg-[#D97745] text-white shadow-xs'
-                      : 'bg-white text-stone-300'
-                  }`}
-                >
-                  {unlocked ? (
-                    <Award className="h-3.5 w-3.5" />
-                  ) : (
-                    <Lock className="h-3 w-3" />
-                  )}
-                </div>
+                <MedalBadge id={ms.id} unlocked={unlocked} size="sm" />
                 <p
-                  className={`mt-1.5 truncate text-[11px] font-semibold ${
+                  className={`mt-1.5 truncate text-[11px] font-bold ${
                     unlocked ? 'text-stone-900' : 'text-stone-400'
                   }`}
                 >
@@ -294,12 +295,12 @@ export function StreakCard({ summary, onJumpToDate }: StreakCardProps) {
                 </p>
                 <p
                   className={`mt-0.5 text-[9px] tabular-nums ${
-                    unlocked ? 'font-medium text-[#D97745]' : 'text-stone-400'
+                    unlocked ? 'font-semibold text-[#D97745]' : 'text-stone-400'
                   }`}
                 >
                   {unlocked ? `${ms.unlockedAt?.slice(5)} 达成` : `需连续 ${ms.requirementDays}天`}
                 </p>
-              </div>
+              </button>
             );
           })}
         </div>
@@ -386,6 +387,46 @@ export function StreakCard({ summary, onJumpToDate }: StreakCardProps) {
           </div>
         )}
       </div>
+
+      {/* Medal Detail Showcase Modal */}
+      {inspectMedal && (
+        <div
+          onClick={() => setInspectMedal(null)}
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-stone-950/35 px-6 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-xs rounded-[28px] bg-[#F7F5F0] p-6 text-center shadow-2xl animate-[splash-rise_260ms_cubic-bezier(0.2,0.8,0.2,1)_both]"
+          >
+            <button
+              type="button"
+              onClick={() => setInspectMedal(null)}
+              aria-label="关闭"
+              className="absolute top-4 right-4 flex h-8 w-8 items-center justify-center rounded-full bg-white text-stone-500 shadow-xs"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div className="mt-2 flex justify-center">
+              <MedalBadge
+                id={inspectMedal.id}
+                unlocked={Boolean(inspectMedal.unlockedAt)}
+                size="lg"
+              />
+            </div>
+
+            <h3 className="mt-3 text-xl font-bold text-stone-900">{inspectMedal.title}</h3>
+            <p className="mt-1 text-xs font-semibold text-[#D97745]">
+              {inspectMedal.unlockedAt
+                ? `解锁于 ${inspectMedal.unlockedAt}`
+                : `待解锁 · 需连续打卡 ${inspectMedal.requirementDays} 天（当前 ${currentStreak} 天）`}
+            </p>
+            <p className="mt-3 rounded-2xl bg-white px-4 py-3 text-xs leading-relaxed text-stone-600 shadow-xs">
+              {MEDAL_QUOTES[inspectMedal.id] ?? '每一天的认真记录，都会成为未来的底气。'}
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
