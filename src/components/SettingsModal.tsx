@@ -15,6 +15,7 @@ import {
   EyeOff,
   Loader2,
   Lock,
+  ScanFace,
   ShieldCheck,
   Sparkles,
   Upload,
@@ -29,6 +30,7 @@ import type {
   ProviderPresetId,
 } from '../types';
 import { testAIConnection } from '../lib/ai';
+import { isPlatformBiometricsSupported, registerBiometricLock } from '../lib/biometrics';
 import { exportAllLogs, replaceAllLogs } from '../lib/db';
 import { computeSugarTargetG } from '../lib/nutrition';
 import type { StreakSummary } from '../lib/streak';
@@ -101,6 +103,8 @@ export function SettingsModal({
   const [lockConfig, setLockConfig] = useState<PrivacyLockConfig>(() => loadPrivacyLock());
   const [pinDraft, setPinDraft] = useState(() => loadPrivacyLock().pin);
   const [lockMsg, setLockMsg] = useState<string | null>(null);
+  const [bioSupported, setBioSupported] = useState<boolean | null>(null);
+  const [bioLoading, setBioLoading] = useState(false);
 
   const [logCounts, setLogCounts] = useState({ food: 0, exercise: 0, weight: 0 });
   const [backupMsg, setBackupMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -129,6 +133,7 @@ export function SettingsModal({
     const currentLock = loadPrivacyLock();
     setLockConfig(currentLock);
     setPinDraft(currentLock.pin);
+    void isPlatformBiometricsSupported().then(setBioSupported);
     void exportAllLogs().then(({ foodLogs, exerciseLogs, weightLogs }) => {
       setLogCounts({
         food: foodLogs.length,
@@ -322,14 +327,66 @@ export function SettingsModal({
       setLockMsg('请输入 4 位纯数字密码');
       return;
     }
-    const next: PrivacyLockConfig = {
-      enabled,
-      pin: enabled ? pinDraft : '',
-    };
+    const next: PrivacyLockConfig = enabled
+      ? {
+          enabled: true,
+          pin: pinDraft,
+          biometricEnabled: lockConfig.biometricEnabled,
+          biometricCredentialId: lockConfig.biometricCredentialId,
+        }
+      : {
+          enabled: false,
+          pin: '',
+          biometricEnabled: false,
+          biometricCredentialId: '',
+        };
     savePrivacyLock(next);
     setLockConfig(next);
     if (!enabled) setPinDraft('');
     setLockMsg(enabled ? '隐私锁已开启，下次打开生效' : '隐私锁已关闭');
+  };
+
+  const handleToggleBiometric = async (enable: boolean) => {
+    if (!enable) {
+      const next: PrivacyLockConfig = {
+        ...lockConfig,
+        biometricEnabled: false,
+        biometricCredentialId: '',
+      };
+      savePrivacyLock(next);
+      setLockConfig(next);
+      setLockMsg('已关闭面容 / 生物识别解锁');
+      return;
+    }
+
+    if (!/^\d{4}$/.test(pinDraft)) {
+      setLockMsg('请先在上方输入 4 位数字备用密码');
+      return;
+    }
+
+    setBioLoading(true);
+    setLockMsg(null);
+    try {
+      const credentialId = await registerBiometricLock();
+      const next: PrivacyLockConfig = {
+        enabled: true,
+        pin: pinDraft,
+        biometricEnabled: true,
+        biometricCredentialId: credentialId,
+      };
+      savePrivacyLock(next);
+      setLockConfig(next);
+      setLockMsg('已开启 Face ID / 生物识别解锁（支持 4 位密码兜底）');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '未能完成生物识别绑定';
+      if (msg.includes('NotAllowedError') || msg.toLowerCase().includes('cancel')) {
+        setLockMsg('已取消面容识别绑定');
+      } else {
+        setLockMsg(msg);
+      }
+    } finally {
+      setBioLoading(false);
+    }
   };
 
   if (!isOpen) return null;
@@ -1033,6 +1090,66 @@ export function SettingsModal({
                 >
                   开启 / 更新密码
                 </button>
+              </div>
+
+              {/* Biometric / Face ID Card */}
+              <div className="space-y-3 rounded-[24px] bg-white p-4 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF4F1] text-[#234E3E]">
+                      <ScanFace className="h-4.5 w-4.5" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-stone-900">面容 / 生物识别解锁</p>
+                      <p className="mt-0.5 text-[11px] text-stone-400">
+                        {bioSupported === false
+                          ? '当前浏览器暂不支持系统生物识别'
+                          : lockConfig.biometricEnabled
+                            ? '已绑定 · 锁屏时可一键刷脸解锁'
+                            : '支持 iPhone Face ID / 指纹快捷解锁'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <p className="text-[11px] leading-relaxed text-stone-500">
+                  依托系统 WebAuthn 通行密钥，仅需点一下即可唤起 Apple 面容 ID 验证；如更换设备或识别失败，随时可用 4 位数字密码兜底。
+                </p>
+
+                {bioSupported !== false && (
+                  <div className="flex gap-2">
+                    {lockConfig.biometricEnabled ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={bioLoading}
+                          onClick={() => void handleToggleBiometric(false)}
+                          className="flex-1 rounded-xl bg-[#F7F5F0] py-2.5 text-xs font-semibold text-stone-600 transition active:scale-95 disabled:opacity-50"
+                        >
+                          关闭面容
+                        </button>
+                        <button
+                          type="button"
+                          disabled={bioLoading}
+                          onClick={() => void handleToggleBiometric(true)}
+                          className="flex-1 rounded-xl bg-[#EEF4F1] py-2.5 text-xs font-semibold text-[#234E3E] transition active:scale-95 disabled:opacity-50"
+                        >
+                          {bioLoading ? '验证中...' : '重新绑定'}
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={bioLoading}
+                        onClick={() => void handleToggleBiometric(true)}
+                        className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#234E3E] py-2.5 text-xs font-semibold text-white transition active:scale-95 disabled:opacity-50"
+                      >
+                        {bioLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                        <span>{bioLoading ? '请在系统弹窗中验证...' : '绑定并开启面容解锁'}</span>
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           )}

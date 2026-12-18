@@ -35,6 +35,8 @@ export interface AIUsageStats {
 export interface PrivacyLockConfig {
   enabled: boolean;
   pin: string;
+  biometricEnabled?: boolean;
+  biometricCredentialId?: string;
 }
 
 export const PROVIDER_PRESETS: ProviderPreset[] = [
@@ -255,9 +257,13 @@ export function loadPrivacyLock(): PrivacyLockConfig {
     if (!raw) return { enabled: false, pin: '' };
     const parsed = JSON.parse(raw) as Partial<PrivacyLockConfig>;
     const pin = typeof parsed.pin === 'string' ? parsed.pin : '';
+    const biometricCredentialId =
+      typeof parsed.biometricCredentialId === 'string' ? parsed.biometricCredentialId : '';
     return {
       enabled: Boolean(parsed.enabled) && pin.length === 4,
       pin,
+      biometricEnabled: Boolean(parsed.biometricEnabled) && biometricCredentialId.length > 0,
+      biometricCredentialId,
     };
   } catch {
     return { enabled: false, pin: '' };
