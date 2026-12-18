@@ -168,7 +168,9 @@ export function DietPage({
   onOpenAISettings,
 }: DietPageProps) {
   const [section, setSection] = useState<'templates' | 'custom' | 'ai'>('templates');
-  const [modeId, setModeId] = useState<DietModeId>('if16_8');
+  const [modeId, setModeId] = useState<DietModeId>(() =>
+    targets.calories >= 2400 ? 'bulk' : 'if16_8',
+  );
   const [variantIdxMap, setVariantIdxMap] = useState<Record<DietModeId, number>>({
     if16_8: 0,
     bulk: 0,
@@ -255,8 +257,9 @@ export function DietPage({
     }
   };
 
-  // Target total kcal & macros scaling override
+  // Target total kcal & macros scaling override (auto-syncs to current targets unless reset)
   const [customDraftMap, setCustomDraftMap] = useState<Record<string, CustomMacroDraft>>({});
+  const [unalignedMap, setUnalignedMap] = useState<Record<string, boolean>>({});
 
   const activeTemplate = useMemo(
     () => DIET_TEMPLATES.find((t) => t.id === modeId) ?? DIET_TEMPLATES[0],
@@ -286,7 +289,17 @@ export function DietPage({
         : (aiPlan?.meals ?? []);
 
   const baseTotals = useMemo(() => sumMealsTotals(rawMeals), [rawMeals]);
-  const activeDraft = customDraftMap[planScopeKey];
+  const isUnaligned = Boolean(unalignedMap[planScopeKey]);
+  const activeDraft: CustomMacroDraft | undefined =
+    customDraftMap[planScopeKey] ??
+    (isUnaligned || rawMeals.length === 0
+      ? undefined
+      : {
+          calories: String(targets.calories),
+          carbs: String(targets.carbs),
+          protein: String(targets.protein),
+          fat: String(targets.fat),
+        });
 
   const activeMeals = useMemo(
     () => scaleDietMeals(rawMeals, baseTotals, activeDraft),
@@ -308,10 +321,21 @@ export function DietPage({
   };
 
   const updateMacroField = (field: keyof CustomMacroDraft, value: string) => {
+    setUnalignedMap((prev) => {
+      if (!prev[planScopeKey]) return prev;
+      const next = { ...prev };
+      delete next[planScopeKey];
+      return next;
+    });
     setCustomDraftMap((prev) => ({
       ...prev,
       [planScopeKey]: {
-        ...(prev[planScopeKey] ?? {}),
+        ...(prev[planScopeKey] ?? {
+          calories: String(targets.calories),
+          carbs: String(targets.carbs),
+          protein: String(targets.protein),
+          fat: String(targets.fat),
+        }),
         [field]: value,
       },
     }));
@@ -581,36 +605,40 @@ export function DietPage({
         </div>
 
         <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() =>
-              setCustomDraftMap((prev) => ({
-                ...prev,
-                [planScopeKey]: {
-                  calories: String(targets.calories),
-                  carbs: String(targets.carbs),
-                  protein: String(targets.protein),
-                  fat: String(targets.fat),
-                },
-              }))
-            }
-            className="rounded-full bg-[#EEF4F1] px-2.5 py-1 text-[10px] font-semibold text-[#234E3E] transition active:scale-95"
-          >
-            对齐目标
-          </button>
-          {activeDraft && (
+          {(customDraftMap[planScopeKey] || isUnaligned) && (
             <button
               type="button"
-              onClick={() =>
+              onClick={() => {
+                setUnalignedMap((prev) => {
+                  const next = { ...prev };
+                  delete next[planScopeKey];
+                  return next;
+                });
                 setCustomDraftMap((prev) => {
                   const next = { ...prev };
                   delete next[planScopeKey];
                   return next;
-                })
-              }
-              className="rounded-full bg-[#F7F5F0] px-2 py-1 text-[10px] font-medium text-stone-500"
+                });
+              }}
+              className="rounded-full bg-[#EEF4F1] px-2.5 py-1 text-[10px] font-semibold text-[#234E3E] transition active:scale-95"
             >
-              重置
+              对齐目标
+            </button>
+          )}
+          {!isUnaligned && (
+            <button
+              type="button"
+              onClick={() => {
+                setCustomDraftMap((prev) => {
+                  const next = { ...prev };
+                  delete next[planScopeKey];
+                  return next;
+                });
+                setUnalignedMap((prev) => ({ ...prev, [planScopeKey]: true }));
+              }}
+              className="rounded-full bg-[#F7F5F0] px-2.5 py-1 text-[10px] font-medium text-stone-500"
+            >
+              看原版
             </button>
           )}
         </div>
