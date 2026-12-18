@@ -1,3 +1,5 @@
+import { formatNum, round1 } from '../lib/nutrition';
+
 export interface FoodPreset {
   id: string;
   name: string;
@@ -5,6 +7,7 @@ export interface FoodPreset {
   category: '蛋白' | '主食' | '蔬果' | '饮品油脂';
   unitType: 'g' | 'serving';
   unitLabel: string; // e.g. 'g' or '个' / '勺' / '杯'
+  gramsPerServing?: number; // approx grams per 1 serving for g<->serving toggle
   baseAmount: number; // 100 for 'g', 1 for 'serving'
   defaultAmount: number; // e.g. 150g or 2个
   calories: number; // per baseAmount
@@ -108,6 +111,7 @@ export const FOOD_PRESETS: FoodPreset[] = [
     category: '蛋白',
     unitType: 'serving',
     unitLabel: '个',
+    gramsPerServing: 55,
     baseAmount: 1,
     defaultAmount: 2,
     calories: 75,
@@ -124,6 +128,7 @@ export const FOOD_PRESETS: FoodPreset[] = [
     category: '蛋白',
     unitType: 'serving',
     unitLabel: '个',
+    gramsPerServing: 35,
     baseAmount: 1,
     defaultAmount: 3,
     calories: 17,
@@ -140,6 +145,7 @@ export const FOOD_PRESETS: FoodPreset[] = [
     category: '蛋白',
     unitType: 'serving',
     unitLabel: '勺',
+    gramsPerServing: 30,
     baseAmount: 1,
     defaultAmount: 1,
     calories: 120,
@@ -220,6 +226,7 @@ export const FOOD_PRESETS: FoodPreset[] = [
     category: '蛋白',
     unitType: 'serving',
     unitLabel: '盒(250ml)',
+    gramsPerServing: 250,
     baseAmount: 1,
     defaultAmount: 1,
     calories: 85,
@@ -318,6 +325,7 @@ export const FOOD_PRESETS: FoodPreset[] = [
     category: '主食',
     unitType: 'serving',
     unitLabel: '片',
+    gramsPerServing: 35,
     baseAmount: 1,
     defaultAmount: 2,
     calories: 85,
@@ -334,6 +342,7 @@ export const FOOD_PRESETS: FoodPreset[] = [
     category: '主食',
     unitType: 'serving',
     unitLabel: '根',
+    gramsPerServing: 180,
     baseAmount: 1,
     defaultAmount: 1,
     calories: 175,
@@ -384,6 +393,7 @@ export const FOOD_PRESETS: FoodPreset[] = [
     category: '蔬果',
     unitType: 'serving',
     unitLabel: '根',
+    gramsPerServing: 118,
     baseAmount: 1,
     defaultAmount: 1,
     calories: 105,
@@ -400,6 +410,7 @@ export const FOOD_PRESETS: FoodPreset[] = [
     category: '蔬果',
     unitType: 'serving',
     unitLabel: '个',
+    gramsPerServing: 182,
     baseAmount: 1,
     defaultAmount: 1,
     calories: 95,
@@ -434,6 +445,7 @@ export const FOOD_PRESETS: FoodPreset[] = [
     category: '饮品油脂',
     unitType: 'serving',
     unitLabel: '杯',
+    gramsPerServing: 350,
     baseAmount: 1,
     defaultAmount: 1,
     calories: 5,
@@ -450,6 +462,7 @@ export const FOOD_PRESETS: FoodPreset[] = [
     category: '饮品油脂',
     unitType: 'serving',
     unitLabel: '杯',
+    gramsPerServing: 350,
     baseAmount: 1,
     defaultAmount: 1,
     calories: 135,
@@ -482,6 +495,7 @@ export const FOOD_PRESETS: FoodPreset[] = [
     category: '饮品油脂',
     unitType: 'serving',
     unitLabel: '个',
+    gramsPerServing: 150,
     baseAmount: 1,
     defaultAmount: 0.5,
     calories: 240,
@@ -517,19 +531,40 @@ export const QUICK_LOG_FOOD_IDS = [
   'whey-protein',
 ];
 
-export function scaleFoodPreset(preset: FoodPreset, amount: number) {
-  const ratio = Math.max(0, amount) / preset.baseAmount;
+export function scaleFoodPreset(
+  preset: FoodPreset,
+  amount: number,
+  overrideUnit?: 'g' | 'serving',
+) {
+  const unit = overrideUnit ?? preset.unitType;
+  let ratio = 0;
+  if (unit === preset.unitType) {
+    ratio = Math.max(0, amount) / preset.baseAmount;
+  } else if (unit === 'g' && preset.gramsPerServing) {
+    ratio = Math.max(0, amount) / preset.gramsPerServing;
+  } else if (unit === 'serving' && preset.gramsPerServing) {
+    ratio = (Math.max(0, amount) * preset.gramsPerServing) / preset.baseAmount;
+  } else {
+    ratio = Math.max(0, amount) / preset.baseAmount;
+  }
+
   const labelAmount =
-    preset.unitType === 'g'
-      ? `${Math.round(amount)}g`
-      : `${Number(amount.toFixed(1))}${preset.unitLabel}`;
+    unit === 'g' ? `${formatNum(amount)}g` : `${formatNum(amount)}${preset.unitLabel}`;
+  const grams =
+    unit === 'g'
+      ? round1(amount)
+      : preset.gramsPerServing
+        ? round1(amount * preset.gramsPerServing)
+        : undefined;
+
   return {
     name: `${preset.name} (${labelAmount})`,
-    calories: Math.round(preset.calories * ratio),
-    carbs: Math.round(preset.carbs * ratio),
-    protein: Math.round(preset.protein * ratio),
-    fat: Math.round(preset.fat * ratio),
-    fiber: Math.round((preset.fiber ?? 0) * ratio),
+    grams,
+    calories: round1(preset.calories * ratio),
+    carbs: round1(preset.carbs * ratio),
+    protein: round1(preset.protein * ratio),
+    fat: round1(preset.fat * ratio),
+    fiber: round1((preset.fiber ?? 0) * ratio),
     sodiumMg: Math.round((preset.sodiumMg ?? 0) * ratio),
     potassiumMg: Math.round((preset.potassiumMg ?? 0) * ratio),
   };

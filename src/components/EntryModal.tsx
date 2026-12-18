@@ -1,10 +1,23 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Camera, Flame, Loader2, Scale, Search, Sparkles, Utensils, X } from 'lucide-react';
+import {
+  Camera,
+  ChevronLeft,
+  Flame,
+  Loader2,
+  Minus,
+  Plus,
+  Scale,
+  Search,
+  Sparkles,
+  Utensils,
+  X,
+} from 'lucide-react';
 import {
   EXERCISE_PRESETS,
   FOOD_PRESETS,
   estimateExerciseBurn,
   getFoodEmoji,
+  getNutritionRating,
   scaleFoodPreset,
   type ExercisePreset,
   type FoodPreset,
@@ -17,7 +30,7 @@ import {
   inferMealTypeFromTimestamp,
   resolveMealType,
 } from '../lib/mealTime';
-import { kjToKcal, round1 } from '../lib/nutrition';
+import { formatNum, kjToKcal, round1 } from '../lib/nutrition';
 import { loadAISettings } from '../lib/storage';
 import type { ExerciseEntry, FoodEntry, MealType } from '../types';
 import { MealTimeBar } from './MealTimeBar';
@@ -191,6 +204,7 @@ function FoodDeckBody({
 
   const [selectedPreset, setSelectedPreset] = useState<FoodPreset | null>(null);
   const [amountInput, setAmountInput] = useState('150');
+  const [amountUnit, setAmountUnit] = useState<'g' | 'serving'>('g');
 
   const [name, setName] = useState(initial?.name ?? '');
   const [energyUnit, setEnergyUnit] = useState<'kcal' | 'kj'>('kcal');
@@ -264,14 +278,26 @@ function FoodDeckBody({
 
   const handleSelectPreset = (preset: FoodPreset) => {
     setSelectedPreset(preset);
+    setAmountUnit(preset.unitType);
     setAmountInput(String(preset.defaultAmount));
+  };
+
+  const handleTogglePresetUnit = (nextUnit: 'g' | 'serving') => {
+    if (!selectedPreset || !selectedPreset.gramsPerServing || nextUnit === amountUnit) return;
+    const cur = Math.max(0, Number(amountInput) || 0);
+    if (nextUnit === 'g') {
+      setAmountInput(String(Math.round(cur * selectedPreset.gramsPerServing)));
+    } else {
+      setAmountInput(String(round1(cur / selectedPreset.gramsPerServing)));
+    }
+    setAmountUnit(nextUnit);
   };
 
   const amount = Math.max(0, Number(amountInput) || 0);
 
   const handleConfirmPreset = async () => {
     if (!selectedPreset) return;
-    const scaled = scaleFoodPreset(selectedPreset, amount);
+    const scaled = scaleFoodPreset(selectedPreset, amount, amountUnit);
     setSaving(true);
     try {
       await onSave({
@@ -354,7 +380,207 @@ function FoodDeckBody({
     }
   };
 
-  const previewScaled = selectedPreset ? scaleFoodPreset(selectedPreset, amount) : null;
+  const previewScaled = selectedPreset
+    ? scaleFoodPreset(selectedPreset, amount, amountUnit)
+    : null;
+
+  // Focused 2nd-step view when a preset food is selected (clean, hierarchical, non-cluttered)
+  if (selectedPreset && previewScaled && !customMode && !initial) {
+    const rating = getNutritionRating(selectedPreset);
+    const cCal = previewScaled.carbs * 4;
+    const pCal = previewScaled.protein * 4;
+    const fCal = previewScaled.fat * 9;
+    const macroCalSum = Math.max(0.1, cCal + pCal + fCal);
+    const cPct = Math.round((cCal / macroCalSum) * 100);
+    const pPct = Math.round((pCal / macroCalSum) * 100);
+    const fPct = Math.max(0, 100 - cPct - pPct);
+    const stepDelta = amountUnit === 'g' ? 10 : 0.5;
+    const quickValues = amountUnit === 'g' ? [50, 100, 150, 200] : [0.5, 1, 1.5, 2];
+
+    return (
+      <>
+        <div className="flex items-center justify-between px-4 pb-2">
+          <button
+            type="button"
+            onClick={() => setSelectedPreset(null)}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[#234E3E] active:opacity-70"
+          >
+            <ChevronLeft className="h-4 w-4" />
+            <span>返回选食材</span>
+          </button>
+          <span className="text-[11px] text-stone-400">
+            基准 {selectedPreset.calories} kcal/{selectedPreset.baseAmount}
+            {selectedPreset.unitLabel}
+          </span>
+        </div>
+
+        <div className="flex-1 space-y-5 overflow-y-auto px-5 pt-2 pb-4">
+          {/* 1. Food Macro Breakdown Card (matches clean visual hierarchy) */}
+          <div className="rounded-[24px] bg-white p-4 shadow-[0_2px_16px_rgba(35,40,32,0.04)]">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#F7F5F0] text-2xl">
+                {getFoodEmoji(selectedPreset.id)}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-base font-bold text-stone-900">
+                  {selectedPreset.name}
+                </p>
+                <div className="mt-1.5 flex items-center gap-1">
+                  {[1, 2, 3, 4, 5].map((i) => (
+                    <span
+                      key={i}
+                      className={`h-2.5 w-1.5 rounded-full ${
+                        i <= rating.score
+                          ? rating.tone === 'green'
+                            ? 'bg-[#234E3E]'
+                            : 'bg-[#D97745]'
+                          : 'bg-stone-200'
+                      }`}
+                    />
+                  ))}
+                  <span className="ml-1.5 text-[10px] font-medium text-stone-400">
+                    {getGentleTag(selectedPreset)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* 3-segment macro energy ratio bar */}
+            <div className="mt-4 flex h-1.5 w-full overflow-hidden rounded-full bg-[#F1EFE9]">
+              {cPct > 0 && <div className="bg-[#5B8291]" style={{ width: `${cPct}%` }} />}
+              {pPct > 0 && <div className="bg-[#234E3E]" style={{ width: `${pPct}%` }} />}
+              {fPct > 0 && <div className="bg-[#D97745]" style={{ width: `${fPct}%` }} />}
+            </div>
+
+            <div className="mt-2.5 flex items-center justify-between text-[11px] font-medium tabular-nums">
+              <span className="text-[#5B8291]">
+                碳水 {formatNum(previewScaled.carbs)}g · {cPct}%
+              </span>
+              <span className="text-[#234E3E]">
+                蛋白 {formatNum(previewScaled.protein)}g · {pPct}%
+              </span>
+              <span className="text-[#D97745]">
+                脂肪 {formatNum(previewScaled.fat)}g · {fPct}%
+              </span>
+            </div>
+          </div>
+
+          {/* 2. Hero Calorie / Weight Readout */}
+          <div className="text-center">
+            <p className="text-2xl font-bold tracking-tight tabular-nums text-stone-900">
+              <span className="text-[#234E3E]">{formatNum(previewScaled.calories)}</span> 千卡
+              <span className="mx-1.5 font-normal text-stone-300">/</span>
+              <span className="text-lg font-semibold text-stone-600">
+                {previewScaled.grams
+                  ? `${formatNum(previewScaled.grams)}克`
+                  : `${formatNum(amount)}${selectedPreset.unitLabel}`}
+              </span>
+            </p>
+          </div>
+
+          {/* 3. Centered Stepper + Direct Input */}
+          <div className="flex flex-col items-center space-y-4">
+            <div className="flex items-center gap-5">
+              <button
+                type="button"
+                aria-label="减少"
+                onClick={() =>
+                  setAmountInput(String(round1(Math.max(0, amount - stepDelta))))
+                }
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-[#EEF4F1] text-[#234E3E] transition active:scale-95"
+              >
+                <Minus className="h-4 w-4" />
+              </button>
+
+              <div className="relative flex min-w-[104px] items-center justify-center rounded-full bg-[#234E3E] px-5 py-2.5 text-white shadow-sm">
+                <input
+                  type="number"
+                  step="any"
+                  min="0"
+                  value={amountInput}
+                  onChange={(e) => setAmountInput(e.target.value)}
+                  className="w-16 bg-transparent text-center text-lg font-bold tabular-nums text-white outline-none"
+                />
+              </div>
+
+              <button
+                type="button"
+                aria-label="增加"
+                onClick={() => setAmountInput(String(round1(amount + stepDelta)))}
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-[#EEF4F1] text-[#234E3E] transition active:scale-95"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Dual Unit Switcher (克 / 个) when gramsPerServing exists */}
+            {selectedPreset.gramsPerServing && (
+              <div className="inline-flex items-center gap-6 text-sm">
+                <button
+                  type="button"
+                  onClick={() => handleTogglePresetUnit('g')}
+                  className={`pb-0.5 transition ${
+                    amountUnit === 'g'
+                      ? 'border-b-2 border-[#234E3E] font-bold text-[#234E3E]'
+                      : 'text-stone-400'
+                  }`}
+                >
+                  克
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleTogglePresetUnit('serving')}
+                  className={`pb-0.5 transition ${
+                    amountUnit === 'serving'
+                      ? 'border-b-2 border-[#234E3E] font-bold text-[#234E3E]'
+                      : 'text-stone-400'
+                  }`}
+                >
+                  {selectedPreset.unitLabel}
+                </button>
+              </div>
+            )}
+
+            {/* Quick preset pills */}
+            <div className="flex flex-wrap justify-center gap-2">
+              {quickValues.map((val) => (
+                <button
+                  key={val}
+                  type="button"
+                  onClick={() => setAmountInput(String(val))}
+                  className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                    Number(amountInput) === val
+                      ? 'bg-[#234E3E] text-white'
+                      : 'bg-white text-stone-500 shadow-[0_1px_4px_rgba(35,40,32,0.03)]'
+                  }`}
+                >
+                  {val}
+                  {amountUnit === 'g' ? 'g' : selectedPreset.unitLabel}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-3 border-t border-stone-200/70 bg-white px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <MealTimeBar
+            mealType={mealType}
+            onChangeMealType={setMealType}
+            timeValue={timeValue}
+            onChangeTime={setTimeValue}
+          />
+          <button
+            type="button"
+            disabled={saving || amount <= 0}
+            onClick={() => void handleConfirmPreset()}
+            className="w-full rounded-2xl bg-[#234E3E] py-3.5 text-sm font-semibold text-white transition active:scale-[0.99] disabled:opacity-50"
+          >
+            {saving ? '记入中...' : '记入今日'}
+          </button>
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
@@ -718,70 +944,8 @@ function FoodDeckBody({
         )}
       </div>
 
-      {/* Bottom Slider Confirmation or Custom Save */}
-      {selectedPreset && previewScaled && !customMode && !initial ? (
-        <div className="border-t border-stone-200/70 bg-white px-5 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">
-          <div className="flex items-baseline justify-between">
-            <div>
-              <p className="text-sm font-bold text-stone-900">{previewScaled.name}</p>
-              <p className="mt-0.5 text-[11px] text-stone-400 tabular-nums">
-                碳 {previewScaled.carbs}g · 蛋 {previewScaled.protein}g · 脂 {previewScaled.fat}g
-              </p>
-            </div>
-            <span className="text-lg font-bold tabular-nums text-[#234E3E]">
-              {previewScaled.calories} <span className="text-xs font-normal">kcal</span>
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              {(selectedPreset.unitType === 'g' ? [100, 150, 200] : [0.5, 1, 2]).map((val) => (
-                <button
-                  key={val}
-                  type="button"
-                  onClick={() => setAmountInput(String(val))}
-                  className={`rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
-                    Number(amountInput) === val
-                      ? 'bg-[#234E3E] text-white'
-                      : 'bg-[#F7F5F0] text-stone-600'
-                  }`}
-                >
-                  {val}
-                  {selectedPreset.unitLabel === 'g' ? 'g' : selectedPreset.unitLabel}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex items-center gap-1 rounded-xl bg-[#F7F5F0] px-2.5 py-1.5">
-              <input
-                type="number"
-                step="any"
-                min="0"
-                value={amountInput}
-                onChange={(e) => setAmountInput(e.target.value)}
-                className="w-14 bg-transparent text-right text-sm font-bold tabular-nums text-stone-900 outline-none"
-              />
-              <span className="text-xs text-stone-500">{selectedPreset.unitLabel}</span>
-            </div>
-          </div>
-
-          <MealTimeBar
-            mealType={mealType}
-            onChangeMealType={setMealType}
-            timeValue={timeValue}
-            onChangeTime={setTimeValue}
-          />
-
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => void handleConfirmPreset()}
-            className="w-full rounded-2xl bg-[#234E3E] py-3.5 text-sm font-semibold text-white transition active:scale-[0.99] disabled:opacity-50"
-          >
-            {saving ? '记入中...' : '记入今日'}
-          </button>
-        </div>
-      ) : (customMode || initial) ? (
+      {/* Custom Save Footer (Preset selection now opens focused 2nd step) */}
+      {(customMode || initial) && (
         <div className="space-y-3 border-t border-stone-200/70 bg-white px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <MealTimeBar
             mealType={mealType}
@@ -798,7 +962,7 @@ function FoodDeckBody({
             {saving ? '保存中...' : '记入今日'}
           </button>
         </div>
-      ) : null}
+      )}
     </>
   );
 }
@@ -960,6 +1124,105 @@ function ExerciseDeckBody({
     ? estimateExerciseBurn(selectedPreset, minutes, weightKg)
     : null;
 
+  if (selectedPreset && previewExercise && !customMode && !initial) {
+    return (
+      <>
+        <div className="flex items-center justify-between px-4 pb-2">
+          <button
+            type="button"
+            onClick={() => setSelectedPreset(null)}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[#D97745] active:opacity-70"
+          >
+            <ChevronLeft className="h-4 w-4" />
+            <span>返回选运动</span>
+          </button>
+          <span className="text-[11px] text-stone-400">按体重 {weightKg}kg 估算</span>
+        </div>
+
+        <div className="flex-1 space-y-6 overflow-y-auto px-5 pt-4 pb-4">
+          <div className="flex items-center gap-3.5 rounded-[24px] bg-white p-4 shadow-[0_2px_16px_rgba(35,40,32,0.04)]">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FDF3EC] text-[#D97745]">
+              <Flame className="h-6 w-6" />
+            </div>
+            <div>
+              <p className="text-base font-bold text-stone-900">{selectedPreset.name}</p>
+              <p className="mt-0.5 text-xs text-stone-400">{selectedPreset.category}类运动</p>
+            </div>
+          </div>
+
+          <div className="text-center">
+            <p className="text-2xl font-bold tracking-tight tabular-nums text-stone-900">
+              <span className="text-[#D97745]">-{previewExercise.calories}</span> 千卡
+              <span className="mx-1.5 font-normal text-stone-300">/</span>
+              <span className="text-lg font-semibold text-stone-600">{minutes} 分钟</span>
+            </p>
+          </div>
+
+          <div className="flex flex-col items-center space-y-4">
+            <div className="flex items-center gap-5">
+              <button
+                type="button"
+                aria-label="减少分钟"
+                onClick={() => setMinutesInput(String(Math.max(5, minutes - 5)))}
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-[#FDF3EC] text-[#D97745] transition active:scale-95"
+              >
+                <Minus className="h-4 w-4" />
+              </button>
+
+              <div className="flex min-w-[104px] items-center justify-center rounded-full bg-[#D97745] px-5 py-2.5 text-white shadow-sm">
+                <input
+                  type="number"
+                  min="1"
+                  value={minutesInput}
+                  onChange={(e) => setMinutesInput(e.target.value)}
+                  className="w-16 bg-transparent text-center text-lg font-bold tabular-nums text-white outline-none"
+                />
+              </div>
+
+              <button
+                type="button"
+                aria-label="增加分钟"
+                onClick={() => setMinutesInput(String(minutes + 5))}
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-[#FDF3EC] text-[#D97745] transition active:scale-95"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex justify-center gap-2">
+              {[15, 30, 45, 60].map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setMinutesInput(String(m))}
+                  className={`rounded-full px-3.5 py-1 text-xs font-medium transition ${
+                    Number(minutesInput) === m
+                      ? 'bg-[#D97745] text-white'
+                      : 'bg-white text-stone-500 shadow-[0_1px_4px_rgba(35,40,32,0.03)]'
+                  }`}
+                >
+                  {m}分
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-3 border-t border-stone-200/70 bg-white px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <MealTimeBar timeValue={timeValue} onChangeTime={setTimeValue} accent="amber" />
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void handleConfirmPreset()}
+            className="w-full rounded-2xl bg-[#D97745] py-3.5 text-sm font-semibold text-white transition active:scale-[0.99] disabled:opacity-50"
+          >
+            {saving ? '记入中...' : '记入消耗'}
+          </button>
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
       {!initial && (
@@ -1061,61 +1324,7 @@ function ExerciseDeckBody({
         )}
       </div>
 
-      {selectedPreset && previewExercise && !customMode && !initial ? (
-        <div className="border-t border-stone-200/70 bg-white px-5 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">
-          <div className="flex items-baseline justify-between">
-            <p className="text-sm font-bold text-stone-900">{previewExercise.name}</p>
-            <span className="text-lg font-bold tabular-nums text-[#D97745]">
-              -{previewExercise.calories} <span className="text-xs font-normal">kcal</span>
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              {[15, 30, 45, 60].map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setMinutesInput(String(m))}
-                  className={`rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
-                    Number(minutesInput) === m
-                      ? 'bg-[#D97745] text-white'
-                      : 'bg-[#F7F5F0] text-stone-600'
-                  }`}
-                >
-                  {m}分
-                </button>
-              ))}
-            </div>
-
-            <div className="flex items-center gap-1 rounded-xl bg-[#F7F5F0] px-2.5 py-1.5">
-              <input
-                type="number"
-                min="1"
-                value={minutesInput}
-                onChange={(e) => setMinutesInput(e.target.value)}
-                className="w-12 bg-transparent text-right text-sm font-bold tabular-nums text-stone-900 outline-none"
-              />
-              <span className="text-xs text-stone-500">分钟</span>
-            </div>
-          </div>
-
-          <MealTimeBar
-            timeValue={timeValue}
-            onChangeTime={setTimeValue}
-            accent="amber"
-          />
-
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => void handleConfirmPreset()}
-            className="w-full rounded-2xl bg-[#D97745] py-3.5 text-sm font-semibold text-white transition active:scale-[0.99] disabled:opacity-50"
-          >
-            {saving ? '记入中...' : '记入消耗'}
-          </button>
-        </div>
-      ) : (customMode || initial) ? (
+      {(customMode || initial) && (
         <div className="space-y-3 border-t border-stone-200/70 bg-white px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <MealTimeBar
             timeValue={timeValue}
@@ -1131,7 +1340,7 @@ function ExerciseDeckBody({
             {saving ? '保存中...' : '记入消耗'}
           </button>
         </div>
-      ) : null}
+      )}
     </>
   );
 }
