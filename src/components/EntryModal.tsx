@@ -541,24 +541,49 @@ function FoodDeckBody({
               </div>
             )}
 
-            {/* Quick preset pills */}
-            <div className="flex flex-wrap justify-center gap-2">
-              {quickValues.map((val) => (
-                <button
-                  key={val}
-                  type="button"
-                  onClick={() => setAmountInput(String(val))}
-                  className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-                    Number(amountInput) === val
-                      ? 'bg-[#234E3E] text-white'
-                      : 'bg-white text-stone-500 shadow-[0_1px_4px_rgba(35,40,32,0.03)]'
-                  }`}
-                >
-                  {val}
-                  {amountUnit === 'g' ? 'g' : selectedPreset.unitLabel}
-                </button>
-              ))}
-            </div>
+            {/* Size presets (小/中/大参考克重) OR Quick amount pills */}
+            {selectedPreset.sizePresets && selectedPreset.sizePresets.length > 0 ? (
+              <div className="flex flex-wrap justify-center gap-2">
+                {selectedPreset.sizePresets.map((sz) => {
+                  const active = amountUnit === 'g' && Number(amountInput) === sz.grams;
+                  return (
+                    <button
+                      key={sz.label}
+                      type="button"
+                      onClick={() => {
+                        setAmountUnit('g');
+                        setAmountInput(String(sz.grams));
+                      }}
+                      className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                        active
+                          ? 'bg-[#234E3E] text-white'
+                          : 'bg-white text-stone-600 shadow-[0_1px_4px_rgba(35,40,32,0.03)]'
+                      }`}
+                    >
+                      {sz.label} ({sz.grams}g)
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="flex flex-wrap justify-center gap-2">
+                {quickValues.map((val) => (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() => setAmountInput(String(val))}
+                    className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                      Number(amountInput) === val
+                        ? 'bg-[#234E3E] text-white'
+                        : 'bg-white text-stone-500 shadow-[0_1px_4px_rgba(35,40,32,0.03)]'
+                    }`}
+                  >
+                    {val}
+                    {amountUnit === 'g' ? 'g' : selectedPreset.unitLabel}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
@@ -935,6 +960,9 @@ function FoodDeckBody({
                     <span className="text-stone-400">
                       kcal/{preset.baseAmount}
                       {preset.unitLabel}
+                      {preset.unitType === 'serving' && preset.gramsPerServing
+                        ? ` · 约${preset.gramsPerServing}g`
+                        : ''}
                     </span>
                   </p>
                 </button>
