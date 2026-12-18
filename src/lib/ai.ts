@@ -283,11 +283,17 @@ const DAILY_STREAM_PROMPT = `你是一位温和、务实的运动营养顾问。
 第一行：一句话总评（15字以内）
 接下来用“• ”开头写出2条具体可执行的微调建议（每条30字以内）。`;
 
-export async function streamDailyNutritionAnalysis(
-  req: DailyAnalysisRequest,
+export interface ChatTurnMessage {
+  role: 'system' | 'user' | 'assistant';
+  content: string;
+}
+
+async function streamChatCompletion(
+  messages: ChatTurnMessage[],
   settings: AISettings,
   onChunk: (accumulatedText: string) => void,
-): Promise<void> {
+  options: { temperature?: number; maxTokens?: number } = {},
+): Promise<string> {
   const baseUrl = settings.baseUrl.trim().replace(/\/+$/, '');
   const apiKey = settings.apiKey.trim();
   const model = settings.model.trim();
@@ -295,15 +301,6 @@ export async function streamDailyNutritionAnalysis(
   if (!baseUrl || !apiKey || !model) {
     throw new Error('请先在设置 → AI 识图引擎中填写 Base URL、API Key 和模型名');
   }
-
-  const userPrompt = `日期：${req.date}
-今日已吃食物：${req.foodNames.length > 0 ? req.foodNames.join('、') : '暂未记录饮食'}
-热量：摄入 ${Math.round(req.intake)} kcal / 运动消耗 ${Math.round(req.burn)} kcal / 净摄入 ${Math.round(req.intake - req.burn)} kcal（目标 ${req.targets.calories} kcal）
-三大营养素：碳水 ${Math.round(req.carbs)}/${req.targets.carbs}g，蛋白 ${Math.round(req.protein)}/${req.targets.protein}g，脂肪 ${Math.round(req.fat)}/${req.targets.fat}g
-微营养素：钠 ${Math.round(req.sodiumMg)}/${req.targets.sodiumMg}mg，钾 ${Math.round(req.potassiumMg)}/${req.targets.potassiumMg}mg，纤维 ${Math.round(req.fiber)}/${req.targets.fiber}g
-饮水：${req.waterMl}/${req.targets.waterMl}ml
-
-请直接输出简评与建议。`;
 
   let res: Response;
   try {
@@ -315,13 +312,10 @@ export async function streamDailyNutritionAnalysis(
       },
       body: JSON.stringify({
         model,
-        temperature: 0.3,
-        max_tokens: 1500,
+        temperature: options.temperature ?? 0.4,
+        max_tokens: options.maxTokens ?? 1800,
         stream: true,
-        messages: [
-          { role: 'system', content: DAILY_STREAM_PROMPT },
-          { role: 'user', content: userPrompt },
-        ],
+        messages,
       }),
     });
   } catch {
@@ -349,7 +343,7 @@ export async function streamDailyNutritionAnalysis(
       completionTokens: data.usage?.completion_tokens,
       totalTokens: data.usage?.total_tokens,
     });
-    return;
+    return text;
   }
 
   const reader = res.body.getReader();
@@ -402,6 +396,58 @@ export async function streamDailyNutritionAnalysis(
   if (!recordedUsage) {
     recordAIUsage();
   }
+  return accumulated;
+}
+
+export async function streamDailyNutritionAnalysis(
+  req: DailyAnalysisRequest,
+  settings: AISettings,
+  onChunk: (accumulatedText: string) => void,
+): Promise<void> {
+  const userPrompt = `日期：${req.date}
+今日已吃食物：${req.foodNames.length > 0 ? req.foodNames.join('、') : '暂未记录饮食'}
+热量：摄入 ${Math.round(req.intake)} kcal / 运动消耗 ${Math.round(req.burn)} kcal / 净摄入 ${Math.round(req.intake - req.burn)} kcal（目标 ${req.targets.calories} kcal）
+三大营养素：碳水 ${Math.round(req.carbs)}/${req.targets.carbs}g，蛋白 ${Math.round(req.protein)}/${req.targets.protein}g，脂肪 ${Math.round(req.fat)}/${req.targets.fat}g
+微营养素：钠 ${Math.round(req.sodiumMg)}/${req.targets.sodiumMg}mg，钾 ${Math.round(req.potassiumMg)}/${req.targets.potassiumMg}mg，纤维 ${Math.round(req.fiber)}/${req.targets.fiber}g
+饮水：${req.waterMl}/${req.targets.waterMl}ml
+
+请直接输出简评与建议。`;
+
+  await streamChatCompletion(
+    [
+      { role: 'system', content: DAILY_STREAM_PROMPT },
+      { role: 'user', content: userPrompt },
+    ],
+    settings,
+    onChunk,
+    { temperature: 0.3, maxTokens: 1500 },
+  );
+}
+
+const AI_CHAT_SYSTEM_PROMPT = `你是「拍卡 CalSnap」内置的私人健身与营养顾问，风格简洁、实用、接地气、直接给可执行的中国日常饮食/训练建议。
+要求：
+1. 如果系统附带了用户的「全站共享上下文」（包含用户已设定的长短期目标、当前饮食方案、今日已吃记录、剩余营养缺口、饮水与体重），请直接基于这些真实数据回答，不要反问用户已经提供过的信息，也不要重复让用户重新做计划。
+2. 回答控制在清晰、易在手机上快速阅读的长度（善用分段或要点），不堆砌废话。`;
+
+export async function streamAIChat(
+  history: Array<{ role: 'user' | 'assistant'; content: string }>,
+  sharedContext: string | null,
+  settings: AISettings,
+  onChunk: (accumulatedText: string) => void,
+): Promise<string> {
+  const systemContent = sharedContext
+    ? `${AI_CHAT_SYSTEM_PROMPT}\n\n【当前用户全站共享上下文（无需重新询问）】\n${sharedContext}`
+    : AI_CHAT_SYSTEM_PROMPT;
+
+  const messages: ChatTurnMessage[] = [
+    { role: 'system', content: systemContent },
+    ...history.slice(-12),
+  ];
+
+  return streamChatCompletion(messages, settings, onChunk, {
+    temperature: 0.45,
+    maxTokens: 1800,
+  });
 }
 
 const DIET_PLAN_SYSTEM_PROMPT = `你是一位专业的中国健身营养师。请根据用户的每日营养目标、当前体重及饮食条件，快速定制一套「真买得到、吃得下」的一日结构化餐单。

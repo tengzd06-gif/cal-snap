@@ -1,5 +1,6 @@
 ﻿import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { BarChart3, Camera, Flame, Home, Image as ImageIcon, Plus, Scale, User, UtensilsCrossed } from 'lucide-react';
+import { AIChatView } from './components/AIChatView';
 import { CalorieDashboard } from './components/CalorieDashboard';
 import { DateNav } from './components/DateNav';
 import { DietPage } from './components/DietPage';
@@ -65,6 +66,7 @@ export default function App() {
   const [detailOpen, setDetailOpen] = useState(false);
   const [entryModal, setEntryModal] = useState<EntryModalState>(null);
   const [snapSheetOpen, setSnapSheetOpen] = useState(false);
+  const [aiChatOpen, setAiChatOpen] = useState(false);
   const [fabOpen, setFabOpen] = useState(false);
   const [capturedImages, setCapturedImages] = useState<ProcessedImage[] | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -305,6 +307,15 @@ export default function App() {
 
               <button
                 type="button"
+                aria-label="查看周报"
+                onClick={() => setActiveTab('report')}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E5E5E5] bg-white text-stone-600 shadow-[0_1px_6px_rgba(0,0,0,0.03)] transition active:scale-95"
+              >
+                <BarChart3 className="h-4 w-4" />
+              </button>
+
+              <button
+                type="button"
                 aria-label="连续打卡记录"
                 onClick={() => setActiveTab('me')}
                 className={`inline-flex h-9 items-center gap-1 rounded-full border px-2.5 text-xs font-bold tabular-nums shadow-[0_1px_6px_rgba(0,0,0,0.03)] transition active:scale-95 ${
@@ -482,6 +493,23 @@ export default function App() {
         />
       )}
 
+      {aiChatOpen && (
+        <AIChatView
+          selectedDate={selectedDate}
+          weightKg={weightKg}
+          targets={targets}
+          foodLogs={foodLogs}
+          exerciseLogs={exerciseLogs}
+          waterMl={waterMl}
+          aiSettings={aiSettings}
+          onBack={() => setAiChatOpen(false)}
+          onOpenAISettings={() => {
+            setAiChatOpen(false);
+            setActiveTab('me');
+          }}
+        />
+      )}
+
       {celebrateState && (
         <StreakCelebrateModal
           currentStreak={celebrateState.streak}
@@ -567,19 +595,32 @@ export default function App() {
 
           <button
             type="button"
-            onClick={() => setActiveTab('report')}
+            onClick={() => setAiChatOpen(true)}
             className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 text-[10px] transition active:scale-95 ${
-              activeTab === 'report'
+              aiChatOpen
                 ? 'font-bold text-stone-900'
-                : 'font-medium text-stone-400 hover:text-stone-600'
+                : 'font-medium text-stone-500 hover:text-stone-700'
             }`}
           >
-            <BarChart3
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
               className={`h-[19px] w-[19px] ${
-                activeTab === 'report' ? 'stroke-[2.3] text-stone-900' : 'stroke-[1.7] text-stone-400'
+                aiChatOpen ? 'text-stone-900' : 'text-stone-500'
               }`}
-            />
-            <span>周报</span>
+            >
+              <path
+                d="M12 3.5L13.7 8.3L18.5 10L13.7 11.7L12 16.5L10.3 11.7L5.5 10L10.3 8.3L12 3.5Z"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M18.5 15.5L19.3 17.7L21.5 18.5L19.3 19.3L18.5 21.5L17.7 19.3L15.5 18.5L17.7 17.7L18.5 15.5Z"
+                fill="currentColor"
+              />
+            </svg>
+            <span>问 AI</span>
           </button>
 
           <button

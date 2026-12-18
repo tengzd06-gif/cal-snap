@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState } from 'react';
 import { ChevronLeft, Droplets, Sparkles } from 'lucide-react';
 import { streamDailyNutritionAnalysis } from '../lib/ai';
+import { loadDailyAnalysisCache, saveDailyAnalysisCache } from '../lib/aiContext';
 import { computeSugarTargetG, formatNum } from '../lib/nutrition';
 import type { AISettings, FoodEntry, MacroTargets } from '../types';
 import { EdgeSwipeBack } from './EdgeSwipeBack';
@@ -96,7 +97,7 @@ export function NutritionDetailModal({
 
   useEffect(() => {
     if (!isOpen) return;
-    setStreamText('');
+    setStreamText(loadDailyAnalysisCache(selectedDate) ?? '');
     setAnalysisErr(null);
   }, [isOpen, selectedDate]);
 
@@ -140,7 +141,10 @@ export function NutritionDetailModal({
           },
         },
         aiSettings,
-        (text) => setStreamText(text),
+        (text) => {
+          setStreamText(text);
+          saveDailyAnalysisCache(selectedDate, text);
+        },
       );
     } catch (err) {
       setAnalysisErr(err instanceof Error ? err.message : '分析失败，请检查 AI 配置');
