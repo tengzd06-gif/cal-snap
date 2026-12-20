@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUp, Brain, ChevronLeft, RotateCcw, Sparkles } from 'lucide-react';
+import { ArrowUp, ChevronLeft, RotateCcw } from 'lucide-react';
 import { streamAIChat } from '../lib/ai';
 import {
   buildSharedAIContext,
@@ -27,7 +27,6 @@ const QUICK_PROMPTS = [
   '结合我今天的剩余额度，晚上吃什么合适？',
   '按我设定的目标，点评今天吃得均衡吗？',
   '外卖/食堂怎么点能补够今天剩余蛋白？',
-  '我今天需要加练或补充喝水吗？',
 ];
 
 export function AIChatView({
@@ -49,6 +48,7 @@ export function AIChatView({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const listRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const autoFollowRef = useRef(true);
 
   const sharedContext = useMemo(
@@ -78,9 +78,16 @@ export function AIChatView({
 
   useEffect(() => {
     const el = listRef.current;
-    if (!el || !autoFollowRef.current) return;
+    if (!el || !autoFollowRef.current || messages.length === 0) return;
     el.scrollTop = el.scrollHeight;
   }, [messages, streaming]);
+
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 112)}px`;
+  }, [input]);
 
   const handleListScroll = () => {
     const el = listRef.current;
@@ -142,63 +149,70 @@ export function AIChatView({
   };
 
   const hasApiKey = Boolean(aiSettings.apiKey.trim());
+  const canSend = hasApiKey && !streaming && Boolean(input.trim());
 
   return (
     <EdgeSwipeBack
       onBack={onBack}
-      className="fixed inset-0 z-50 mx-auto flex h-dvh max-w-md flex-col overflow-hidden bg-[#EDEDED] text-stone-900"
+      className="fixed inset-0 z-50 mx-auto flex h-dvh max-w-md flex-col overflow-hidden bg-paper text-ink"
     >
-      {/* WeChat-style Top Header */}
-      <header className="border-b border-[#E0E0E0] bg-[#EDEDED]/95 px-4 pt-[max(0.875rem,calc(0.5rem+env(safe-area-inset-top)))] pb-2.5 backdrop-blur-md">
-        <div className="flex items-center justify-between">
-          <button
-            type="button"
-            onClick={onBack}
-            className="inline-flex items-center gap-0.5 rounded-full py-1 pr-2 text-sm font-semibold text-stone-800 active:opacity-60"
-          >
-            <ChevronLeft className="h-5 w-5" />
-            <span>返回</span>
-          </button>
-
-          <div className="flex items-center gap-1.5">
-            <Sparkles className="h-4 w-4 text-[#234E3E]" />
-            <h1 className="text-[15px] font-bold text-stone-900">问 AI 营养助手</h1>
+      {/* Ticket-style Top Header */}
+      <header className="border-b-[1.5px] border-line bg-paper px-5 pt-[max(0.875rem,calc(0.5rem+env(safe-area-inset-top)))] pb-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 text-xs font-extrabold tracking-[0.14em]">
+            <span className="text-ink">拍卡</span>
+            <span className="text-stamp">CAL-SNAP</span>
           </div>
 
-          <button
-            type="button"
-            disabled={streaming || messages.length === 0}
-            onClick={handleReset}
-            className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-600 shadow-2xs transition active:scale-95 disabled:opacity-40"
-          >
-            <RotateCcw className="h-3 w-3" />
-            <span>新对话</span>
-          </button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              disabled={streaming || messages.length === 0}
+              onClick={handleReset}
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-full border-[1.5px] border-line bg-ticket px-2.5 py-1 text-xs font-bold text-ink transition duration-150 active:scale-[0.97] disabled:opacity-40"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>新对话</span>
+            </button>
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex min-h-[34px] items-center gap-0.5 rounded-full border-[1.5px] border-ink bg-ticket py-1 pr-2.5 pl-1.5 text-xs font-bold text-ink transition duration-150 active:scale-[0.97]"
+            >
+              <ChevronLeft className="h-4 w-4" />
+              <span>返回</span>
+            </button>
+          </div>
         </div>
 
-        {/* Shared Context Indicator */}
+        <h1 className="mt-2 text-[34px] font-black leading-none tracking-tight text-ink">
+          问 AI<span className="text-stamp">。</span>
+        </h1>
+        <p className="mt-1.5 text-[13px] font-medium text-muted">
+          它知道你今天吃了什么
+        </p>
+
+        {/* Shared Context Status Mini-Ticket */}
         <button
           type="button"
           onClick={() => setUseSharedContext((v) => !v)}
-          className="mt-2 flex w-full items-center justify-between rounded-xl border border-[#E5E5E5] bg-white px-3 py-1.5 text-left text-[11px] transition active:opacity-80"
+          className="mt-3 flex min-h-[40px] w-full items-center justify-between gap-2 rounded-inner border-[1.5px] border-line bg-ticket px-3 py-2 text-left transition duration-150 active:scale-[0.985]"
         >
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
             <span
-              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                useSharedContext ? 'bg-[#234E3E]' : 'bg-stone-300'
+              aria-hidden="true"
+              className={`h-2.5 w-2.5 shrink-0 ${
+                useSharedContext ? 'bg-stamp' : 'bg-line'
               }`}
             />
-            <span className="font-semibold text-stone-700">
-              {useSharedContext ? '已共享全站记忆' : '未携带个人数据'}
+            <span className="truncate text-xs text-muted tabular-nums">
+              {useSharedContext
+                ? sharedContext.badges.join(' · ')
+                : '未携带今日饮食与目标数据'}
             </span>
-            {useSharedContext && (
-              <span className="truncate text-[10px] text-stone-400">
-                {sharedContext.badges.join(' · ')}
-              </span>
-            )}
           </div>
-          <span className="shrink-0 text-[10px] font-semibold text-[#234E3E]">
-            {useSharedContext ? '已开启' : '开启'}
+          <span className="shrink-0 text-xs font-extrabold text-ink">
+            {useSharedContext ? '已共享' : '开启'}
           </span>
         </button>
       </header>
@@ -207,18 +221,18 @@ export function AIChatView({
       <div
         ref={listRef}
         onScroll={handleListScroll}
-        className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain touch-pan-y px-4 py-4 [-webkit-overflow-scrolling:touch]"
+        className="min-h-0 flex-1 space-y-3.5 overflow-y-auto overscroll-contain touch-pan-y px-5 py-4 [-webkit-overflow-scrolling:touch]"
       >
         {!hasApiKey && (
-          <div className="rounded-2xl border border-[#E5E5E5] bg-white p-4 text-xs leading-relaxed text-stone-600">
-            <p className="font-bold text-stone-900">尚未配置 AI API Key</p>
-            <p className="mt-1 text-stone-500">
+          <div className="rounded-inner border-[1.5px] border-stamp bg-ticket p-4 text-[14px] leading-relaxed text-ink">
+            <p className="font-extrabold text-ink">尚未配置 AI API Key</p>
+            <p className="mt-1 text-xs text-muted">
               配置后即可结合你的今日热量、目标规划与饮食方案直接提问。
             </p>
             <button
               type="button"
               onClick={onOpenAISettings}
-              className="mt-2.5 rounded-xl bg-[#234E3E] px-3 py-1.5 text-[11px] font-semibold text-white active:scale-95"
+              className="mt-3 inline-flex min-h-[38px] items-center rounded-full border-2 border-ink bg-stamp px-4 py-1.5 text-xs font-extrabold text-white shadow-btn transition duration-150 active:scale-[0.97]"
             >
               去设置 API Key
             </button>
@@ -226,56 +240,88 @@ export function AIChatView({
         )}
 
         {messages.length === 0 ? (
-          <div className="space-y-4 pt-4">
-            <div className="rounded-[22px] border border-[#E5E5E5] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
-              <p className="text-xs font-bold text-stone-900">
-                我已经同步了你的今日数据与目标
-              </p>
-              <p className="mt-1 text-[11px] leading-relaxed text-stone-500">
-                不用重新报体重和餐单，直接点下面的问题或打字提问，我会直接按你今天的实际情况给你建议：
-              </p>
+          <div className="flex flex-col items-center pt-5 text-center">
+            <div className="flex h-20 w-20 -rotate-6 items-center justify-center rounded-full border-2 border-dashed border-stamp">
+              <span className="text-xs font-extrabold tracking-widest text-stamp">待提问</span>
             </div>
 
-            <div className="space-y-2">
+            <h2 className="mt-4 text-[26px] font-black leading-tight tracking-tight text-ink">
+              下一餐吃什么？
+            </h2>
+            <p className="mt-1.5 text-xs text-muted">
+              不用重报体重和餐单，点按下面问题填入或直接输入。
+            </p>
+
+            <div className="mt-5 flex w-full flex-col gap-2">
               {QUICK_PROMPTS.map((q) => (
                 <button
                   key={q}
                   type="button"
-                  disabled={!hasApiKey || streaming}
-                  onClick={() => void sendPrompt(q)}
-                  className="flex w-full items-center justify-between rounded-2xl border border-[#E5E5E5] bg-white px-4 py-3 text-left text-xs font-medium text-stone-800 shadow-[0_1px_4px_rgba(0,0,0,0.02)] transition active:scale-[0.99] disabled:opacity-50"
+                  onClick={() => {
+                    setInput(q);
+                    inputRef.current?.focus();
+                  }}
+                  className="min-h-[44px] w-full rounded-full border-[1.5px] border-line bg-ticket px-4 py-2.5 text-center text-[14px] font-semibold text-ink transition duration-150 active:scale-[0.97]"
                 >
-                  <span>{q}</span>
-                  <ArrowUp className="h-3.5 w-3.5 shrink-0 rotate-45 text-stone-400" />
+                  {q}
                 </button>
               ))}
             </div>
           </div>
         ) : (
-          messages.map((msg) => {
+          messages.map((msg, idx) => {
             const isUser = msg.role === 'user';
+            const prevMsg = idx > 0 ? messages[idx - 1] : null;
+            const showAvatar = !isUser && (!prevMsg || prevMsg.role !== 'assistant');
+            const isLastStreamingAssistant =
+              !isUser && streaming && idx === messages.length - 1;
+
             return (
               <div
                 key={msg.id}
-                className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}
+                className={`flex items-start gap-2.5 ${isUser ? 'justify-end' : 'justify-start'}`}
               >
+                {!isUser && (
+                  <div className="w-9 shrink-0">
+                    {showAvatar && (
+                      <div
+                        aria-hidden="true"
+                        className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-stamp text-[15px] font-black text-white"
+                      >
+                        拍
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <div
-                  className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-[14px] leading-relaxed ${
+                  className={`max-w-[82%] px-4 py-3 tabular-nums ${
                     isUser
-                      ? 'rounded-br-md bg-[#234E3E] whitespace-pre-wrap text-white'
-                      : 'rounded-bl-md border border-[#E5E5E5] bg-white text-stone-800 shadow-[0_1px_4px_rgba(0,0,0,0.025)]'
+                      ? 'whitespace-pre-wrap rounded-[18px] rounded-br-[6px] bg-ink text-[15px] leading-[1.6] text-white'
+                      : 'rounded-[18px] rounded-bl-[6px] border-[1.5px] border-line bg-ticket text-[15px] leading-[1.7] text-ink'
                   }`}
                 >
                   {msg.content ? (
                     isUser ? (
                       msg.content
                     ) : (
-                      <MarkdownText text={msg.content} />
+                      <div className="relative">
+                        <MarkdownText text={msg.content} />
+                        {isLastStreamingAssistant && (
+                          <span
+                            aria-hidden="true"
+                            className="ml-1 inline-block h-3.5 w-2 align-middle bg-stamp animate-[cursor-blink_0.9s_steps(1,end)_infinite]"
+                          />
+                        )}
+                      </div>
                     )
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 text-xs text-stone-400">
-                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#234E3E]" />
-                      <span>正在思考中...</span>
+                    <span className="inline-flex items-center gap-2 text-xs font-medium text-muted">
+                      <span
+                        aria-hidden="true"
+                        className="h-2 w-2 rounded-full bg-stamp animate-[cursor-blink_0.9s_ease-in-out_infinite]"
+                      />
+                      <span>正在思考中</span>
                     </span>
                   )}
                 </div>
@@ -285,41 +331,52 @@ export function AIChatView({
         )}
 
         {errorMsg && (
-          <div className="rounded-2xl border border-[#F5D3C6] bg-[#FDF1EC] px-3.5 py-2.5 text-xs text-[#C85A32]">
+          <div className="rounded-inner border-[1.5px] border-stamp bg-ticket px-3.5 py-2.5 text-xs font-semibold text-stamp">
             {errorMsg}
           </div>
         )}
       </div>
 
-      {/* Bottom Input Bar */}
+      {/* Fixed Bottom Input Bar */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
           void sendPrompt(input);
         }}
-        className="border-t border-[#E0E0E0] bg-[#F7F7F7] px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        className="border-t-2 border-ink bg-paper px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
       >
-        <div className="mb-2 flex items-center justify-between px-0.5">
-          <button
-            type="button"
-            disabled={streaming}
-            onClick={() => setThinkingMode((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition active:scale-95 disabled:opacity-50 ${
-              thinkingMode
-                ? 'border-[#234E3E]/30 bg-[#EEF4F1] text-[#234E3E]'
-                : 'border-[#E5E5E5] bg-white text-stone-500'
-            }`}
-          >
-            <Brain className="h-3.5 w-3.5" />
-            <span>深度思考 {thinkingMode ? '已开启' : '关闭'}</span>
-          </button>
-          <span className="text-[10px] text-stone-400">
-            {thinkingMode ? '深度推演 · 耗时略长' : '极速直答 · 省额度'}
-          </span>
+        {/* Depth Thinking Segmented Control */}
+        <div className="mb-2.5">
+          <div className="grid grid-cols-2 gap-1 rounded-inner border-2 border-ink bg-ticket p-1 shadow-btn">
+            <button
+              type="button"
+              disabled={streaming}
+              onClick={() => setThinkingMode(false)}
+              className={`min-h-[38px] rounded-[12px] text-[13px] font-extrabold transition duration-150 active:scale-[0.97] disabled:opacity-50 ${
+                !thinkingMode ? 'bg-ink text-white' : 'text-muted'
+              }`}
+            >
+              极速直答
+            </button>
+            <button
+              type="button"
+              disabled={streaming}
+              onClick={() => setThinkingMode(true)}
+              className={`min-h-[38px] rounded-[12px] text-[13px] font-extrabold transition duration-150 active:scale-[0.97] disabled:opacity-50 ${
+                thinkingMode ? 'bg-ink text-white' : 'text-muted'
+              }`}
+            >
+              深度思考
+            </button>
+          </div>
+          <p className="mt-1.5 px-1 text-xs font-medium text-muted">
+            {thinkingMode ? '深度推演·耗时略长' : '极速直答·省额度'}
+          </p>
         </div>
 
-        <div className="flex items-end gap-2">
+        <div className="flex items-end gap-2.5">
           <textarea
+            ref={inputRef}
             rows={1}
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -329,17 +386,21 @@ export function AIChatView({
                 void sendPrompt(input);
               }
             }}
-            placeholder={hasApiKey ? '问问营养师：比如晚上吃什么、怎么练...' : '请先配置 API Key'}
+            placeholder={hasApiKey ? '问问营养师：晚上吃什么、怎么练...' : '请先配置 API Key'}
             disabled={!hasApiKey || streaming}
-            className="max-h-28 min-h-[40px] flex-1 resize-none rounded-2xl border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-[13px] text-stone-900 outline-none placeholder:text-stone-400 disabled:opacity-60"
+            className="max-h-28 min-h-[46px] flex-1 resize-none rounded-inner border-2 border-ink bg-ticket px-3.5 py-2.5 text-[15px] leading-snug text-ink outline-none placeholder:text-muted disabled:opacity-60"
           />
           <button
             type="submit"
-            disabled={!hasApiKey || streaming || !input.trim()}
+            disabled={!canSend}
             aria-label="发送"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#234E3E] text-white transition active:scale-95 disabled:bg-stone-300"
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 transition duration-150 active:scale-[0.97] ${
+              canSend
+                ? 'border-ink bg-stamp text-white shadow-btn'
+                : 'border-line bg-line text-muted shadow-none'
+            }`}
           >
-            <ArrowUp className="h-4.5 w-4.5 stroke-[2.4]" />
+            <ArrowUp className="h-5 w-5 stroke-[2.5]" />
           </button>
         </div>
       </form>

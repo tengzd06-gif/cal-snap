@@ -15,7 +15,7 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
     const key = `${keyPrefix}-${idx++}`;
     if (token.startsWith('**') || token.startsWith('__')) {
       nodes.push(
-        <strong key={key} className="font-semibold text-stone-900">
+        <strong key={key} className="font-extrabold text-ink">
           {token.slice(2, -2)}
         </strong>,
       );
@@ -23,7 +23,7 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
       nodes.push(
         <code
           key={key}
-          className="rounded bg-[#F0F0F0] px-1 py-0.5 text-[12px] text-stone-800"
+          className="rounded border border-line bg-paper px-1 py-0.5 text-[13px] font-semibold text-ink"
         >
           {token.slice(1, -1)}
         </code>,
@@ -113,23 +113,23 @@ export function MarkdownText({ text }: { text: string }) {
   const blocks = parseBlocks(text);
 
   return (
-    <div className="space-y-2 text-[14px] leading-[1.7] text-stone-800">
+    <div className="space-y-2 text-[15px] leading-[1.7] text-ink tabular-nums">
       {blocks.map((block, bIdx) => {
         const key = `b-${bIdx}`;
         switch (block.type) {
           case 'h':
             return (
-              <p key={key} className="pt-1 text-[14px] font-semibold text-stone-900">
+              <p key={key} className="pt-1 text-[15px] font-black text-ink">
                 {renderInline(block.lines[0], key)}
               </p>
             );
           case 'hr':
-            return <hr key={key} className="border-[#ECECEC]" />;
+            return <hr key={key} className="border-line" />;
           case 'ul':
             return (
               <ul key={key} className="space-y-1 pl-4">
                 {block.lines.map((l, i) => (
-                  <li key={`${key}-${i}`} className="list-disc marker:text-stone-400">
+                  <li key={`${key}-${i}`} className="list-disc marker:text-stamp">
                     {renderInline(l, `${key}-${i}`)}
                   </li>
                 ))}
@@ -139,7 +139,7 @@ export function MarkdownText({ text }: { text: string }) {
             return (
               <ol key={key} className="space-y-1 pl-5">
                 {block.lines.map((l, i) => (
-                  <li key={`${key}-${i}`} className="list-decimal marker:text-stone-500">
+                  <li key={`${key}-${i}`} className="list-decimal marker:font-bold marker:text-muted">
                     {renderInline(l, `${key}-${i}`)}
                   </li>
                 ))}
@@ -149,7 +149,7 @@ export function MarkdownText({ text }: { text: string }) {
             return (
               <blockquote
                 key={key}
-                className="border-l-2 border-[#DADADA] pl-3 text-stone-600"
+                className="border-l-2 border-stamp pl-3 text-muted"
               >
                 {block.lines.map((l, i) => (
                   <Fragment key={`${key}-${i}`}>
