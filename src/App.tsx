@@ -629,15 +629,21 @@ export default function App() {
             <span
               aria-hidden="true"
               className={`h-1.5 w-1.5 rounded-full ${
-                activeTab === 'me'
-                  ? 'bg-stamp'
-                  : !aiSettings.apiKey.trim()
-                    ? 'bg-stamp/60'
-                    : 'bg-transparent'
+                activeTab === 'me' ? 'bg-stamp' : 'bg-transparent'
               }`}
             />
-            <span className={activeTab === 'me' ? 'font-extrabold text-ink' : 'font-semibold text-muted'}>
-              我的
+            <span className="relative">
+              <span className={activeTab === 'me' ? 'font-extrabold text-ink' : 'font-semibold text-muted'}>
+                我的
+              </span>
+              {!aiSettings.apiKey.trim() && (
+                <span
+                  aria-label="未配置 API Key"
+                  className="absolute -top-1.5 -right-2.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-ink text-[9px] font-black leading-none text-white"
+                >
+                  !
+                </span>
+              )}
             </span>
           </button>
         </div>
@@ -706,6 +712,10 @@ export default function App() {
           aiSettings={aiSettings}
           selectedDate={selectedDate}
           onClose={() => setCapturedImages(null)}
+          onRetake={() => {
+            setCapturedImages(null);
+            setSnapSheetOpen(true);
+          }}
           onSave={handleSaveFood}
           onOpenSettings={() => setActiveTab('me')}
         />

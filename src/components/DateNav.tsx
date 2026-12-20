@@ -118,7 +118,7 @@ export function DateNav({ selectedDate, onChangeDate }: DateNavProps) {
                       onChangeDate(todayStr);
                       setPickerOpen(false);
                     }}
-                    className="rounded-full bg-[#234E3E]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#234E3E] active:scale-95"
+                    className="rounded-full bg-stamp/10 px-2.5 py-0.5 text-xs font-bold text-stamp active:scale-[0.97]"
                   >
                     回今天
                   </button>
@@ -181,15 +181,15 @@ export function DateNav({ selectedDate, onChangeDate }: DateNavProps) {
                       }}
                       className={`relative mx-auto flex h-9 w-9 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition ${
                         isSelected
-                          ? 'bg-[#234E3E] text-white'
+                          ? 'bg-ink text-white'
                           : isFuture
                             ? 'text-stone-300'
-                            : 'text-stone-800 active:bg-[#EDEDED]'
+                            : 'text-ink active:bg-paper'
                       }`}
                     >
                       {cell.day}
                       {isCellToday && !isSelected && (
-                        <span className="absolute bottom-1 h-1 w-1 rounded-full bg-[#D97745]" />
+                        <span className="absolute bottom-1 h-1 w-1 rounded-full bg-stamp" />
                       )}
                     </button>
                   );
