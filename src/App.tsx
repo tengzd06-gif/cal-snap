@@ -588,19 +588,19 @@ export default function App() {
       />
 
       <footer className="pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto max-w-md px-4">
-        <div className="pointer-events-auto grid grid-cols-5 items-end gap-1 rounded-card border border-white/90 bg-surface/88 px-2 py-1.5 shadow-float backdrop-blur-2xl">
+        <div className="pointer-events-auto grid grid-cols-5 items-center gap-1 rounded-card border border-white/90 bg-surface/90 px-2 py-1.5 shadow-float backdrop-blur-2xl">
           <button
             type="button"
             onClick={() => setActiveTab('today')}
             className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-inner px-1 py-1.5 text-[11px] transition duration-150 active:scale-[0.97] ${
               activeTab === 'today'
-                ? 'bg-pine-soft font-bold text-pine'
+                ? 'font-bold text-ink'
                 : 'font-medium text-muted hover:text-ink'
             }`}
           >
             <Home
               className={`h-[19px] w-[19px] ${
-                activeTab === 'today' ? 'stroke-[2.2] text-pine' : 'stroke-[1.7] text-muted'
+                activeTab === 'today' ? 'stroke-[2.2] text-ink' : 'stroke-[1.7] text-muted'
               }`}
             />
             <span>今日</span>
@@ -611,13 +611,13 @@ export default function App() {
             onClick={() => setActiveTab('diet')}
             className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-inner px-1 py-1.5 text-[11px] transition duration-150 active:scale-[0.97] ${
               activeTab === 'diet'
-                ? 'bg-pine-soft font-bold text-pine'
+                ? 'font-bold text-ink'
                 : 'font-medium text-muted hover:text-ink'
             }`}
           >
             <UtensilsCrossed
               className={`h-[19px] w-[19px] ${
-                activeTab === 'diet' ? 'stroke-[2.2] text-pine' : 'stroke-[1.7] text-muted'
+                activeTab === 'diet' ? 'stroke-[2.2] text-ink' : 'stroke-[1.7] text-muted'
               }`}
             />
             <span>饮食</span>
@@ -626,10 +626,10 @@ export default function App() {
           <button
             type="button"
             onClick={() => setSnapSheetOpen(true)}
-            className="flex min-h-[48px] flex-col items-center justify-end gap-1 pb-1 text-[11px] font-bold text-pine transition duration-150 active:scale-[0.97]"
+            className="flex min-h-[48px] flex-col items-center justify-center gap-0.5 py-0.5 text-[11px] font-semibold text-ink transition duration-150 active:scale-[0.97]"
           >
-            <span className="-mt-6 flex h-13 w-13 items-center justify-center rounded-full bg-pine text-white ring-4 ring-paper shadow-float">
-              <Camera className="h-[22px] w-[22px] stroke-[2.1]" />
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-ink text-white shadow-card">
+              <Camera className="h-[19px] w-[19px] stroke-[2.1]" />
             </span>
             <span>拍一餐</span>
           </button>
@@ -639,7 +639,7 @@ export default function App() {
             onClick={() => setAiChatOpen(true)}
             className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-inner px-1 py-1.5 text-[11px] transition duration-150 active:scale-[0.97] ${
               aiChatOpen
-                ? 'bg-pine-soft font-bold text-pine'
+                ? 'font-bold text-ink'
                 : 'font-medium text-muted hover:text-ink'
             }`}
           >
@@ -647,7 +647,7 @@ export default function App() {
               viewBox="0 0 24 24"
               fill="none"
               className={`h-[19px] w-[19px] ${
-                aiChatOpen ? 'text-pine' : 'text-muted'
+                aiChatOpen ? 'text-ink' : 'text-muted'
               }`}
             >
               <path
@@ -669,14 +669,14 @@ export default function App() {
             onClick={() => setActiveTab('me')}
             className={`relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-inner px-1 py-1.5 text-[11px] transition duration-150 active:scale-[0.97] ${
               activeTab === 'me'
-                ? 'bg-pine-soft font-bold text-pine'
+                ? 'font-bold text-ink'
                 : 'font-medium text-muted hover:text-ink'
             }`}
           >
             <span className="relative">
               <User
                 className={`h-[19px] w-[19px] ${
-                  activeTab === 'me' ? 'stroke-[2.2] text-pine' : 'stroke-[1.7] text-muted'
+                  activeTab === 'me' ? 'stroke-[2.2] text-ink' : 'stroke-[1.7] text-muted'
                 }`}
               />
               {!aiSettings.apiKey.trim() && (
