@@ -1,10 +1,52 @@
 @import "tailwindcss";
 
+@theme {
+  /* Brand & semantic color tokens (A+C) */
+  --color-ink: #1A2420;
+  --color-pine: #234E3E;
+  --color-pine-deep: #17362B;
+  --color-caramel: #D97745;
+  --color-over: #C85A32;
+  --color-paper: #F3EFE6;
+  --color-surface: #FFFFFF;
+  --color-line: #E3E7E1;
+  --color-muted: #66706A;
+  --color-carbs: #D9A441;
+  --color-protein: #234E3E;
+  --color-fat: #5B8291;
+
+  /* Typography */
+  --font-sans: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+
+  /* Radius: strictly 3 tiers (card 24 / inner 16 / pill full) */
+  --radius-card: 24px;
+  --radius-inner: 16px;
+  --radius-pill: 9999px;
+
+  /* Shadows: strictly 2 tiers (card / float) */
+  --shadow-card: 0 2px 12px rgba(23, 54, 43, 0.05);
+  --shadow-float: 0 12px 32px -8px rgba(23, 54, 43, 0.14), 0 2px 8px rgba(23, 54, 43, 0.05);
+}
+
 @layer base {
   html,
   body {
+    font-family: var(--font-sans);
+    background-color: var(--color-paper);
+    color: var(--color-ink);
     overscroll-behavior-y: contain;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 

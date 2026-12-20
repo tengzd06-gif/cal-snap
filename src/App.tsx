@@ -1,5 +1,5 @@
 ﻿import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
-import { BarChart3, Camera, Flame, Home, Image as ImageIcon, Plus, Scale, User, UtensilsCrossed } from 'lucide-react';
+import { BarChart3, Camera, Droplets, Flame, Home, Image as ImageIcon, PenLine, Plus, Scale, User, UtensilsCrossed } from 'lucide-react';
 import { AIChatView } from './components/AIChatView';
 import { CalorieDashboard } from './components/CalorieDashboard';
 import { DateNav } from './components/DateNav';
@@ -275,11 +275,14 @@ export default function App() {
     }
   };
 
-  const headerDateText = useMemo(() => {
+  const headerDateInfo = useMemo(() => {
     const [y, m, d] = selectedDate.split('-').map(Number);
     const dt = new Date(y, m - 1, d);
-    const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
-    return `${m}月${d}日 · ${weekdays[dt.getDay()]}`;
+    const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+    return {
+      dateText: `${m}月${d}日`,
+      weekdayText: weekdays[dt.getDay()],
+    };
   }, [selectedDate]);
 
   if (locked) {
@@ -287,66 +290,109 @@ export default function App() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-[#EDEDED] text-stone-900">
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-paper text-ink">
       <SplashScreen />
 
       {activeTab === 'today' && (
         <>
-          <header className="flex items-end justify-between px-5 pt-[max(0.875rem,calc(0.5rem+env(safe-area-inset-top)))] pb-2">
-            <div>
-              <p className="text-[11px] font-medium tracking-wide text-stone-400">
-                {headerDateText}
-              </p>
-              <h1 className="mt-0.5 text-[26px] font-bold tracking-tight text-stone-900 leading-none">
-                拍卡
-              </h1>
+          <header className="px-5 pt-[max(1rem,calc(0.5rem+env(safe-area-inset-top)))] pb-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <span aria-hidden="true" className="h-2 w-2 bg-caramel" />
+                <span className="text-xs font-bold tracking-wider text-ink">
+                  拍卡 CalSnap
+                </span>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  aria-label="查看周报"
+                  onClick={() => setActiveTab('report')}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-card transition duration-150 active:scale-[0.97]"
+                >
+                  <BarChart3 className="h-4 w-4" />
+                </button>
+
+                <button
+                  type="button"
+                  aria-label="连续打卡记录"
+                  onClick={() => setActiveTab('me')}
+                  className={`inline-flex h-8 items-center gap-1 rounded-full border px-2.5 text-xs font-bold tabular-nums shadow-card transition duration-150 active:scale-[0.97] ${
+                    streakSummary.todayChecked
+                      ? 'border-caramel/40 bg-surface text-caramel'
+                      : 'border-line bg-surface text-muted'
+                  }`}
+                >
+                  <Flame
+                    className={`h-3.5 w-3.5 ${
+                      streakSummary.currentStreak > 0 ? 'fill-caramel/20 text-caramel' : 'text-muted'
+                    }`}
+                  />
+                  <span>{streakSummary.currentStreak}</span>
+                </button>
+              </div>
             </div>
 
-            <div className="flex items-center gap-1.5">
-              <DateNav selectedDate={selectedDate} onChangeDate={setSelectedDate} />
+            <div className="mt-2 flex items-end justify-between gap-3">
+              <div className="flex min-w-0 items-baseline gap-2 whitespace-nowrap">
+                <h1 className="text-[30px] font-extrabold leading-none tracking-tight text-ink tabular-nums">
+                  {headerDateInfo.dateText}
+                </h1>
+                <span className="text-xs font-medium text-muted">
+                  {headerDateInfo.weekdayText}
+                </span>
+              </div>
 
-              <button
-                type="button"
-                aria-label="查看周报"
-                onClick={() => setActiveTab('report')}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E5E5E5] bg-white text-stone-600 shadow-[0_1px_6px_rgba(0,0,0,0.03)] transition active:scale-95"
-              >
-                <BarChart3 className="h-4 w-4" />
-              </button>
-
-              <button
-                type="button"
-                aria-label="连续打卡记录"
-                onClick={() => setActiveTab('me')}
-                className={`inline-flex h-9 items-center gap-1 rounded-full border px-2.5 text-xs font-bold tabular-nums shadow-[0_1px_6px_rgba(0,0,0,0.03)] transition active:scale-95 ${
-                  streakSummary.todayChecked
-                    ? 'border-[#F2D3BC] bg-[#FDF3EC] text-[#D97745]'
-                    : 'border-[#E5E5E5] bg-white text-stone-500'
-                }`}
-              >
-                <Flame
-                  className={`h-3.5 w-3.5 ${
-                    streakSummary.currentStreak > 0 ? 'fill-[#D97745]/25 text-[#D97745]' : ''
-                  }`}
-                />
-                <span>{streakSummary.currentStreak}</span>
-              </button>
+              <div className="shrink-0">
+                <DateNav selectedDate={selectedDate} onChangeDate={setSelectedDate} />
+              </div>
             </div>
           </header>
 
-          <main className="flex-1 space-y-3.5 px-5 pt-1.5 pb-28">
-            <CalorieDashboard
-              targets={targets}
-              totalIntake={totals.totalIntake}
-              totalBurn={totals.totalBurn}
-              totalCarbs={totals.totalCarbs}
-              totalProtein={totals.totalProtein}
-              totalFat={totals.totalFat}
-              totalSodium={totals.totalSodium}
-              waterMl={waterMl}
-              onOpenDetail={() => setDetailOpen(true)}
-              onQuickDrink={() => void handleAdjustWater(250)}
-            />
+          <main className="flex-1 space-y-5 px-5 pt-1 pb-28">
+            <div className="space-y-3">
+              <CalorieDashboard
+                targets={targets}
+                totalIntake={totals.totalIntake}
+                totalBurn={totals.totalBurn}
+                totalCarbs={totals.totalCarbs}
+                totalProtein={totals.totalProtein}
+                totalFat={totals.totalFat}
+                totalSodium={totals.totalSodium}
+                waterMl={waterMl}
+                onOpenDetail={() => setDetailOpen(true)}
+                onQuickDrink={() => void handleAdjustWater(250)}
+              />
+
+              {/* Quick Actions Row */}
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEntryModal({ mode: 'food' })}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1 whitespace-nowrap rounded-inner border border-line bg-surface px-1.5 py-2.5 text-[14px] font-semibold text-ink shadow-card transition duration-150 active:scale-[0.97]"
+                >
+                  <PenLine className="h-4 w-4 shrink-0 text-pine" strokeWidth={2} />
+                  <span>记一笔</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleAdjustWater(250)}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1 whitespace-nowrap rounded-inner border border-line bg-surface px-1.5 py-2.5 text-[14px] font-semibold text-ink shadow-card transition duration-150 active:scale-[0.97]"
+                >
+                  <Droplets className="h-4 w-4 shrink-0 text-fat" strokeWidth={2} />
+                  <span>喝水 +250</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEntryModal({ mode: 'weight' })}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1 whitespace-nowrap rounded-inner border border-line bg-surface px-1.5 py-2.5 text-[14px] font-semibold text-ink shadow-card transition duration-150 active:scale-[0.97]"
+                >
+                  <Scale className="h-4 w-4 shrink-0 text-muted" strokeWidth={2} />
+                  <span>记体重</span>
+                </button>
+              </div>
+            </div>
 
             <LogList
               items={unifiedLogs}
@@ -355,6 +401,7 @@ export default function App() {
               onEditExercise={(entry) => setEntryModal({ mode: 'exercise', initial: entry })}
               onDeleteExercise={(id) => void handleDeleteExercise(id)}
               onQuickLogFood={(preset) => void handleQuickLogFood(preset)}
+              onSnapFirstMeal={() => setSnapSheetOpen(true)}
             />
           </main>
 

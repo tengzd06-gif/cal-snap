@@ -1,4 +1,5 @@
-﻿import { ChevronRight, Droplets } from 'lucide-react';
+﻿import { useEffect, useRef, useState } from 'react';
+import { ChevronRight, Droplets } from 'lucide-react';
 import { formatNum } from '../lib/nutrition';
 import type { MacroTargets } from '../types';
 
@@ -15,43 +16,95 @@ interface CalorieDashboardProps {
   onQuickDrink: () => void;
 }
 
+function useAnimatedNumber(target: number, durationMs = 420): number {
+  const [display, setDisplay] = useState(target);
+  const fromRef = useRef(target);
+
+  useEffect(() => {
+    const startVal = fromRef.current;
+    if (startVal === target) {
+      setDisplay(target);
+      return;
+    }
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReduced) {
+      fromRef.current = target;
+      setDisplay(target);
+      return;
+    }
+
+    let rafId = 0;
+    const startTime = performance.now();
+
+    const step = (now: number) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(1, elapsed / durationMs);
+      // easeOutCubic
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const next = startVal + (target - startVal) * eased;
+      setDisplay(next);
+
+      if (progress < 1) {
+        rafId = requestAnimationFrame(step);
+      } else {
+        fromRef.current = target;
+        setDisplay(target);
+      }
+    };
+
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [target, durationMs]);
+
+  return display;
+}
+
 interface MacroSlotProps {
   label: string;
   current: number;
   target: number;
+  dotClass: string;
+  barClass: string;
 }
 
-function MacroSlot({ label, current, target }: MacroSlotProps) {
+function MacroSlot({ label, current, target, dotClass, barClass }: MacroSlotProps) {
   const rawPct = target > 0 ? Math.round((current / target) * 100) : 0;
   const barPct = Math.min(100, rawPct);
   const isOver = target > 0 && current > target;
 
   return (
-    <div className="rounded-2xl border border-[#ECECEC] bg-[#F7F7F7] px-3 py-2.5">
-      <div className="flex items-center justify-between text-[11px]">
-        <span className="font-medium text-stone-500">{label}</span>
+    <div className="min-w-0">
+      <div className="flex items-center justify-between text-xs">
+        <span className="inline-flex items-center gap-1.5 font-medium text-white/80">
+          <span aria-hidden="true" className={`h-2 w-2 rounded-full ${dotClass}`} />
+          <span>{label}</span>
+        </span>
         <span
           className={`tabular-nums ${
-            isOver ? 'font-bold text-[#C85A32]' : 'font-medium text-stone-400'
+            isOver ? 'font-bold text-caramel' : 'font-medium text-white/60'
           }`}
         >
           {rawPct}%
         </span>
       </div>
-      <div className="mt-1 flex items-baseline gap-0.5 tabular-nums">
+      <div className="mt-1.5 flex items-baseline gap-0.5 tabular-nums">
         <span
-          className={`text-[17px] font-bold tracking-tight ${
-            isOver ? 'text-[#C85A32]' : 'text-stone-900'
+          className={`text-[18px] font-bold leading-none tracking-tight ${
+            isOver ? 'text-caramel' : 'text-white'
           }`}
         >
           {formatNum(current)}
         </span>
-        <span className="text-[11px] text-stone-400">/{target}g</span>
+        <span className="text-xs text-white/60">/{target}g</span>
       </div>
-      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-[4px] bg-[#E5E5E5]">
+      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
         <div
-          className={`h-full rounded-[4px] transition-all duration-300 ${
-            isOver ? 'bg-[#C85A32]' : 'bg-stone-800'
+          className={`h-full rounded-full transition-all duration-300 ${
+            isOver ? 'bg-caramel' : barClass
           }`}
           style={{ width: `${barPct}%` }}
         />
@@ -76,6 +129,12 @@ export function CalorieDashboard({
   const remaining = targets.calories - netCalories;
   const isOver = remaining < 0;
 
+  const animatedAbsRemaining = useAnimatedNumber(Math.abs(remaining));
+  const displayRemaining =
+    Math.abs(remaining) % 1 === 0
+      ? Math.round(animatedAbsRemaining)
+      : Math.round(animatedAbsRemaining * 10) / 10;
+
   const sodiumTarget = targets.sodiumMg ?? 2000;
   const isSodiumOver = totalSodium > sodiumTarget;
 
@@ -97,112 +156,145 @@ export function CalorieDashboard({
         }
       }}
       aria-label="查看微营养与饮水详情"
-      className="relative block w-full cursor-pointer rounded-[26px] border border-[#E5E5E5] bg-white px-5 pt-4 pb-4 text-left shadow-[0_4px_20px_rgba(0,0,0,0.035)] transition active:scale-[0.992]"
+      className="relative block w-full cursor-pointer overflow-hidden rounded-card bg-gradient-to-b from-pine to-pine-deep text-left text-white shadow-card transition duration-150 active:scale-[0.985]"
     >
-      {/* Top Row: Monochrome detail link + Clean neutral water control */}
-      <div className="flex items-center justify-between gap-2 text-[11px]">
-        <span className="inline-flex items-center gap-1 font-medium text-stone-500">
-          {isSodiumOver && (
-            <span aria-hidden="true" className="mr-0.5 h-1.5 w-1.5 rounded-full bg-[#D97745]" />
-          )}
-          <span>{isSodiumOver ? '高钠提醒 · 建议补水' : '微营养与饮水'}</span>
-          <ChevronRight className="h-3.5 w-3.5 text-stone-300" />
-        </span>
-
-        <div className="inline-flex items-center overflow-hidden rounded-xl border border-[#E5E5E5] bg-[#F7F7F7]">
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-stone-700">
-            <Droplets className="h-3 w-3 text-stone-400" />
-            <span>{waterMl}ml</span>
+      {/* Upper ticket: Hero remaining calories */}
+      <div className="px-5 pt-4 pb-5">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="inline-flex items-center gap-1 font-medium text-white/80">
+            {isSodiumOver && (
+              <span aria-hidden="true" className="mr-0.5 h-1.5 w-1.5 rounded-full bg-caramel" />
+            )}
+            <span>{isSodiumOver ? '高钠提醒 · 建议补水' : '微营养与饮水'}</span>
+            <ChevronRight className="h-3.5 w-3.5 text-white/50" />
           </span>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onQuickDrink();
-            }}
-            className="border-l border-[#E5E5E5] bg-white px-2 py-1 text-[10px] font-bold text-stone-700 transition active:bg-stone-100"
-          >
-            +250
-          </button>
-        </div>
-      </div>
 
-      {/* Editorial Hero Number + Subtle Target */}
-      <div className="mt-3.5 flex items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-medium text-stone-400">
-            {isOver ? '今日已超出预算' : '今日剩余热量'}
-          </p>
-          <div className="mt-0.5 flex items-baseline gap-1.5 tabular-nums">
+          <div className="inline-flex items-center overflow-hidden rounded-full border border-white/20 bg-white/10">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold tabular-nums text-white">
+              <Droplets className="h-3.5 w-3.5 text-white/75" />
+              <span>{waterMl}ml</span>
+            </span>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onQuickDrink();
+              }}
+              className="border-l border-white/20 bg-white/15 px-2.5 py-1 text-xs font-bold text-white transition duration-150 active:bg-white/25"
+            >
+              +250
+            </button>
+          </div>
+        </div>
+
+        {/* Poster Hero Number */}
+        <div className="mt-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="inline-block rounded-full bg-caramel px-2.5 py-0.5 text-xs font-bold tracking-wide text-white">
+                {isOver ? '已超' : '还能吃'}
+              </span>
+              {isOver && (
+                <span className="text-xs font-medium text-white/75 tabular-nums">
+                  已超 {formatNum(Math.abs(remaining))} kcal
+                </span>
+              )}
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2 tabular-nums">
+              <span className="inline-block rounded-full bg-white/12 px-2.5 py-0.5 text-xs font-semibold text-white">
+                已用 {displayPct}%
+              </span>
+              <span className="text-xs text-white/70">
+                目标 <strong className="font-semibold text-white">{targets.calories}</strong>
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-2.5 flex items-baseline gap-2 tabular-nums">
             <span
-              className={`text-[44px] font-bold tracking-tight leading-none ${
-                isOver ? 'text-[#C85A32]' : 'text-stone-900'
+              className={`text-[64px] font-extrabold leading-[0.95] tracking-tight ${
+                isOver ? 'text-caramel' : 'text-white'
               }`}
             >
-              {formatNum(Math.abs(remaining))}
+              {formatNum(displayRemaining)}
             </span>
-            <span className="text-xs font-bold uppercase tracking-widest text-stone-400">
+            <span className="text-sm font-semibold uppercase tracking-wider text-white/70">
               kcal
             </span>
           </div>
         </div>
 
-        <div className="text-right tabular-nums">
-          <span
-            className={`inline-block rounded-lg px-2 py-0.5 text-[11px] font-semibold ${
-              isOver
-                ? 'bg-[#FDF1EC] text-[#C85A32]'
-                : 'bg-[#F7F7F7] text-stone-700'
-            }`}
-          >
-            已用 {displayPct}%
-          </span>
-          <p className="mt-1.5 text-[11px] text-stone-400">
-            目标 <strong className="font-semibold text-stone-700">{targets.calories}</strong>
-          </p>
+        {/* Segmented Energy Bar (white + caramel) */}
+        <div className="mt-5 space-y-2">
+          <div className="flex h-2.5 w-full gap-1 overflow-hidden rounded-full bg-white/15 p-0.5">
+            {netPct > 0 && (
+              <div
+                style={{ width: `${netPct}%` }}
+                className={`h-full rounded-full transition-all duration-500 ${
+                  isOver ? 'bg-caramel' : 'bg-white'
+                }`}
+              />
+            )}
+            {burnBonusPct > 0 && (
+              <div
+                style={{ width: `${burnBonusPct}%` }}
+                title="运动抵扣额度"
+                className="h-full rounded-full bg-caramel transition-all duration-500"
+              />
+            )}
+          </div>
+
+          <div className="flex items-center justify-between text-xs text-white/75 tabular-nums">
+            <span>
+              摄入 <strong className="font-semibold text-white">{formatNum(totalIntake)}</strong>
+            </span>
+            <span>
+              运动 <strong className="font-semibold text-white">{formatNum(totalBurn)}</strong>
+            </span>
+            <span>
+              净摄入 <strong className="font-semibold text-white">{formatNum(netCalories)}</strong>
+            </span>
+          </div>
         </div>
       </div>
 
-      {/* Single Accent Focal Point: Main Calorie Energy Bar */}
-      <div className="mt-3.5 space-y-2">
-        <div className="flex h-3 w-full gap-0.5 overflow-hidden rounded-lg bg-[#E5E5E5] p-0.5">
-          {netPct > 0 && (
-            <div
-              style={{ width: `${netPct}%` }}
-              className={`h-full rounded-[6px] transition-all duration-500 ${
-                isOver
-                  ? 'bg-gradient-to-r from-[#E07A48] to-[#C85A32]'
-                  : 'bg-gradient-to-r from-[#234E3E] to-[#3B7C64]'
-              }`}
-            />
-          )}
-          {burnBonusPct > 0 && (
-            <div
-              style={{ width: `${burnBonusPct}%` }}
-              title="运动抵扣额度"
-              className="h-full rounded-[6px] bg-stone-400/45 transition-all duration-500"
-            />
-          )}
-        </div>
-
-        <div className="flex items-center justify-between text-[11px] text-stone-400 tabular-nums">
-          <span>
-            饮食摄入 <strong className="font-semibold text-stone-800">{formatNum(totalIntake)}</strong>
-          </span>
-          <span>
-            运动消耗 <strong className="font-semibold text-stone-800">{formatNum(totalBurn)}</strong>
-          </span>
-          <span>
-            净摄入 <strong className="font-semibold text-stone-800">{formatNum(netCalories)}</strong>
-          </span>
-        </div>
+      {/* Ticket perforation divider */}
+      <div className="relative flex items-center">
+        <span
+          aria-hidden="true"
+          className="h-4 w-2 rounded-r-full bg-paper"
+        />
+        <div className="flex-1 border-t border-dashed border-white/25" />
+        <span
+          aria-hidden="true"
+          className="h-4 w-2 rounded-l-full bg-paper"
+        />
       </div>
 
-      {/* Monochrome Macro Grid (only warns in orange if over target) */}
-      <div className="mt-4 grid grid-cols-3 gap-2.5">
-        <MacroSlot label="碳水" current={totalCarbs} target={targets.carbs} />
-        <MacroSlot label="蛋白" current={totalProtein} target={targets.protein} />
-        <MacroSlot label="脂肪" current={totalFat} target={targets.fat} />
+      {/* Lower ticket: Macros */}
+      <div className="grid grid-cols-3 gap-4 px-5 pt-3.5 pb-4">
+        <MacroSlot
+          label="碳水"
+          current={totalCarbs}
+          target={targets.carbs}
+          dotClass="bg-carbs"
+          barClass="bg-carbs"
+        />
+        <MacroSlot
+          label="蛋白"
+          current={totalProtein}
+          target={targets.protein}
+          dotClass="bg-white"
+          barClass="bg-white"
+        />
+        <MacroSlot
+          label="脂肪"
+          current={totalFat}
+          target={targets.fat}
+          dotClass="bg-[#8BB2C2]"
+          barClass="bg-[#8BB2C2]"
+        />
       </div>
     </div>
   );
