@@ -5,9 +5,9 @@
 
 **零后端 · 纯本地 · 隐私优先的移动端 AI 饮食与健身手账 PWA**
 
-中性浅灰（`#EDEDED`） × 纯白整卡（`#FFFFFF`） × 松林绿（`#234E3E`） × 焦糖橙（`#D97745`）
+米纸 `#F7F2E7` × 票面 `#FFFDF8` × 墨 `#171512` × 印章红 `#E8482F`
 
-[![Live Demo](https://img.shields.io/badge/在线体验-GitHub_Pages-234E3E?style=flat-square)](https://tengzd06-gif.github.io/cal-snap/)
+[![Live Demo](https://img.shields.io/badge/在线体验-GitHub_Pages-E8482F?style=flat-square)](https://tengzd06-gif.github.io/cal-snap/)
 [![Stack](https://img.shields.io/badge/React_19-TypeScript_5-3178C6?style=flat-square)](#技术栈与项目结构)
 [![Styling](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=flat-square)](#技术栈与项目结构)
 [![PWA](https://img.shields.io/badge/PWA-Offline_Ready-5A0FC8?style=flat-square)](#本地开发与构建)
@@ -26,7 +26,7 @@
 
 ## 设计理念与界面结构
 
-拍卡面向**高频单手记录**场景设计，整体采用简洁耐看的中性浅灰底色与纯白整卡排版，搭配 **悬浮磨砂 Dock 导航栏**，所有二级沉浸页面均支持 **左上角返回** 与 **左边缘右滑返回手势**（`EdgeSwipeBack`）。
+拍卡采用 **「今日食票」** 视觉语言——暖米纸底色（`#F7F2E7`）搭配米白餐票卡片（`#FFFDF8`）、浓墨黑边框与硬偏移阴影（`4px 4px 0 #171512`），以 **印章红（`#E8482F`）** 作为全站唯一主色贯穿底栏「拍」主钮、关键数字与倾斜印章。所有二级沉浸页面均支持 **左上角返回** 与 **左边缘右滑返回手势**（`EdgeSwipeBack`）。
 
 | 入口位置 | 模块名称 | 核心能力 |
 | :--- | :--- | :--- |

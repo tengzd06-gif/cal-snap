@@ -48,18 +48,18 @@ function MicroRow({
   return (
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between text-xs">
-        <span className="font-medium text-stone-700">{label}</span>
-        <span className={`tabular-nums ${isOver ? 'font-semibold text-[#C85A32]' : 'text-stone-500'}`}>
-          <strong className={isOver ? 'text-[#C85A32]' : 'text-stone-900'}>
+        <span className="font-bold text-ink">{label}</span>
+        <span className="tabular-nums text-muted">
+          <strong className={`font-black ${isOver ? 'text-stamp' : 'text-ink'}`}>
             {formatNum(current)}
           </strong>{' '}
           / {target} {unit}
         </span>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#ECECEC]">
+      <div className="h-2 w-full overflow-hidden rounded-full bg-track">
         <div
           className={`h-full rounded-full transition-all duration-300 ${
-            isOver ? 'bg-[#C85A32]' : barColor
+            isOver ? 'bg-stamp' : barColor
           }`}
           style={{ width: `${pct}%` }}
         />
@@ -162,39 +162,43 @@ export function NutritionDetailModal({
   return (
     <EdgeSwipeBack
       onBack={onClose}
-      className="fixed inset-0 z-50 flex flex-col bg-[#EDEDED] text-stone-900"
+      className="fixed inset-0 z-50 flex flex-col bg-paper text-ink"
     >
       <div className="mx-auto flex h-full w-full max-w-md flex-col">
         <header className="flex items-center justify-between px-5 pt-[max(1rem,calc(0.5rem+env(safe-area-inset-top)))] pb-3">
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1 text-sm font-semibold text-[#234E3E] active:opacity-70"
+            className="inline-flex min-h-[36px] items-center gap-0.5 rounded-full border-[1.5px] border-ink bg-ticket py-1 pr-3 pl-2 text-xs font-bold text-ink transition duration-150 active:scale-[0.97]"
           >
             <ChevronLeft className="h-4 w-4" />
-            <span>微营养与饮水详情</span>
+            <span>返回</span>
           </button>
-          <span className="text-[11px] font-medium text-stone-400">{selectedDate}</span>
+          <span className="text-[16px] font-black text-ink">微营养与饮水</span>
+          <span className="text-xs font-semibold tabular-nums text-muted">{selectedDate.slice(5)}</span>
         </header>
 
-        <div className="flex-1 space-y-3.5 overflow-y-auto px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-          {/* 1. Micronutrients */}
-          <div className="space-y-3.5 rounded-[24px] bg-white p-4 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-stone-700">今日微营养素</span>
+        <div className="flex-1 space-y-4 overflow-y-auto px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+          {/* 1. Micronutrients Ticket */}
+          <div className="space-y-3.5 rounded-ticket border-2 border-ink bg-ticket p-4 shadow-ticket">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[15px] font-black text-ink">
+                <span aria-hidden="true" className="h-2.5 w-2.5 bg-stamp" />
+                <span>今日微营养素</span>
+              </span>
               {isSodiumOver && (
-                <span className="rounded-full bg-[#FDF3EC] px-2.5 py-0.5 text-[10px] font-semibold text-[#C85A32]">
-                  钠已超上限 · 注意补水补钾
+                <span className="rotate-[4deg] rounded-stamp border-[1.5px] border-stamp px-2 py-0.5 text-xs font-extrabold text-stamp">
+                  钠超上限
                 </span>
               )}
             </div>
 
             <MicroRow
-              label={`糖 (理想 ≤5%总热)`}
+              label="糖 (理想 ≤5%总热)"
               current={totalSugar}
               target={sugarTarget}
               unit="g"
-              barColor="bg-[#D97745]"
+              barColor="bg-yolk"
               warnOver
             />
             <MicroRow
@@ -202,7 +206,7 @@ export function NutritionDetailModal({
               current={totalSodium}
               target={sodiumTarget}
               unit="mg"
-              barColor="bg-[#D97745]"
+              barColor="bg-stamp"
               warnOver
             />
             <MicroRow
@@ -210,42 +214,40 @@ export function NutritionDetailModal({
               current={totalPotassium}
               target={potassiumTarget}
               unit="mg"
-              barColor="bg-[#5B8291]"
+              barColor="bg-fat"
             />
             <MicroRow
               label="膳食纤维"
               current={totalFiber}
               target={fiberTarget}
               unit="g"
-              barColor="bg-[#234E3E]"
+              barColor="bg-ink"
             />
           </div>
 
-          {/* 2. Water Management (Quick + Custom ml) */}
-          <div className="space-y-3 rounded-[24px] bg-white p-4 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
+          {/* 2. Water Management */}
+          <div className="space-y-3 rounded-meal border-[1.5px] border-line bg-ticket p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
-                <Droplets className="h-4 w-4 text-[#5B8291]" />
-                <span className="text-xs font-semibold text-stone-700">今日饮水</span>
+                <Droplets className="h-4 w-4 text-fat" />
+                <span className="text-[15px] font-black text-ink">今日饮水</span>
               </div>
-              <span className="text-sm font-bold tabular-nums text-[#5B8291]">
+              <span className="text-[20px] font-black tabular-nums text-ink">
                 {waterMl}{' '}
-                <span className="text-xs font-normal text-stone-400">
-                  / {waterTargetMl} ml
-                </span>
+                <span className="text-xs font-semibold text-muted">/ {waterTargetMl} ml</span>
               </span>
             </div>
 
-            <div className="h-2 w-full overflow-hidden rounded-full bg-[#ECECEC]">
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-track">
               <div
-                className="h-full rounded-full bg-[#5B8291] transition-all duration-300"
+                className="h-full rounded-full bg-fat transition-all duration-300"
                 style={{ width: `${waterPct}%` }}
               />
             </div>
 
             {isSodiumOver && (
-              <p className="text-[11px] text-[#C85A32]">
-                因今日钠摄入超过 {sodiumTarget}mg，建议饮水目标自动提升至 {waterTargetMl}ml。
+              <p className="text-xs font-bold text-stamp">
+                今日钠摄入超过 {sodiumTarget}mg，建议饮水提升至 {waterTargetMl}ml。
               </p>
             )}
 
@@ -255,7 +257,7 @@ export function NutritionDetailModal({
                   key={delta}
                   type="button"
                   onClick={() => void onSetWater(Math.max(0, waterMl + delta))}
-                  className="rounded-xl bg-[#EDEDED] py-2 text-xs font-semibold tabular-nums text-stone-700 transition active:scale-95"
+                  className="min-h-[40px] rounded-inner border-[1.5px] border-line bg-paper text-xs font-bold tabular-nums text-ink transition duration-150 active:scale-[0.97]"
                 >
                   {delta > 0 ? `+${delta}` : delta}
                 </button>
@@ -263,45 +265,45 @@ export function NutritionDetailModal({
             </div>
 
             <div className="flex items-center gap-2 pt-0.5">
-              <div className="flex flex-1 items-center justify-between rounded-xl bg-[#EDEDED] px-3 py-2">
-                <span className="text-xs text-stone-400">自定义总量</span>
+              <div className="flex flex-1 items-center justify-between rounded-inner border-[1.5px] border-line bg-ticket px-3 py-2">
+                <span className="text-xs font-medium text-muted">自定义</span>
                 <div className="flex items-baseline gap-1">
                   <input
                     type="number"
                     min="0"
                     value={customWaterInput}
                     onChange={(e) => setCustomWaterInput(e.target.value)}
-                    className="w-20 bg-transparent text-right text-sm font-bold tabular-nums text-stone-900 outline-none"
+                    className="w-20 bg-transparent text-right text-[20px] font-black tabular-nums text-ink outline-none"
                   />
-                  <span className="text-xs text-stone-400">ml</span>
+                  <span className="text-xs font-semibold text-muted">ml</span>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={applyCustomWater}
-                className="shrink-0 rounded-xl bg-[#5B8291] px-4 py-2 text-xs font-semibold text-white transition active:scale-95"
+                className="min-h-[46px] shrink-0 rounded-full border-2 border-ink bg-stamp px-5 py-2 text-xs font-extrabold text-white shadow-btn transition duration-150 active:scale-[0.97]"
               >
                 应用
               </button>
             </div>
           </div>
 
-          {/* 3. On-demand Streaming AI Daily Analysis */}
-          <div className="space-y-3 rounded-[24px] bg-white p-4 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
-            <div className="flex items-center justify-between">
+          {/* 3. Streaming AI Daily Analysis */}
+          <div className="space-y-3 rounded-meal border-[1.5px] border-line bg-ticket p-4">
+            <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
-                <Sparkles className="h-4 w-4 text-[#234E3E]" />
-                <span className="text-xs font-semibold text-stone-700">AI 今日饮食点评</span>
+                <Sparkles className="h-4 w-4 text-stamp" />
+                <span className="text-[15px] font-black text-ink">AI 今日饮食点评</span>
               </div>
               <button
                 type="button"
                 disabled={analyzing}
                 onClick={() => void handleAnalyze()}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#234E3E] px-3.5 py-1.5 text-xs font-semibold text-white transition active:scale-95 disabled:opacity-60"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border-2 border-ink bg-stamp px-4 py-1.5 text-xs font-extrabold text-white shadow-btn transition duration-150 active:scale-[0.97] disabled:opacity-60"
               >
                 {analyzing ? (
                   <>
-                    <span className="h-2 w-2 animate-ping rounded-full bg-white/80" />
+                    <span className="h-2 w-2 rounded-full bg-white animate-[cursor-blink_0.9s_infinite]" />
                     <span>思考中</span>
                   </>
                 ) : (
@@ -311,31 +313,23 @@ export function NutritionDetailModal({
             </div>
 
             {analyzing && !streamText ? (
-              <div className="space-y-2.5 rounded-2xl bg-[#EDEDED] p-4">
-                <div className="flex items-center gap-2 text-xs font-medium text-[#234E3E]">
-                  <span className="relative flex h-2.5 w-2.5">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#234E3E] opacity-50" />
-                    <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#234E3E]" />
-                  </span>
-                  <span className="animate-pulse">正在结合今日营养数据思考...</span>
-                </div>
-                <div className="space-y-2 pt-1">
-                  <div className="h-2.5 w-4/5 animate-pulse rounded-full bg-[#E5E5E5]" />
-                  <div className="h-2.5 w-full animate-pulse rounded-full bg-[#E5E5E5]" />
-                  <div className="h-2.5 w-3/4 animate-pulse rounded-full bg-[#E5E5E5]" />
+              <div className="space-y-2 rounded-inner border-[1.5px] border-line bg-paper/60 p-4">
+                <div className="flex items-center gap-2 text-xs font-bold text-ink">
+                  <span className="h-2.5 w-2.5 rounded-full bg-stamp animate-[cursor-blink_0.9s_infinite]" />
+                  <span>正在结合今日营养数据思考...</span>
                 </div>
               </div>
             ) : streamText ? (
-              <div className="rounded-2xl bg-[#EDEDED] p-3.5">
+              <div className="rounded-inner border-[1.5px] border-line bg-paper/40 p-3.5">
                 <MarkdownText text={streamText} />
                 {analyzing && (
-                  <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse rounded-xs bg-[#234E3E] align-middle" />
+                  <span className="ml-1 inline-block h-3.5 w-2 align-middle bg-stamp animate-[cursor-blink_0.9s_steps(1,end)_infinite]" />
                 )}
               </div>
             ) : analysisErr ? (
-              <p className="text-xs text-[#C85A32]">{analysisErr}</p>
+              <p className="text-xs font-bold text-stamp">{analysisErr}</p>
             ) : (
-              <p className="text-xs leading-relaxed text-stone-400">
+              <p className="text-xs leading-relaxed text-muted">
                 点击右上角「AI 分析今日」，将结合今日已吃食物、三大营养素、钠钾纤维与饮水流式给出下一餐微调建议。
               </p>
             )}

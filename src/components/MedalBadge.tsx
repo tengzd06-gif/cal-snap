@@ -774,34 +774,16 @@ export function MedalBadge({
       className="absolute inset-0 flex flex-col items-center justify-center rounded-full border-2 p-3 text-center select-none"
     >
       <div
-        style={{
-          background: unlocked
-            ? `radial-gradient(circle at 30% 25%, ${theme.rimLight}, ${theme.rimMid} 52%, ${theme.rimDark})`
-            : 'linear-gradient(135deg, #EAE6DD, #C7C2B7)',
-          borderColor: bevelColor,
-        }}
-        className="flex h-full w-full flex-col items-center justify-center rounded-full border-2 px-3 shadow-inner"
+        className="flex h-full w-full flex-col items-center justify-center rounded-full border-2 border-ink bg-paper px-3"
       >
-        <span
-          style={{ color: unlocked ? '#FFF9EC' : '#6B675E' }}
-          className="text-[9px] font-bold tracking-[0.18em] uppercase opacity-85"
-        >
+        <span className="text-[9px] font-extrabold tracking-[0.18em] text-stamp uppercase">
           {code ?? 'CALSNAP'}
         </span>
-        <p
-          style={{ color: unlocked ? '#FFFFFF' : '#57534A' }}
-          className="mt-1 line-clamp-3 text-[10px] font-semibold leading-tight"
-        >
+        <p className="mt-1 line-clamp-3 text-[10px] font-bold leading-tight text-ink">
           {inscription ?? title ?? '自律印记'}
         </p>
-        <span
-          style={{
-            color: unlocked ? theme.accent : '#6B675E',
-            backgroundColor: unlocked ? 'rgba(0,0,0,0.22)' : 'rgba(0,0,0,0.08)',
-          }}
-          className="mt-1.5 rounded-full px-2 py-0.5 text-[8px] font-semibold tracking-wider"
-        >
-          {unlocked && unlockedAt ? unlockedAt : 'LOCKED'}
+        <span className="mt-1.5 rounded-full border border-stamp/60 bg-ticket px-2 py-0.5 text-[8px] font-extrabold tracking-wider text-stamp">
+          {unlocked && unlockedAt ? unlockedAt : '待盖章'}
         </span>
       </div>
     </div>

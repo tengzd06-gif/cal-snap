@@ -1,5 +1,5 @@
 ﻿import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
-import { Camera, Flame, Image as ImageIcon, Plus, Scale, UtensilsCrossed } from 'lucide-react';
+import { BarChart3, Camera, Flame, Image as ImageIcon, Plus, Scale, UtensilsCrossed } from 'lucide-react';
 import { AIChatView } from './components/AIChatView';
 import { CalorieDashboard } from './components/CalorieDashboard';
 import { DateNav } from './components/DateNav';
@@ -302,14 +302,25 @@ export default function App() {
                 <span className="text-stamp">CAL-SNAP</span>
               </div>
 
-              <button
-                type="button"
-                aria-label="连续打卡记录"
-                onClick={() => setActiveTab('me')}
-                className="inline-flex rotate-[4deg] items-center rounded-stamp border-2 border-stamp bg-ticket px-2.5 py-0.5 text-xs font-extrabold tabular-nums text-stamp transition duration-150 active:scale-[0.97]"
-              >
-                连胜 {streakSummary.currentStreak} 天
-              </button>
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  aria-label="查看周报"
+                  onClick={() => setActiveTab('report')}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border-[1.5px] border-line bg-ticket text-ink transition duration-150 active:scale-[0.97]"
+                >
+                  <BarChart3 className="h-4 w-4" />
+                </button>
+
+                <button
+                  type="button"
+                  aria-label="连续打卡记录"
+                  onClick={() => setActiveTab('me')}
+                  className="inline-flex rotate-[4deg] items-center rounded-stamp border-2 border-stamp bg-ticket px-2.5 py-0.5 text-xs font-extrabold tabular-nums text-stamp transition duration-150 active:scale-[0.97]"
+                >
+                  连胜 {streakSummary.currentStreak} 天
+                </button>
+              </div>
             </div>
 
             <div className="mt-2.5 flex items-end justify-between gap-2">

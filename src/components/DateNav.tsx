@@ -104,7 +104,7 @@ export function DateNav({ selectedDate, onChangeDate }: DateNavProps) {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-t-[28px] bg-[#EDEDED] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-stone-900 shadow-2xl sm:rounded-[28px]"
+            className="w-full max-w-md rounded-t-ticket border-2 border-ink bg-paper p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-ink shadow-ticket sm:rounded-ticket"
           >
             <div className="flex items-center justify-between pb-3">
               <div className="flex items-center gap-2">
@@ -154,8 +154,8 @@ export function DateNav({ selectedDate, onChangeDate }: DateNavProps) {
               </div>
             </div>
 
-            <div className="rounded-[22px] bg-white p-3.5 shadow-[0_2px_12px_rgba(35,40,32,0.03)]">
-              <div className="grid grid-cols-7 pb-2 text-center text-[11px] font-medium text-stone-400">
+            <div className="rounded-meal border-[1.5px] border-line bg-ticket p-3.5">
+              <div className="grid grid-cols-7 pb-2 text-center text-xs font-semibold text-muted">
                 {WEEKDAYS.map((w) => (
                   <span key={w}>{w}</span>
                 ))}

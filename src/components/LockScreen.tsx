@@ -1,5 +1,5 @@
 ﻿import { useState } from 'react';
-import { Delete, Lock, ScanFace } from 'lucide-react';
+import { Delete, ScanFace } from 'lucide-react';
 import { verifyBiometricLock } from '../lib/biometrics';
 import { loadPrivacyLock } from '../lib/storage';
 
@@ -50,7 +50,7 @@ export function LockScreen({ onUnlock }: LockScreenProps) {
         setError(true);
         setTimeout(() => {
           setPin('');
-        }, 350);
+        }, 420);
       }
     }
   };
@@ -62,12 +62,20 @@ export function LockScreen({ onUnlock }: LockScreenProps) {
   };
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center bg-[#EDEDED] px-8 text-stone-900">
-      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#234E3E] text-white shadow-sm">
-        <Lock className="h-6 w-6" />
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center bg-paper px-8 text-ink">
+      {/* Tilted 4° stamp red brand tile */}
+      <div className="flex h-16 w-16 rotate-[4deg] items-center justify-center rounded-inner border-2 border-ink bg-stamp text-[30px] font-black text-white shadow-btn">
+        拍
       </div>
-      <h1 className="mt-4 text-lg font-bold text-stone-900">拍卡已锁定</h1>
-      <p className={`mt-1 text-center text-xs ${error || bioError ? 'text-[#C85A32]' : 'text-stone-400'}`}>
+
+      <h1 className="mt-5 text-[24px] font-black tracking-tight text-ink">
+        拍卡 <span className="text-stamp">CAL-SNAP</span>
+      </h1>
+      <p
+        className={`mt-1.5 text-center text-xs font-medium ${
+          error || bioError ? 'font-bold text-stamp' : 'text-muted'
+        }`}
+      >
         {error
           ? '密码不正确，请重试'
           : bioError
@@ -82,35 +90,41 @@ export function LockScreen({ onUnlock }: LockScreenProps) {
           type="button"
           disabled={bioPending}
           onClick={() => void handleBiometricUnlock()}
-          className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#234E3E] shadow-[0_2px_10px_rgba(35,40,32,0.06)] transition active:scale-95 disabled:opacity-60"
+          className="mt-4 inline-flex min-h-[40px] items-center gap-2 rounded-full border-2 border-ink bg-ticket px-4 py-2 text-xs font-bold text-ink shadow-btn transition duration-150 active:scale-[0.97] disabled:opacity-60"
         >
-          <ScanFace className="h-4 w-4 text-[#234E3E]" />
+          <ScanFace className="h-4 w-4 text-stamp" />
           <span>{bioPending ? '正在验证面容...' : '轻触面容解锁'}</span>
         </button>
       )}
 
-      <div className="mt-5 flex items-center gap-4">
+      {/* PIN Dots (shake-x once on error, respects prefers-reduced-motion) */}
+      <div
+        className={`mt-6 flex items-center gap-4 ${
+          error ? 'animate-[shake-x_360ms_ease-in-out]' : ''
+        }`}
+      >
         {[0, 1, 2, 3].map((i) => (
           <span
             key={i}
-            className={`h-3.5 w-3.5 rounded-full transition ${
+            className={`h-3.5 w-3.5 rounded-full border-2 transition duration-150 ${
               i < pin.length
                 ? error
-                  ? 'bg-[#C85A32]'
-                  : 'bg-[#234E3E]'
-                : 'bg-stone-300'
+                  ? 'border-stamp bg-stamp'
+                  : 'border-ink bg-ink'
+                : 'border-line bg-ticket'
             }`}
           />
         ))}
       </div>
 
+      {/* Numeric Keypad */}
       <div className="mt-9 grid w-full max-w-[260px] grid-cols-3 gap-4">
         {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((num) => (
           <button
             key={num}
             type="button"
             onClick={() => handleDigit(num)}
-            className="flex h-16 items-center justify-center rounded-full bg-white text-xl font-semibold text-stone-900 shadow-[0_1px_6px_rgba(35,40,32,0.05)] transition active:scale-95 active:bg-stone-100"
+            className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 border-ink bg-ticket text-[22px] font-black text-ink transition duration-150 active:scale-[0.97] active:bg-paper"
           >
             {num}
           </button>
@@ -122,7 +136,7 @@ export function LockScreen({ onUnlock }: LockScreenProps) {
             aria-label="面容解锁"
             disabled={bioPending}
             onClick={() => void handleBiometricUnlock()}
-            className="flex h-16 items-center justify-center rounded-full bg-[#EEF4F1] text-[#234E3E] shadow-[0_1px_6px_rgba(35,40,32,0.05)] transition active:scale-95 disabled:opacity-60"
+            className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 border-ink bg-paper text-stamp transition duration-150 active:scale-[0.97] disabled:opacity-60"
           >
             <ScanFace className="h-6 w-6" />
           </button>
@@ -133,7 +147,7 @@ export function LockScreen({ onUnlock }: LockScreenProps) {
         <button
           type="button"
           onClick={() => handleDigit('0')}
-          className="flex h-16 items-center justify-center rounded-full bg-white text-xl font-semibold text-stone-900 shadow-[0_1px_6px_rgba(35,40,32,0.05)] transition active:scale-95 active:bg-stone-100"
+          className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 border-ink bg-ticket text-[22px] font-black text-ink transition duration-150 active:scale-[0.97] active:bg-paper"
         >
           0
         </button>
@@ -141,7 +155,7 @@ export function LockScreen({ onUnlock }: LockScreenProps) {
           type="button"
           aria-label="退格"
           onClick={handleDelete}
-          className="flex h-16 items-center justify-center rounded-full text-stone-500 transition active:scale-95"
+          className="mx-auto flex h-16 w-16 items-center justify-center rounded-full text-muted transition duration-150 active:scale-[0.97]"
         >
           <Delete className="h-6 w-6" />
         </button>

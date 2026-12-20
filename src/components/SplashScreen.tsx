@@ -60,25 +60,23 @@ export function SplashScreen() {
       aria-hidden="true"
       onClick={() => setPhase('done')}
       style={{ transitionDuration: `${FADE_MS}ms` }}
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#EDEDED] bg-[radial-gradient(ellipse_at_top,rgba(217,119,69,0.10),transparent_55%)] transition-opacity ease-out ${
+      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-paper transition-opacity ease-out ${
         phase === 'fade' ? 'pointer-events-none opacity-0' : 'opacity-100'
       }`}
     >
-      <div className="flex flex-col items-center animate-[splash-rise_1000ms_cubic-bezier(0.2,0.8,0.2,1)_both]">
-        <img
-          src={`${import.meta.env.BASE_URL}icon.svg`}
-          alt=""
-          className="h-[72px] w-[72px] rounded-[22px] shadow-[0_8px_24px_rgba(35,78,62,0.18)]"
-        />
-        <h1 className="mt-5 text-[22px] font-bold tracking-tight text-stone-900">
-          拍卡 <span className="font-semibold text-[#234E3E]">CalSnap</span>
+      <div className="flex flex-col items-center animate-[splash-rise_900ms_cubic-bezier(0.2,0.8,0.2,1)_both]">
+        <div className="flex h-[76px] w-[76px] rotate-[4deg] items-center justify-center rounded-inner border-2 border-ink bg-stamp text-[36px] font-black text-white shadow-ticket">
+          拍
+        </div>
+        <h1 className="mt-6 text-[28px] font-black tracking-tight text-ink">
+          拍卡 <span className="text-stamp">CAL-SNAP</span>
         </h1>
-        <p className="mt-1.5 text-xs font-medium tracking-[0.2em] text-stone-400">
-          轻盈记录每一餐
+        <p className="mt-2 text-xs font-semibold tracking-[0.22em] text-muted">
+          今日食票 · 轻盈记录每一餐
         </p>
       </div>
 
-      <p className="absolute bottom-[max(3rem,calc(2rem+env(safe-area-inset-bottom)))] px-8 text-center text-[13px] text-[#234E3E]/70 animate-[splash-fade_900ms_ease-out_700ms_both]">
+      <p className="absolute bottom-[max(3rem,calc(2rem+env(safe-area-inset-bottom)))] px-8 text-center text-[13px] font-medium text-muted animate-[splash-fade_800ms_ease-out_600ms_both]">
         {quote}
       </p>
     </div>

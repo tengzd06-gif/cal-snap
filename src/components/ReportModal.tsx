@@ -67,7 +67,7 @@ function getReportPersona(params: {
       title: '蓄力待发中',
       quote: '拍下第一餐或记一次体重，召唤更轻盈的自己。',
       tags: ['准备就绪', '轻盈启程', '3秒拍卡'],
-      stampLabel: 'READY',
+      stampLabel: '待盖章',
     };
   }
 
@@ -112,15 +112,15 @@ function getReportPersona(params: {
 
 function ReceiptDivider() {
   return (
-    <div className="relative flex h-5 items-center bg-white">
+    <div className="relative flex items-center py-1">
       <span
         aria-hidden="true"
-        className="absolute -left-2.5 h-5 w-5 rounded-full bg-[#EDEDED]"
+        className="h-5 w-2.5 shrink-0 rounded-r-full border-y-2 border-r-2 border-ink bg-paper"
       />
-      <div className="mx-4 w-full border-t border-dashed border-[#E5E5E5]" />
+      <div className="mx-2 flex-1 border-t-2 border-dashed border-dash" />
       <span
         aria-hidden="true"
-        className="absolute -right-2.5 h-5 w-5 rounded-full bg-[#EDEDED]"
+        className="h-5 w-2.5 shrink-0 rounded-l-full border-y-2 border-l-2 border-ink bg-paper"
       />
     </div>
   );
@@ -142,8 +142,8 @@ function drawRoundedRect(
 function WeightTrendChart({ logs }: { logs: WeightEntry[] }) {
   if (logs.length === 0) {
     return (
-      <div className="py-5 text-center text-xs text-stone-400">
-        本周期暂未记录体重 · 可在「手动 → 体重」中随手记一笔
+      <div className="py-5 text-center text-xs text-muted">
+        本周期暂未记录体重 · 可在「记一笔 → 体重」中随手记一笔
       </div>
     );
   }
@@ -151,11 +151,11 @@ function WeightTrendChart({ logs }: { logs: WeightEntry[] }) {
   if (logs.length === 1) {
     return (
       <div className="flex items-center justify-between py-3">
-        <span className="text-xs text-stone-500">{logs[0].date.slice(5)}</span>
-        <span className="text-lg font-bold tabular-nums text-[#234E3E]">
+        <span className="text-xs font-medium text-muted">{logs[0].date.slice(5)}</span>
+        <span className="text-lg font-black tabular-nums text-ink">
           {logs[0].weightKg.toFixed(1)} kg
         </span>
-        <span className="text-[11px] text-stone-400">再记 1 天即可生成趋势线</span>
+        <span className="text-xs text-muted">再记 1 天生成趋势线</span>
       </div>
     );
   }
@@ -189,12 +189,13 @@ function WeightTrendChart({ logs }: { logs: WeightEntry[] }) {
         y1={padTop + plotH / 2}
         x2={width - padX}
         y2={padTop + plotH / 2}
-        stroke="#DCECE8"
-        strokeDasharray="3 3"
+        className="stroke-line"
+        strokeWidth="1.5"
+        strokeDasharray="4 4"
       />
       <polyline
         fill="none"
-        stroke="#234E3E"
+        className="stroke-ink"
         strokeWidth="2.5"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -202,12 +203,18 @@ function WeightTrendChart({ logs }: { logs: WeightEntry[] }) {
       />
       {points.map((p) => (
         <g key={p.date}>
-          <circle cx={p.x} cy={p.y} r="4" fill="#FFFFFF" stroke="#234E3E" strokeWidth="2.2" />
+          <circle
+            cx={p.x}
+            cy={p.y}
+            r="4.5"
+            className="fill-stamp stroke-ticket"
+            strokeWidth="2"
+          />
           <text
             x={p.x}
-            y={p.y - 9}
+            y={p.y - 10}
             textAnchor="middle"
-            className="fill-stone-700 text-[9px] font-semibold tabular-nums"
+            className="fill-ink text-[10px] font-extrabold tabular-nums"
           >
             {p.weightKg.toFixed(1)}
           </text>
@@ -215,7 +222,7 @@ function WeightTrendChart({ logs }: { logs: WeightEntry[] }) {
             x={p.x}
             y={height - 4}
             textAnchor="middle"
-            className="fill-stone-400 text-[8.5px] tabular-nums"
+            className="fill-muted text-[9px] tabular-nums"
           >
             {p.date.slice(5).replace('-', '/')}
           </text>
@@ -349,8 +356,6 @@ export function ReportModal({
       weightLogs.length >= 2
         ? Number((weightLogs[weightLogs.length - 1].weightKg - weightLogs[0].weightKg).toFixed(1))
         : null;
-    const weightRiceBowls =
-      weightDelta !== null ? Math.round((Math.abs(weightDelta) * 7700) / KCAL_PER_RICE_BOWL) : 0;
 
     const computedPersona = getReportPersona({
       loggedDays,
@@ -372,7 +377,6 @@ export function ReportModal({
         totalBurn: Math.round(totalBurn),
         riceBowls,
         weightDelta,
-        weightRiceBowls,
       },
     };
   }, [period.start, period.daysInMonth, foodLogs, exerciseLogs, weightLogs, targets.calories, targets.protein]);
@@ -380,7 +384,6 @@ export function ReportModal({
   if (!isOpen) return null;
 
   const canGoNext = tab === 'month' ? monthOffset < 0 : weekOffset < 0;
-  const bowlCount = Math.min(5, Math.max(1, Math.round((stats.weightRiceBowls || stats.riceBowls) / 10)));
 
   const handleSaveCardImage = async () => {
     setExporting(true);
@@ -391,62 +394,86 @@ export function ReportModal({
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
-      ctx.fillStyle = '#EDEDED';
+      const rootStyle = getComputedStyle(document.documentElement);
+      const cPaper = rootStyle.getPropertyValue('--color-paper').trim() || '#F7F2E7';
+      const cTicket = rootStyle.getPropertyValue('--color-ticket').trim() || '#FFFDF8';
+      const cInk = rootStyle.getPropertyValue('--color-ink').trim() || '#171512';
+      const cStamp = rootStyle.getPropertyValue('--color-stamp').trim() || '#E8482F';
+      const cFat = rootStyle.getPropertyValue('--color-fat').trim() || '#5E7A8A';
+      const cLine = rootStyle.getPropertyValue('--color-line').trim() || '#E0D6BF';
+      const cMuted = rootStyle.getPropertyValue('--color-muted').trim() || '#7A7264';
+
+      ctx.fillStyle = cPaper;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Connected white ticket card
-      ctx.fillStyle = '#FFFFFF';
-      drawRoundedRect(ctx, 44, 48, 662, 920, 32);
+      // Hard offset shadow
+      ctx.fillStyle = cInk;
+      drawRoundedRect(ctx, 52, 56, 662, 920, 26);
       ctx.fill();
 
-      // Pine green banner
-      ctx.fillStyle = '#234E3E';
-      drawRoundedRect(ctx, 44, 48, 662, 68, 28);
+      // Ticket surface
+      ctx.fillStyle = cTicket;
+      ctx.strokeStyle = cInk;
+      ctx.lineWidth = 4;
+      drawRoundedRect(ctx, 44, 48, 662, 920, 26);
       ctx.fill();
-      ctx.fillRect(44, 88, 662, 28);
+      ctx.stroke();
 
-      ctx.fillStyle = '#EDEDED';
-      ctx.font = '600 22px system-ui, -apple-system, sans-serif';
-      ctx.fillText(`健康${tab === 'month' ? '月报' : '周报'}  ${period.label}`, 76, 91);
-      ctx.fillText('拍卡 CalSnap', 540, 91);
+      // Ticket Header
+      ctx.fillStyle = cStamp;
+      ctx.font = '800 18px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`拍卡 CAL-SNAP · ${tab === 'month' ? '本月食票' : '本周食票'}`, 76, 98);
+
+      ctx.fillStyle = cMuted;
+      ctx.font = '600 18px system-ui, -apple-system, sans-serif';
+      ctx.fillText(period.label, 520, 98);
 
       // Persona title & quote
-      ctx.fillStyle = '#234E3E';
-      ctx.font = '700 44px system-ui, -apple-system, sans-serif';
-      ctx.fillText(persona.title, 76, 182);
+      ctx.fillStyle = cInk;
+      ctx.font = '900 48px system-ui, -apple-system, sans-serif';
+      ctx.fillText(persona.title, 76, 178);
 
-      ctx.fillStyle = '#57534E';
+      ctx.fillStyle = cMuted;
       ctx.font = '500 20px system-ui, -apple-system, sans-serif';
-      ctx.fillText(persona.quote.slice(0, 26), 76, 224);
-      if (persona.quote.length > 26) {
-        ctx.fillText(persona.quote.slice(26), 76, 252);
-      }
+      ctx.fillText(persona.quote.slice(0, 26), 76, 220);
+
+      // Stamp box
+      ctx.save();
+      ctx.translate(612, 162);
+      ctx.rotate((4 * Math.PI) / 180);
+      ctx.strokeStyle = cStamp;
+      ctx.lineWidth = 3.5;
+      drawRoundedRect(ctx, -56, -24, 112, 48, 8);
+      ctx.stroke();
+      ctx.fillStyle = cStamp;
+      ctx.font = '800 20px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(persona.stampLabel, 0, 8);
+      ctx.restore();
+      ctx.textAlign = 'left';
 
       // Tags
       let tagX = 76;
       persona.tags.forEach((tag) => {
-        ctx.fillStyle = '#1C1917';
+        ctx.fillStyle = cInk;
         const w = tag.length * 20 + 28;
-        drawRoundedRect(ctx, tagX, 278, w, 36, 10);
+        drawRoundedRect(ctx, tagX, 254, w, 36, 10);
         ctx.fill();
-        ctx.fillStyle = '#EDEDED';
-        ctx.font = '600 17px system-ui, -apple-system, sans-serif';
-        ctx.fillText(tag, tagX + 14, 302);
+        ctx.fillStyle = cTicket;
+        ctx.font = '700 17px system-ui, -apple-system, sans-serif';
+        ctx.fillText(tag, tagX + 14, 278);
         tagX += w + 12;
       });
 
-      // Summary section
+      // Summary metrics
       const metricItems = [
-        { label: '打卡 / 达标', val: `${stats.loggedDays}天 · ${stats.onTargetDays}达标`, color: '#234E3E' },
-        { label: '日均净摄入', val: `${stats.avgNet} kcal`, color: '#5B8291' },
-        { label: '累计运动消耗', val: `${stats.totalBurn} kcal`, color: '#D97745' },
+        { label: '打卡 / 达标', val: `${stats.loggedDays}天 · ${stats.onTargetDays}达标`, color: cInk },
+        { label: '日均净摄入', val: `${stats.avgNet} kcal`, color: cFat },
+        { label: '累计运动消耗', val: `${stats.totalBurn} kcal`, color: cStamp },
         {
           label: '体重变化',
-          val:
-            stats.weightDelta !== null
-              ? `${stats.weightDelta > 0 ? '+' : ''}${stats.weightDelta} kg`
-              : '暂未记录',
-          color: '#1C1917',
+          val: stats.weightDelta !== null ? `${stats.weightDelta > 0 ? '+' : ''}${stats.weightDelta} kg` : '暂未记录',
+          color: cInk,
         },
       ];
 
@@ -454,31 +481,31 @@ export function ReportModal({
         const col = idx % 2;
         const row = Math.floor(idx / 2);
         const x = 80 + col * 320;
-        const y = 390 + row * 110;
-        ctx.fillStyle = '#78716C';
-        ctx.font = '500 20px system-ui, -apple-system, sans-serif';
+        const y = 368 + row * 110;
+        ctx.fillStyle = cMuted;
+        ctx.font = '600 20px system-ui, -apple-system, sans-serif';
         ctx.fillText(m.label, x, y);
 
         ctx.fillStyle = m.color;
-        ctx.font = '700 34px system-ui, -apple-system, sans-serif';
+        ctx.font = '900 34px system-ui, -apple-system, sans-serif';
         ctx.fillText(m.val, x, y + 46);
       });
 
-      ctx.fillStyle = '#EEF7F5';
-      drawRoundedRect(ctx, 76, 614, 598, 66, 18);
+      // Rice bowl callout
+      ctx.fillStyle = cPaper;
+      ctx.strokeStyle = cLine;
+      ctx.lineWidth = 2;
+      drawRoundedRect(ctx, 76, 596, 598, 66, 16);
       ctx.fill();
-      ctx.fillStyle = '#234E3E';
-      ctx.font = '600 22px system-ui, -apple-system, sans-serif';
-      ctx.fillText(
-        `累计运动消耗 ≈ ${stats.riceBowls} 碗米饭（150g/碗）`,
-        104,
-        655,
-      );
+      ctx.stroke();
+      ctx.fillStyle = cInk;
+      ctx.font = '700 22px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`累计运动消耗 ≈ ${stats.riceBowls} 碗米饭（150g/碗）`, 104, 637);
 
       // Footprint
-      ctx.fillStyle = '#78716C';
-      ctx.font = '600 19px system-ui, -apple-system, sans-serif';
-      ctx.fillText('每日足迹（深松针绿达标 · 焦糖橙略超）', 80, 730);
+      ctx.fillStyle = cMuted;
+      ctx.font = '700 19px system-ui, -apple-system, sans-serif';
+      ctx.fillText('每日足迹（印章红达标 · 墨黑已记）', 80, 718);
 
       if (tab === 'month') {
         daysList.forEach((d, idx) => {
@@ -486,24 +513,24 @@ export function ReportModal({
           const col = pos % 7;
           const row = Math.floor(pos / 7);
           const cx = 96 + col * 78;
-          const cy = 762 + row * 34;
-          ctx.fillStyle = d.hasLog ? (d.onTarget ? '#234E3E' : '#D97745') : '#E7E5E4';
+          const cy = 752 + row * 34;
+          ctx.fillStyle = d.hasLog ? (d.onTarget ? cStamp : cInk) : cLine;
           ctx.beginPath();
           ctx.arc(cx + 12, cy + 10, 12, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = d.hasLog ? '#FFFFFF' : '#A8A29E';
-          ctx.font = '600 12px system-ui, -apple-system, sans-serif';
+          ctx.fillStyle = d.hasLog ? cTicket : cMuted;
+          ctx.font = '700 12px system-ui, -apple-system, sans-serif';
           ctx.textAlign = 'center';
           ctx.fillText(String(idx + 1), cx + 12, cy + 14);
           ctx.textAlign = 'left';
         });
       } else {
         daysList.forEach((d, idx) => {
-          const y = 768 + idx * 26;
-          ctx.fillStyle = '#57534E';
-          ctx.font = '500 17px system-ui, -apple-system, sans-serif';
+          const y = 762 + idx * 27;
+          ctx.fillStyle = cInk;
+          ctx.font = '700 17px system-ui, -apple-system, sans-serif';
           ctx.fillText(`周${WEEKDAYS_MON[idx]} (${d.ymd.slice(5)})`, 80, y);
-          ctx.fillStyle = d.hasLog ? (d.onTarget ? '#234E3E' : '#D97745') : '#A8A29E';
+          ctx.fillStyle = d.hasLog ? (d.onTarget ? cStamp : cInk) : cMuted;
           ctx.fillText(
             d.hasLog ? `净 ${Math.round(d.net)} kcal · 运动 -${Math.round(d.burn)}` : '未记录',
             260,
@@ -512,9 +539,9 @@ export function ReportModal({
         });
       }
 
-      ctx.fillStyle = '#A8A29E';
-      ctx.font = '500 18px system-ui, -apple-system, sans-serif';
-      ctx.fillText('拍卡 CalSnap · 极简饮食与运动手账', 48, 1012);
+      ctx.fillStyle = cMuted;
+      ctx.font = '600 18px system-ui, -apple-system, sans-serif';
+      ctx.fillText('拍卡 CAL-SNAP · 今日食票', 48, 1012);
 
       const blob = await new Promise<Blob | null>((resolve) =>
         canvas.toBlob(resolve, 'image/png'),
@@ -542,45 +569,63 @@ export function ReportModal({
   };
 
   return (
-    <div className="flex flex-1 flex-col pb-24 text-stone-900">
-      {/* Top Switcher */}
-      <div className="relative flex items-center justify-center px-5 pt-[max(0.875rem,calc(0.5rem+env(safe-area-inset-top)))] pb-2">
-          <div className="inline-flex items-center rounded-full bg-[#E5E5E5] p-1">
-            <button
-              type="button"
-              onClick={() => setTab('week')}
-              className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-                tab === 'week' ? 'bg-[#234E3E] text-white shadow-xs' : 'text-stone-600'
-              }`}
-            >
-              周报
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab('month')}
-              className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-                tab === 'month' ? 'bg-[#234E3E] text-white shadow-xs' : 'text-stone-600'
-              }`}
-            >
-              月报
-            </button>
+    <div className="flex flex-1 flex-col bg-paper pb-28 text-ink">
+      {/* Poster Header + 7/30 Segmented Switcher */}
+      <header className="px-5 pt-[max(1rem,calc(0.5rem+env(safe-area-inset-top)))] pb-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 text-xs font-extrabold tracking-[0.14em]">
+            <span className="text-ink">拍卡</span>
+            <span className="text-stamp">CAL-SNAP</span>
           </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex min-h-[34px] items-center gap-0.5 rounded-full border-[1.5px] border-ink bg-ticket py-1 pr-3 pl-2 text-xs font-bold text-ink transition duration-150 active:scale-[0.97]"
+          >
+            <ChevronLeft className="h-4 w-4" />
+            <span>返回</span>
+          </button>
+        </div>
+
+        <h1 className="mt-2 text-[34px] font-black leading-none tracking-tight text-ink">
+          周报<span className="text-stamp">。</span>
+        </h1>
+
+        <div className="mt-3.5 grid grid-cols-2 gap-1 rounded-inner border-2 border-ink bg-ticket p-1 shadow-btn">
+          <button
+            type="button"
+            onClick={() => setTab('week')}
+            className={`min-h-[42px] rounded-[12px] text-[14px] font-extrabold transition duration-150 active:scale-[0.97] ${
+              tab === 'week' ? 'bg-ink text-white' : 'text-muted'
+            }`}
+          >
+            7 天食票
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('month')}
+            className={`min-h-[42px] rounded-[12px] text-[14px] font-extrabold transition duration-150 active:scale-[0.97] ${
+              tab === 'month' ? 'bg-ink text-white' : 'text-muted'
+            }`}
+          >
+            30 天食票
+          </button>
         </div>
 
         {/* Period Nav */}
-        <div className="flex items-center justify-between px-5 pb-2.5">
+        <div className="mt-3 flex items-center justify-between">
           <button
             type="button"
             aria-label="上一周期"
             onClick={() =>
               tab === 'month' ? setMonthOffset((v) => v - 1) : setWeekOffset((v) => v - 1)
             }
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-stone-600 active:scale-95"
+            className="flex h-9 w-9 items-center justify-center rounded-full border-[1.5px] border-line bg-ticket text-ink transition duration-150 active:scale-[0.97]"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
 
-          <span className="text-sm font-bold text-stone-900">{period.label}</span>
+          <span className="text-[14px] font-black tabular-nums text-ink">{period.label}</span>
 
           <button
             type="button"
@@ -589,243 +634,140 @@ export function ReportModal({
             onClick={() =>
               tab === 'month' ? setMonthOffset((v) => v + 1) : setWeekOffset((v) => v + 1)
             }
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-stone-600 active:scale-95 disabled:opacity-30"
+            className="flex h-9 w-9 items-center justify-center rounded-full border-[1.5px] border-line bg-ticket text-ink transition duration-150 active:scale-[0.97] disabled:opacity-30"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
         </div>
+      </header>
 
-        <div className="flex-1 space-y-3 overflow-y-auto px-4 pb-5">
-          {stats.loggedDays === 0 && (
-            <div className="rounded-full bg-[#FBEBD4] px-4 py-1.5 text-center text-[11px] font-medium text-[#9A5B25]">
-              当前暂无记录，记录饮食或体重后将生成真实统计
-            </div>
-          )}
+      <div className="flex-1 space-y-4 overflow-y-auto px-5 pb-4">
+        {stats.loggedDays === 0 && (
+          <div className="rounded-inner border-[1.5px] border-stamp/50 bg-ticket px-4 py-2 text-center text-xs font-bold text-stamp">
+            当前周期暂无记录，记饮食或体重后生成真实统计
+          </div>
+        )}
 
-          {/* Continuous Connected Long Receipt Ticket */}
-          <div className="overflow-hidden rounded-[26px] border border-[#E5E5E5] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.04)]">
-            {/* Section 1: Banner + Dot-Matrix Persona */}
-            <div
-              className="flex items-center justify-between px-4 py-2.5 text-xs font-medium text-[#EDEDED]"
-              style={{
-                backgroundColor: '#234E3E',
-                backgroundImage:
-                  'repeating-linear-gradient(-45deg, rgba(255,255,255,0.06) 0px, rgba(255,255,255,0.06) 8px, transparent 8px, transparent 16px)',
-              }}
-            >
-              <span>
-                {tab === 'week' ? '健康周报' : '健康月报'}{' '}
-                <strong className="ml-1 font-semibold opacity-90">{period.label}</strong>
+        {/* Long Ticket Receipt */}
+        <div className="rounded-ticket border-2 border-ink bg-ticket shadow-ticket">
+          {/* Ticket Header */}
+          <div className="flex items-center justify-between border-b-2 border-ink px-4 py-2.5">
+            <span className="text-xs font-extrabold tracking-[0.12em] text-ink">
+              拍卡 <span className="text-stamp">CAL-SNAP</span> · {tab === 'week' ? '本周食票' : '本月食票'}
+            </span>
+            <span className="text-xs font-semibold tabular-nums text-muted">{period.label}</span>
+          </div>
+
+          {/* Persona Hero */}
+          <div className="px-4 pt-4 pb-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <h3 className="text-[28px] font-black leading-tight tracking-tight text-ink">
+                  {persona.title}
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-muted">{persona.quote}</p>
+              </div>
+              <span className="shrink-0 rotate-[4deg] rounded-stamp border-2 border-stamp bg-ticket px-2.5 py-1 text-xs font-extrabold tracking-widest text-stamp">
+                {persona.stampLabel}
               </span>
-              <span className="rounded-md bg-white/15 px-2 py-0.5 text-[11px] font-semibold">
-                拍卡
-              </span>
             </div>
 
-            <div
-              className="px-4 pt-4 pb-3"
-              style={{
-                backgroundImage: 'radial-gradient(#E5E2D9 1px, transparent 1px)',
-                backgroundSize: '14px 14px',
-              }}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-[26px] font-bold tracking-tight text-[#234E3E] leading-tight">
-                    {persona.title}
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-stone-500">
-                    {persona.quote}
-                  </p>
-                </div>
-
-                {/* Original Stamp */}
-                <svg
-                  className="h-12 w-12 shrink-0 -rotate-12 opacity-75"
-                  viewBox="0 0 64 64"
-                  aria-hidden="true"
-                >
-                  <circle
-                    cx="32"
-                    cy="32"
-                    r="28"
-                    fill="none"
-                    stroke="#234E3E"
-                    strokeWidth="1.5"
-                    strokeDasharray="3 2"
-                  />
-                  <circle cx="32" cy="32" r="22" fill="none" stroke="#D97745" strokeWidth="1.2" />
-                  <text
-                    x="32"
-                    y="35"
-                    textAnchor="middle"
-                    fill="#234E3E"
-                    fontSize="10"
-                    fontWeight="700"
-                    letterSpacing="1"
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <img
+                src={`./personas/${persona.key}.jpg`}
+                alt={persona.title}
+                className="h-28 w-28 shrink-0 object-contain mix-blend-multiply"
+              />
+              <div className="flex flex-col items-end gap-1.5">
+                {persona.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded-stamp bg-ink px-2.5 py-1 text-xs font-bold text-white"
                   >
-                    {persona.stampLabel}
-                  </text>
-                </svg>
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <ReceiptDivider />
+
+          {/* Weight Trend */}
+          <div className="px-4 py-3">
+            <div className="flex items-center gap-1.5 text-xs font-extrabold text-ink">
+              <Scale className="h-4 w-4 text-stamp" />
+              <span>体重趋势</span>
+            </div>
+
+            <div className="mt-2.5 flex items-end justify-between">
+              <div>
+                <p className="text-xs text-muted">体重变化</p>
+                <p className="mt-0.5 text-[28px] font-black leading-none tabular-nums text-ink">
+                  {stats.weightDelta !== null
+                    ? `${stats.weightDelta > 0 ? `+${stats.weightDelta}` : stats.weightDelta}`
+                    : '--'}
+                  <span className="ml-1 text-xs font-bold text-muted">kg</span>
+                </p>
               </div>
 
-              {/* Character Illustration + Right-Aligned Staggered Dark-Green Tags */}
-              <div className="mt-2 flex items-center justify-between gap-2">
-                <img
-                  src={`./personas/${persona.key}.jpg`}
-                  alt={persona.title}
-                  className="h-36 w-36 shrink-0 object-contain mix-blend-multiply"
-                />
+              <div className="text-right">
+                <p className="text-xs text-muted">运动抵扣</p>
+                <p className="mt-0.5 text-[15px] font-black tabular-nums text-stamp">
+                  ≈ {stats.riceBowls} 碗米饭
+                </p>
+              </div>
+            </div>
 
-                <div className="flex flex-col items-end gap-2">
-                  {persona.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-r-md border-l-4 border-[#4A7C66] bg-stone-900 px-3 py-1 text-[11px] font-semibold text-[#EDEDED] shadow-xs"
-                    >
-                      {tag}
-                    </span>
+            <WeightTrendChart logs={weightLogs} />
+          </div>
+
+          <ReceiptDivider />
+
+          {/* Summary & Daily List */}
+          <div className="px-4 pt-2 pb-4">
+            <div className="flex items-center gap-1.5 pb-3 text-xs font-extrabold text-ink">
+              <Utensils className="h-4 w-4 text-stamp" />
+              <span>饮食与运动记录</span>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 rounded-inner border-[1.5px] border-line bg-paper/60 p-3 text-center">
+              <div>
+                <p className="text-xs text-muted">打卡/达标</p>
+                <p className="mt-1 text-[16px] font-black tabular-nums text-ink">
+                  {stats.loggedDays}
+                  <span className="text-muted">/</span>
+                  <span className="text-stamp">{stats.onTargetDays}</span>
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted">日均净摄入</p>
+                <p className="mt-1 text-[16px] font-black tabular-nums text-fat">
+                  {stats.avgNet}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted">运动消耗</p>
+                <p className="mt-1 inline-flex items-center gap-0.5 text-[16px] font-black tabular-nums text-stamp">
+                  <Flame className="h-3.5 w-3.5" />
+                  {stats.totalBurn}
+                </p>
+              </div>
+            </div>
+
+            {tab === 'month' ? (
+              <div className="mt-4">
+                <div className="grid grid-cols-7 pb-1.5 text-center text-xs font-semibold text-muted">
+                  {WEEKDAYS_MON.map((w) => (
+                    <span key={w}>{w}</span>
                   ))}
                 </div>
-              </div>
-            </div>
-
-            <ReceiptDivider />
-
-            {/* Section 2: Weight Trend with Soft Mint/Cyan Gradient */}
-            <div className="bg-gradient-to-b from-white to-[#EEF7F5] px-4 py-3">
-              <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-stone-700">
-                <Scale className="h-3.5 w-3.5 text-[#5B8291]" />
-                <span>体重趋势</span>
-              </div>
-
-              <div className="mt-3 flex items-center justify-between px-1">
-                <div>
-                  <div className="flex items-baseline gap-1">
-                    <span
-                      className={`text-2xl font-bold tabular-nums ${
-                        stats.weightDelta !== null && stats.weightDelta <= 0
-                          ? 'text-[#234E3E]'
-                          : 'text-stone-900'
-                      }`}
-                    >
-                      {stats.weightDelta !== null
-                        ? `${stats.weightDelta > 0 ? `+${stats.weightDelta}` : stats.weightDelta}`
-                        : '--'}
-                    </span>
-                    <span className="text-xs text-stone-500">kg</span>
-                  </div>
-                  <p className="text-[11px] text-stone-400">体重变化</p>
-                </div>
-
-                <span className="text-lg text-stone-300">≈</span>
-
-                <div className="text-right">
-                  <div className="flex items-center justify-end gap-1 text-base leading-none">
-                    {Array.from({ length: bowlCount }).map((_, idx) => (
-                      <span key={idx} aria-hidden="true">
-                        🍚
-                      </span>
-                    ))}
-                  </div>
-                  <p className="mt-1 text-[11px] text-stone-500">
-                    运动约 {stats.riceBowls} 碗米饭
-                  </p>
-                </div>
-              </div>
-
-              <WeightTrendChart logs={weightLogs} />
-            </div>
-
-            <ReceiptDivider />
-
-            {/* Section 3: Diet & Exercise Records + Calendar/Week List */}
-            <div className="bg-white px-4 pt-2 pb-4">
-              <div className="flex items-center justify-center gap-1.5 pb-3 text-xs font-semibold text-stone-700">
-                <Utensils className="h-3.5 w-3.5 text-[#234E3E]" />
-                <span>饮食与运动记录</span>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2 rounded-2xl bg-[#EDEDED] p-3 text-center">
-                <div>
-                  <p className="text-[10px] text-stone-400">打卡 / 达标</p>
-                  <p className="mt-0.5 text-sm font-bold tabular-nums text-stone-900">
-                    {stats.loggedDays}
-                    <span className="text-stone-300">/</span>
-                    <span className="text-[#234E3E]">{stats.onTargetDays}</span>
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[10px] text-stone-400">日均净摄入</p>
-                  <p className="mt-0.5 text-sm font-bold tabular-nums text-[#5B8291]">
-                    {stats.avgNet}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[10px] text-stone-400">运动消耗</p>
-                  <p className="mt-0.5 inline-flex items-center gap-0.5 text-sm font-bold tabular-nums text-[#D97745]">
-                    <Flame className="h-3 w-3" />
-                    {stats.totalBurn}
-                  </p>
-                </div>
-              </div>
-
-              {tab === 'month' ? (
-                <div className="mt-4">
-                  <div className="grid grid-cols-7 pb-1.5 text-center text-[11px] font-medium text-stone-400">
-                    {WEEKDAYS_MON.map((w) => (
-                      <span key={w}>{w}</span>
-                    ))}
-                  </div>
-                  <div className="grid grid-cols-7 gap-1">
-                    {Array.from({ length: period.firstWeekdayMon }).map((_, i) => (
-                      <span key={`pad-${i}`} />
-                    ))}
-                    {daysList.map((d, idx) => {
-                      const isFuture = d.ymd > todayStr;
-                      return (
-                        <button
-                          key={d.ymd}
-                          type="button"
-                          disabled={isFuture}
-                          onClick={() => {
-                            onSelectDate(d.ymd);
-                            onClose();
-                          }}
-                          className={`flex flex-col items-center justify-center rounded-xl py-1 transition ${
-                            isFuture
-                              ? 'opacity-30'
-                              : 'active:scale-95 active:bg-[#EDEDED]'
-                          }`}
-                        >
-                          <span
-                            className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${
-                              d.hasLog
-                                ? d.onTarget
-                                  ? 'bg-[#234E3E] text-white'
-                                  : 'bg-[#D97745] text-white'
-                                : 'text-stone-700'
-                            }`}
-                          >
-                            {idx + 1}
-                          </span>
-                          <span className="mt-0.5 h-3 text-[9px] tabular-nums text-stone-400">
-                            {d.burn > 0
-                              ? `-${Math.round(d.burn)}`
-                              : d.hasLog
-                                ? `${Math.round(d.net)}`
-                                : ''}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ) : (
-                <div className="mt-3 divide-y divide-[#ECECEC]">
+                <div className="grid grid-cols-7 gap-1">
+                  {Array.from({ length: period.firstWeekdayMon }).map((_, i) => (
+                    <span key={`pad-${i}`} />
+                  ))}
                   {daysList.map((d, idx) => {
                     const isFuture = d.ymd > todayStr;
-                    const summary = dayMap.get(d.ymd);
                     return (
                       <button
                         key={d.ymd}
@@ -835,55 +777,87 @@ export function ReportModal({
                           onSelectDate(d.ymd);
                           onClose();
                         }}
-                        className="flex w-full items-center justify-between py-2.5 text-left transition active:bg-[#EDEDED] disabled:opacity-35"
+                        className={`flex flex-col items-center justify-center rounded-inner py-1 transition ${
+                          isFuture ? 'opacity-30' : 'active:scale-[0.97] active:bg-paper'
+                        }`}
                       >
-                        <div>
-                          <span className="text-xs font-semibold text-stone-900">
-                            周{WEEKDAYS_MON[idx]}
-                          </span>
-                          <span className="ml-2 text-[11px] text-stone-400">
-                            {d.ymd.slice(5)}
-                          </span>
-                        </div>
-
-                        {summary?.hasLog ? (
-                          <div className="text-right tabular-nums">
-                            <span
-                              className={`text-xs font-bold ${
-                                summary.onTarget ? 'text-[#234E3E]' : 'text-[#D97745]'
-                              }`}
-                            >
-                              净 {Math.round(summary.net)} kcal
-                            </span>
-                            {summary.burn > 0 && (
-                              <span className="ml-2 text-[11px] text-[#D97745]">
-                                运动 -{Math.round(summary.burn)}
-                              </span>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-[11px] text-stone-300">未记录</span>
-                        )}
+                        <span
+                          className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold tabular-nums ${
+                            d.hasLog
+                              ? d.onTarget
+                                ? 'bg-stamp text-white'
+                                : 'bg-ink text-white'
+                              : 'text-ink'
+                          }`}
+                        >
+                          {idx + 1}
+                        </span>
                       </button>
                     );
                   })}
                 </div>
-              )}
-            </div>
+              </div>
+            ) : (
+              <div className="mt-3 divide-y divide-line">
+                {daysList.map((d, idx) => {
+                  const isFuture = d.ymd > todayStr;
+                  const summary = dayMap.get(d.ymd);
+                  return (
+                    <button
+                      key={d.ymd}
+                      type="button"
+                      disabled={isFuture}
+                      onClick={() => {
+                        onSelectDate(d.ymd);
+                        onClose();
+                      }}
+                      className="flex min-h-[44px] w-full items-center justify-between py-2 text-left transition active:bg-paper/60 disabled:opacity-35"
+                    >
+                      <div>
+                        <span className="text-xs font-extrabold text-ink">
+                          周{WEEKDAYS_MON[idx]}
+                        </span>
+                        <span className="ml-2 text-xs tabular-nums text-muted">
+                          {d.ymd.slice(5)}
+                        </span>
+                      </div>
+
+                      {summary?.hasLog ? (
+                        <div className="text-right tabular-nums">
+                          <span
+                            className={`text-xs font-extrabold ${
+                              summary.onTarget ? 'text-stamp' : 'text-ink'
+                            }`}
+                          >
+                            净 {Math.round(summary.net)} kcal
+                          </span>
+                          {summary.burn > 0 && (
+                            <span className="ml-2 text-xs font-bold text-muted">
+                              -{Math.round(summary.burn)}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-muted">未记录</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
 
-        <div className="px-5 pt-3">
-          <button
-            type="button"
-            disabled={exporting}
-            onClick={() => void handleSaveCardImage()}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#234E3E] py-3.5 text-sm font-semibold text-white transition active:scale-[0.99] disabled:opacity-50"
-          >
-            <Download className="h-4 w-4" />
-            <span>{exporting ? '生成中...' : '保存长票据打卡图'}</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          disabled={exporting}
+          onClick={() => void handleSaveCardImage()}
+          className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border-2 border-ink bg-stamp py-3 text-[15px] font-extrabold text-white shadow-btn transition duration-150 active:scale-[0.97] disabled:opacity-50"
+        >
+          <Download className="h-4 w-4" />
+          <span>{exporting ? '生成中...' : '保存长票据分享图'}</span>
+        </button>
       </div>
+    </div>
   );
 }
