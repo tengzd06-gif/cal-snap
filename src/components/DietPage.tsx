@@ -5,13 +5,10 @@ import {
   Camera,
   Check,
   ChevronDown,
-  FolderHeart,
   Loader2,
   Plus,
   Search,
-  Sparkles,
   Trash2,
-  UtensilsCrossed,
   X,
 } from 'lucide-react';
 import {
@@ -70,6 +67,13 @@ const AVOID_OPTIONS = [
   '清淡控钠',
   '偏爱吃辣',
 ];
+
+const MEAL_TILE_META: Record<MealType, { char: string; style: string }> = {
+  breakfast: { char: '早', style: 'bg-ink text-white' },
+  lunch: { char: '午', style: 'bg-stamp text-white' },
+  dinner: { char: '晚', style: 'bg-ink text-white' },
+  snack: { char: '加', style: 'bg-line text-ink' },
+};
 
 function toggleMultiOption(list: string[], value: string): string[] {
   return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
@@ -151,6 +155,22 @@ function scaleDietMeals(
       return { ...item, defaultAmount: scaledAmt };
     }),
   }));
+}
+
+function TicketPerforation() {
+  return (
+    <div className="relative flex items-center py-0.5">
+      <span
+        aria-hidden="true"
+        className="h-5 w-2.5 shrink-0 rounded-r-full border-y-2 border-r-2 border-ink bg-paper"
+      />
+      <div className="mx-2 flex-1 border-t-2 border-dashed border-dash" />
+      <span
+        aria-hidden="true"
+        className="h-5 w-2.5 shrink-0 rounded-l-full border-y-2 border-l-2 border-ink bg-paper"
+      />
+    </div>
+  );
 }
 
 export function DietPage({
@@ -291,7 +311,6 @@ export function DietPage({
   const baseTotals = useMemo(() => sumMealsTotals(rawMeals), [rawMeals]);
   const isUnaligned = Boolean(unalignedMap[planScopeKey]);
 
-  // Distinct calorie multiplier per template goal so Cut < Low-Carb < Bulk < High-Carb
   const recommendedCaloriesForScope = useMemo(() => {
     const base = targets.calories;
     if (section !== 'templates') return base;
@@ -303,7 +322,6 @@ export function DietPage({
     return base;
   }, [section, modeId, activeVariant.id, targets.calories]);
 
-  // When auto-aligning, scale ONLY by calories to preserve each mode's unique macro ratio!
   const activeDraft: CustomMacroDraft | undefined =
     customDraftMap[planScopeKey] ??
     (isUnaligned || rawMeals.length === 0
@@ -532,7 +550,7 @@ export function DietPage({
     const newPlan: CustomDietPlan = {
       id: crypto.randomUUID(),
       title: `自定义方案 ${customPlans.length + 1}`,
-      summary: '点击各餐次「+ 改食/导入」自由添加食材、调整克数并保存。',
+      summary: '点击各餐次「改食/导入」自由添加食材、调整克数并保存。',
       meals: [
         { id: `b-${Date.now()}`, mealType: 'breakfast', title: '早餐', time: '08:00', items: [] },
         { id: `l-${Date.now()}`, mealType: 'lunch', title: '午餐', time: '12:15', items: [] },
@@ -587,208 +605,324 @@ export function DietPage({
     onGenerateAIPlan(structuredPrompt);
   };
 
-  const renderCalorieScaleBar = () => (
-    <div className="mt-2.5 space-y-2 border-t border-[#ECECEC] pt-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-[11px] text-stone-500">
-          <span>参考总热量</span>
-          <div className="flex items-center gap-1 rounded-xl bg-[#EDEDED] px-2.5 py-1">
-            <input
-              type="number"
-              min="400"
-              max="8000"
-              value={activeDraft?.calories ?? String(activeTotals.calories)}
-              onChange={(e) => updateMacroField('calories', e.target.value)}
-              className="w-14 bg-transparent text-right text-xs font-bold tabular-nums text-stone-900 outline-none"
-            />
-            <span className="text-[10px] text-stone-400">kcal</span>
-          </div>
-          {activeDraft && (
-            <span className="text-[10px] tabular-nums text-[#234E3E]">
-              (实际 {activeTotals.calories})
-            </span>
-          )}
-        </div>
+  const renderPlanTicket = ({
+    badgeLabel,
+    titleNode,
+    metaLine,
+    summary,
+    meals,
+    customPlanId = null,
+    secondaryAction,
+    deleteAction,
+    importLabel,
+    onImportAll,
+    extraFooter,
+  }: {
+    badgeLabel: string;
+    titleNode: React.ReactNode;
+    metaLine: string;
+    summary: string;
+    meals: DietPlanMeal[];
+    customPlanId?: string | null;
+    secondaryAction?: React.ReactNode;
+    deleteAction?: React.ReactNode;
+    importLabel: string;
+    onImportAll: () => void;
+    extraFooter?: React.ReactNode;
+  }) => {
+    const totalGrams = Math.max(
+      1,
+      activeTotals.carbs + activeTotals.protein + activeTotals.fat,
+    );
+    const carbsPct = (activeTotals.carbs / totalGrams) * 100;
+    const proteinPct = (activeTotals.protein / totalGrams) * 100;
+    const fatPct = (activeTotals.fat / totalGrams) * 100;
 
-        <div className="flex items-center gap-1.5">
-          {(customDraftMap[planScopeKey] || isUnaligned) && (
-            <button
-              type="button"
-              onClick={() => {
-                setUnalignedMap((prev) => {
-                  const next = { ...prev };
-                  delete next[planScopeKey];
-                  return next;
-                });
-                setCustomDraftMap((prev) => {
-                  const next = { ...prev };
-                  delete next[planScopeKey];
-                  return next;
-                });
-              }}
-              className="rounded-full bg-[#EEF4F1] px-2.5 py-1 text-[10px] font-semibold text-[#234E3E] transition active:scale-95"
-            >
-              对齐目标
-            </button>
-          )}
-          {!isUnaligned && (
-            <button
-              type="button"
-              onClick={() => {
-                setCustomDraftMap((prev) => {
-                  const next = { ...prev };
-                  delete next[planScopeKey];
-                  return next;
-                });
-                setUnalignedMap((prev) => ({ ...prev, [planScopeKey]: true }));
-              }}
-              className="rounded-full bg-[#EDEDED] px-2.5 py-1 text-[10px] font-medium text-stone-500"
-            >
-              看原版
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-3 gap-2">
-        <label className="flex items-center justify-between rounded-xl bg-[#EDEDED] px-2.5 py-1.5 text-[11px]">
-          <span className="font-semibold text-[#5B8291]">碳水</span>
-          <span className="flex items-baseline gap-0.5">
-            <input
-              type="number"
-              min="0"
-              value={activeDraft?.carbs ?? String(activeTotals.carbs)}
-              onChange={(e) => updateMacroField('carbs', e.target.value)}
-              className="w-10 bg-transparent text-right text-xs font-bold tabular-nums text-stone-900 outline-none"
-            />
-            <span className="text-[10px] text-stone-400">g</span>
-          </span>
-        </label>
-
-        <label className="flex items-center justify-between rounded-xl bg-[#EDEDED] px-2.5 py-1.5 text-[11px]">
-          <span className="font-semibold text-[#234E3E]">蛋白</span>
-          <span className="flex items-baseline gap-0.5">
-            <input
-              type="number"
-              min="0"
-              value={activeDraft?.protein ?? String(activeTotals.protein)}
-              onChange={(e) => updateMacroField('protein', e.target.value)}
-              className="w-10 bg-transparent text-right text-xs font-bold tabular-nums text-stone-900 outline-none"
-            />
-            <span className="text-[10px] text-stone-400">g</span>
-          </span>
-        </label>
-
-        <label className="flex items-center justify-between rounded-xl bg-[#EDEDED] px-2.5 py-1.5 text-[11px]">
-          <span className="font-semibold text-[#D97745]">脂肪</span>
-          <span className="flex items-baseline gap-0.5">
-            <input
-              type="number"
-              min="0"
-              value={activeDraft?.fat ?? String(activeTotals.fat)}
-              onChange={(e) => updateMacroField('fat', e.target.value)}
-              className="w-10 bg-transparent text-right text-xs font-bold tabular-nums text-stone-900 outline-none"
-            />
-            <span className="text-[10px] text-stone-400">g</span>
-          </span>
-        </label>
-      </div>
-    </div>
-  );
-
-  const renderMealList = (meals: DietPlanMeal[], customPlanId: string | null = null) => (
-    <div className="space-y-2.5">
-      {meals.map((meal) => {
-        const mealKcal = sumDietMealCalories(meal.items);
-        return (
-          <div
-            key={meal.id}
-            className="flex items-center justify-between gap-3 rounded-[22px] border border-[#E5E5E5] bg-white px-4 py-3.5 shadow-[0_2px_10px_rgba(0,0,0,0.025)]"
-          >
+    return (
+      <div className="rounded-ticket border-2 border-ink bg-ticket shadow-ticket">
+        {/* Upper Ticket */}
+        <div className="px-4 pt-4 pb-4">
+          <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
-                <span className="rounded-full bg-[#EEF4F1] px-2 py-0.5 text-[10px] font-semibold text-[#234E3E]">
-                  {MEAL_LABELS[meal.mealType]}
-                </span>
-                <span className="text-[11px] tabular-nums text-stone-400">{meal.time}</span>
-              </div>
-              <p className="mt-1 truncate text-sm font-semibold text-stone-900">{meal.title}</p>
-              <p className="mt-0.5 truncate text-[11px] text-stone-400">
-                {meal.items.length > 0
-                  ? meal.items
-                      .map((it) => `${it.name} ${it.defaultAmount}${it.unitLabel}`)
-                      .join(' · ')
-                  : '暂无食材，点右侧添加'}
-              </p>
+              <p className="text-xs font-semibold text-muted">{metaLine}</p>
+              {titleNode}
             </div>
 
-            <div className="flex shrink-0 flex-col items-end gap-1.5">
-              <span className="text-sm font-bold tabular-nums text-stone-900">
-                {mealKcal} <span className="text-[10px] font-normal text-stone-400">kcal</span>
+            <span className="shrink-0 rotate-[4deg] rounded-stamp border-2 border-stamp bg-ticket px-2 py-0.5 text-xs font-extrabold text-stamp">
+              {badgeLabel}
+            </span>
+          </div>
+
+          <p className="mt-1.5 text-xs leading-relaxed text-muted">{summary}</p>
+
+          {/* Reference Calorie Hero */}
+          <div className="mt-3.5 flex flex-wrap items-end justify-between gap-2">
+            <div className="flex items-baseline gap-1.5 tabular-nums">
+              <span className="text-[40px] font-black leading-none tracking-tight text-ink transition-all duration-150">
+                {activeTotals.calories.toLocaleString('en-US')}
               </span>
+              <span className="text-sm font-bold text-muted">kcal</span>
+            </div>
+
+            <div className="flex items-center gap-1.5 pb-1">
+              {(customDraftMap[planScopeKey] || isUnaligned) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUnalignedMap((prev) => {
+                      const next = { ...prev };
+                      delete next[planScopeKey];
+                      return next;
+                    });
+                    setCustomDraftMap((prev) => {
+                      const next = { ...prev };
+                      delete next[planScopeKey];
+                      return next;
+                    });
+                  }}
+                  className="rounded-full border-[1.5px] border-ink bg-paper px-2.5 py-1 text-xs font-bold text-ink transition duration-150 active:scale-[0.97]"
+                >
+                  对齐目标
+                </button>
+              )}
+              {!isUnaligned && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomDraftMap((prev) => {
+                      const next = { ...prev };
+                      delete next[planScopeKey];
+                      return next;
+                    });
+                    setUnalignedMap((prev) => ({ ...prev, [planScopeKey]: true }));
+                  }}
+                  className="rounded-full border-[1.5px] border-line bg-ticket px-2.5 py-1 text-xs font-semibold text-muted transition duration-150 active:scale-[0.97]"
+                >
+                  看原版
+                </button>
+              )}
+              {deleteAction}
+            </div>
+          </div>
+
+          {/* 12px 3-segment macro ratio bar */}
+          <div className="mt-3 space-y-2.5">
+            <div className="flex h-3 w-full overflow-hidden rounded-full bg-track">
+              {activeTotals.carbs > 0 && (
+                <div
+                  style={{ width: `${carbsPct}%` }}
+                  className="h-full bg-yolk transition-all duration-150"
+                />
+              )}
+              {activeTotals.protein > 0 && (
+                <div
+                  style={{ width: `${proteinPct}%` }}
+                  className="h-full bg-protein transition-all duration-150"
+                />
+              )}
+              {activeTotals.fat > 0 && (
+                <div
+                  style={{ width: `${fatPct}%` }}
+                  className="h-full bg-fat transition-all duration-150"
+                />
+              )}
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 text-xs tabular-nums">
+              <div className="flex items-center gap-1.5">
+                <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-yolk" />
+                <span className="font-semibold text-muted">碳</span>
+                <span className="font-black text-ink transition-all duration-150">
+                  {activeTotals.carbs}g
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-protein" />
+                <span className="font-semibold text-muted">蛋</span>
+                <span className="font-black text-ink transition-all duration-150">
+                  {activeTotals.protein}g
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-fat" />
+                <span className="font-semibold text-muted">脂</span>
+                <span className="font-black text-ink transition-all duration-150">
+                  {activeTotals.fat}g
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Restrained Proportional Scaling Inputs */}
+          <div className="mt-4 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-xs font-semibold text-muted">等比缩放 · 目标热量</label>
+              <div className="flex items-center gap-1 rounded-inner border-[1.5px] border-line bg-paper/50 px-3 py-1.5">
+                <input
+                  type="number"
+                  min="400"
+                  max="8000"
+                  value={activeDraft?.calories ?? String(activeTotals.calories)}
+                  onChange={(e) => updateMacroField('calories', e.target.value)}
+                  className="w-16 bg-transparent text-right text-[17px] font-black tabular-nums text-ink outline-none transition-all duration-150"
+                />
+                <span className="text-xs font-semibold text-muted">kcal</span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              <label className="rounded-inner border-[1.5px] border-line bg-ticket px-2.5 py-2">
+                <span className="block text-xs font-medium text-muted">碳水(g)</span>
+                <input
+                  type="number"
+                  min="0"
+                  value={activeDraft?.carbs ?? String(activeTotals.carbs)}
+                  onChange={(e) => updateMacroField('carbs', e.target.value)}
+                  className="mt-0.5 w-full bg-transparent text-[17px] font-black tabular-nums text-ink outline-none transition-all duration-150"
+                />
+              </label>
+              <label className="rounded-inner border-[1.5px] border-line bg-ticket px-2.5 py-2">
+                <span className="block text-xs font-medium text-muted">蛋白(g)</span>
+                <input
+                  type="number"
+                  min="0"
+                  value={activeDraft?.protein ?? String(activeTotals.protein)}
+                  onChange={(e) => updateMacroField('protein', e.target.value)}
+                  className="mt-0.5 w-full bg-transparent text-[17px] font-black tabular-nums text-ink outline-none transition-all duration-150"
+                />
+              </label>
+              <label className="rounded-inner border-[1.5px] border-line bg-ticket px-2.5 py-2">
+                <span className="block text-xs font-medium text-muted">脂肪(g)</span>
+                <input
+                  type="number"
+                  min="0"
+                  value={activeDraft?.fat ?? String(activeTotals.fat)}
+                  onChange={(e) => updateMacroField('fat', e.target.value)}
+                  className="mt-0.5 w-full bg-transparent text-[17px] font-black tabular-nums text-ink outline-none transition-all duration-150"
+                />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <TicketPerforation />
+
+        {/* Lower Ticket: Meal Details */}
+        <div className="divide-y divide-line px-4 pt-1 pb-2">
+          {meals.map((meal) => {
+            const mealKcal = sumDietMealCalories(meal.items);
+            const tile = MEAL_TILE_META[meal.mealType];
+            return (
               <button
+                key={meal.id}
                 type="button"
                 onClick={() => openMealEditor(meal, customPlanId)}
-                className="inline-flex items-center gap-1 rounded-full bg-[#EDEDED] px-2.5 py-1 text-[11px] font-semibold text-[#234E3E] transition active:scale-95"
+                className="flex w-full items-center gap-3 py-3 text-left transition duration-150 active:scale-[0.985]"
               >
-                <Plus className="h-3 w-3" />
-                <span>改食/导入</span>
-              </button>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
+                <div
+                  aria-hidden="true"
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-inner text-[17px] font-black ${tile.style}`}
+                >
+                  {tile.char}
+                </div>
 
-  return (
-    <div className="flex flex-1 flex-col pb-24 text-stone-900">
-      {/* Header + 3-way Segmented Switcher */}
-      <header className="flex items-center justify-between gap-2 px-5 pt-[max(0.875rem,calc(0.5rem+env(safe-area-inset-top)))] pb-3">
-        <div>
-          <p className="text-[11px] font-medium tracking-wide text-stone-400">
-            目标 {targets.calories} kcal · 蛋 {targets.protein}g
-          </p>
-          <h1 className="mt-0.5 text-[24px] font-bold tracking-tight text-stone-900 leading-none">
-            饮食方案
-          </h1>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline gap-2">
+                    <p className="truncate text-[15px] font-extrabold text-ink">
+                      {meal.title}
+                    </p>
+                    <span className="shrink-0 text-xs font-medium tabular-nums text-muted">
+                      {meal.time}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 truncate text-xs text-muted">
+                    {meal.items.length > 0
+                      ? meal.items
+                          .map((it) => `${it.name} ${it.defaultAmount}${it.unitLabel}`)
+                          .join(' · ')
+                      : '暂无食材，点此添加'}
+                  </p>
+                </div>
+
+                <div className="shrink-0 text-right tabular-nums">
+                  <p className="text-[17px] font-black leading-none text-ink transition-all duration-150">
+                    {mealKcal}
+                  </p>
+                  <p className="mt-1 text-xs font-semibold text-muted">kcal</p>
+                </div>
+              </button>
+            );
+          })}
         </div>
 
-        <div className="inline-flex shrink-0 items-center rounded-full bg-[#E5E5E5] p-1">
+        {/* Ticket Actions Footer */}
+        <div className="space-y-2.5 px-4 pt-2 pb-4">
+          {extraFooter}
+          <div className="flex items-center gap-2.5">
+            {secondaryAction}
+            <button
+              type="button"
+              disabled={importing}
+              onClick={onImportAll}
+              className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-full border-2 border-ink bg-stamp px-4 py-3 text-[15px] font-extrabold text-white shadow-btn transition duration-150 active:scale-[0.97] disabled:opacity-50"
+            >
+              <CalendarPlus className="h-4 w-4" strokeWidth={2.3} />
+              <span>{importLabel}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="flex flex-1 flex-col bg-paper pb-28 text-ink">
+      {/* Header matching Home language */}
+      <header className="px-5 pt-[max(1rem,calc(0.5rem+env(safe-area-inset-top)))] pb-3">
+        <div className="flex items-center gap-1.5 text-xs font-extrabold tracking-[0.14em]">
+          <span className="text-ink">拍卡</span>
+          <span className="text-stamp">CAL-SNAP</span>
+        </div>
+        <h1 className="mt-2 text-[34px] font-black leading-none tracking-tight text-ink">
+          饮食<span className="text-stamp">。</span>
+        </h1>
+        <p className="mt-1.5 text-[13px] font-medium tabular-nums text-muted">
+          参考目标 {targets.calories.toLocaleString('en-US')} kcal · 蛋白 {targets.protein}g
+        </p>
+
+        {/* Top 3-way Segmented Control */}
+        <div className="mt-4 grid grid-cols-3 gap-1 rounded-inner border-2 border-ink bg-ticket p-1 shadow-btn">
           <button
             type="button"
             onClick={() => setSection('templates')}
-            className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
-              section === 'templates' ? 'bg-[#234E3E] text-white shadow-xs' : 'text-stone-600'
+            className={`min-h-[44px] rounded-[12px] text-[14px] font-extrabold transition duration-150 active:scale-[0.97] ${
+              section === 'templates' ? 'bg-ink text-white' : 'text-muted'
             }`}
           >
-            <UtensilsCrossed className="h-3 w-3" />
-            <span>模板</span>
+            模板库
           </button>
           <button
             type="button"
             onClick={() => setSection('custom')}
-            className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
-              section === 'custom' ? 'bg-[#234E3E] text-white shadow-xs' : 'text-stone-600'
+            className={`min-h-[44px] rounded-[12px] text-[14px] font-extrabold transition duration-150 active:scale-[0.97] ${
+              section === 'custom' ? 'bg-ink text-white' : 'text-muted'
             }`}
           >
-            <FolderHeart className="h-3 w-3" />
-            <span>我的</span>
+            我的方案
           </button>
           <button
             type="button"
             onClick={() => setSection('ai')}
-            className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
-              section === 'ai' ? 'bg-[#234E3E] text-white shadow-xs' : 'text-stone-600'
+            className={`min-h-[44px] rounded-[12px] text-[14px] font-extrabold transition duration-150 active:scale-[0.97] ${
+              section === 'ai' ? 'bg-ink text-white' : 'text-muted'
             }`}
           >
-            <Sparkles className="h-3 w-3" />
-            <span>AI</span>
+            AI 定制
           </button>
         </div>
       </header>
 
-      <main className="flex-1 space-y-3.5 px-5 pt-1">
+      <main className="flex-1 space-y-4 px-5 pt-1">
         {section === 'templates' && (
           <>
             <div className="flex gap-2 overflow-x-auto pb-0.5">
@@ -799,10 +933,10 @@ export function DietPage({
                     key={tpl.id}
                     type="button"
                     onClick={() => setModeId(tpl.id)}
-                    className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                    className={`min-h-[40px] shrink-0 rounded-full px-4 py-1.5 text-[14px] font-bold transition duration-150 active:scale-[0.97] ${
                       active
-                        ? 'bg-[#234E3E] text-white shadow-xs'
-                        : 'bg-white text-stone-600 shadow-[0_1px_6px_rgba(35,40,32,0.03)]'
+                        ? 'border-2 border-ink bg-ink text-white'
+                        : 'border-[1.5px] border-line bg-ticket text-ink'
                     }`}
                   >
                     {tpl.title}
@@ -812,7 +946,7 @@ export function DietPage({
             </div>
 
             {activeTemplate.variants.length > 1 && (
-              <div className="flex gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 {activeTemplate.variants.map((v, idx) => (
                   <button
                     key={v.id}
@@ -820,10 +954,10 @@ export function DietPage({
                     onClick={() =>
                       setVariantIdxMap((prev) => ({ ...prev, [modeId]: idx }))
                     }
-                    className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition duration-150 active:scale-[0.97] ${
                       activeVariantIdx === idx
-                        ? 'bg-[#FDF3EC] text-[#D97745]'
-                        : 'bg-white/75 text-stone-500'
+                        ? 'border-[1.5px] border-stamp bg-stamp/10 text-stamp'
+                        : 'border-[1.5px] border-line bg-ticket text-muted'
                     }`}
                   >
                     {v.label}
@@ -832,80 +966,70 @@ export function DietPage({
               </div>
             )}
 
-            <div className="rounded-[24px] border border-[#E5E5E5] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <span className="text-[11px] font-semibold text-[#D97745]">
-                    {activeVariant.macroNote}
-                  </span>
-                  <h2 className="mt-0.5 text-base font-bold text-stone-900">
-                    {activeTemplate.title} · {activeVariant.label}
-                  </h2>
-                </div>
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleSaveAsCustomPlan(
-                        `${activeTemplate.title}·${activeVariant.label}`,
-                        activeVariant.summary,
-                        activeMeals,
-                      )
-                    }
-                    title="复制到我的方案自由修改"
-                    className="inline-flex items-center gap-1 rounded-full bg-[#EDEDED] px-2.5 py-1.5 text-[11px] font-semibold text-stone-600 transition active:scale-95"
-                  >
-                    <BookmarkPlus className="h-3.5 w-3.5" />
-                    <span>另存</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={importing}
-                    onClick={() => void handleImportFullDay(activeMeals, activeVariant.label)}
-                    className="inline-flex items-center gap-1 rounded-full bg-[#234E3E] px-3 py-1.5 text-[11px] font-semibold text-white transition active:scale-95 disabled:opacity-50"
-                  >
-                    <CalendarPlus className="h-3.5 w-3.5" />
-                    <span>导入整日</span>
-                  </button>
-                </div>
-              </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-stone-500">
-                {activeVariant.summary}
-              </p>
-              {renderCalorieScaleBar()}
-            </div>
-
-            {renderMealList(activeMeals)}
+            {renderPlanTicket({
+              badgeLabel: '模板',
+              metaLine: activeVariant.macroNote,
+              titleNode: (
+                <h2 className="mt-0.5 text-[20px] font-black leading-tight tracking-tight text-ink">
+                  {activeTemplate.title} · {activeVariant.label}
+                </h2>
+              ),
+              summary: activeVariant.summary,
+              meals: activeMeals,
+              secondaryAction: (
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleSaveAsCustomPlan(
+                      `${activeTemplate.title}·${activeVariant.label}`,
+                      activeVariant.summary,
+                      activeMeals,
+                    )
+                  }
+                  className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-1.5 rounded-full border-2 border-ink bg-ticket px-4 py-3 text-[14px] font-bold text-ink transition duration-150 active:scale-[0.97]"
+                >
+                  <BookmarkPlus className="h-4 w-4" />
+                  <span>存为我的方案</span>
+                </button>
+              ),
+              importLabel: '导入今日',
+              onImportAll: () => void handleImportFullDay(activeMeals, activeVariant.label),
+            })}
           </>
         )}
 
         {section === 'custom' && (
           <>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleSaveTodayLogsAsPlan}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-white py-2.5 text-xs font-semibold text-[#234E3E] shadow-[0_1px_6px_rgba(35,40,32,0.04)] transition active:scale-[0.99]"
-              >
-                <BookmarkPlus className="h-3.5 w-3.5" />
-                <span>存今日流水为方案</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleCreateBlankCustomPlan}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[#234E3E] py-2.5 text-xs font-semibold text-white shadow-[0_2px_10px_rgba(35,78,62,0.14)] transition active:scale-[0.99]"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>新建空白方案</span>
-              </button>
-            </div>
-
             {customPlans.length === 0 ? (
-              <div className="rounded-[24px] border border-[#E5E5E5] bg-white p-6 text-center shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
-                <p className="text-sm font-semibold text-stone-800">还没有自定义方案</p>
-                <p className="mt-1 text-xs text-stone-400">
-                  点上方「存今日流水为方案」或「新建空白方案」，也可以在模板库/AI 定制里点「另存」。
+              <div className="flex flex-col items-center rounded-ticket border-2 border-ink bg-ticket px-6 py-9 text-center shadow-ticket">
+                <div className="flex h-20 w-20 -rotate-6 items-center justify-center rounded-full border-2 border-dashed border-stamp">
+                  <span className="text-xs font-extrabold tracking-widest text-stamp">待盖章</span>
+                </div>
+
+                <h2 className="mt-4 text-[24px] font-black leading-tight tracking-tight text-ink">
+                  还没有自己的方案
+                </h2>
+                <p className="mt-1.5 text-[14px] text-muted">
+                  把今天吃得顺手的一餐存成食票，下次一键导入。
                 </p>
+
+                <button
+                  type="button"
+                  onClick={handleSaveTodayLogsAsPlan}
+                  className="mt-5 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border-2 border-ink bg-stamp px-6 py-3 text-[15px] font-extrabold text-white shadow-btn transition duration-150 active:scale-[0.97]"
+                >
+                  <BookmarkPlus className="h-4 w-4" strokeWidth={2.3} />
+                  <span>从今日流水存一份</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleCreateBlankCustomPlan}
+                  className="mt-2.5 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full border-2 border-ink bg-ticket px-6 py-2.5 text-[14px] font-bold text-ink transition duration-150 active:scale-[0.97]"
+                >
+                  <Plus className="h-4 w-4" strokeWidth={2.4} />
+                  <span>新建空白方案</span>
+                </button>
               </div>
             ) : (
               <>
@@ -920,10 +1044,10 @@ export function DietPage({
                           setSelectedCustomId(p.id);
                           setEditingPlanTitle(false);
                         }}
-                        className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                        className={`min-h-[40px] shrink-0 rounded-full px-4 py-1.5 text-[14px] font-bold transition duration-150 active:scale-[0.97] ${
                           active
-                            ? 'bg-[#234E3E] text-white shadow-xs'
-                            : 'bg-white text-stone-600 shadow-[0_1px_6px_rgba(35,40,32,0.03)]'
+                            ? 'border-2 border-ink bg-ink text-white'
+                            : 'border-[1.5px] border-line bg-ticket text-ink'
                         }`}
                       >
                         {p.title}
@@ -932,98 +1056,108 @@ export function DietPage({
                   })}
                 </div>
 
-                {activeCustomPlan && (
-                  <>
-                    <div className="rounded-[24px] border border-[#E5E5E5] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1">
-                          <span className="text-[11px] font-medium text-stone-400">
-                            更新于 {activeCustomPlan.updatedAt}
-                          </span>
-                          {editingPlanTitle ? (
-                            <div className="mt-1 flex items-center gap-1.5">
-                              <input
-                                type="text"
-                                value={planTitleDraft}
-                                onChange={(e) => setPlanTitleDraft(e.target.value)}
-                                className="w-full rounded-xl bg-[#EDEDED] px-2.5 py-1 text-sm font-bold text-stone-900 outline-none"
-                              />
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const trimmed = planTitleDraft.trim();
-                                  if (trimmed) {
-                                    persistCustomPlans(
-                                      customPlans.map((p) =>
-                                        p.id === activeCustomPlan.id
-                                          ? { ...p, title: trimmed }
-                                          : p,
-                                      ),
-                                    );
-                                  }
-                                  setEditingPlanTitle(false);
-                                }}
-                                className="shrink-0 rounded-xl bg-[#234E3E] px-2.5 py-1 text-[11px] font-semibold text-white"
-                              >
-                                确定
-                              </button>
-                            </div>
-                          ) : (
-                            <h2
-                              onClick={() => {
-                                setPlanTitleDraft(activeCustomPlan.title);
-                                setEditingPlanTitle(true);
-                              }}
-                              className="mt-0.5 cursor-pointer truncate text-base font-bold text-stone-900"
-                              title="点击重命名"
-                            >
-                              {activeCustomPlan.title}{' '}
-                              <span className="text-[11px] font-normal text-stone-400">改名</span>
-                            </h2>
-                          )}
-                        </div>
-
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteCustomPlan(activeCustomPlan.id)}
-                            aria-label="删除方案"
-                            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FDF3EC] text-[#C85A32]"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={importing}
-                            onClick={() =>
-                              void handleImportFullDay(activeMeals, activeCustomPlan.title)
+                {activeCustomPlan &&
+                  renderPlanTicket({
+                    badgeLabel: '我的',
+                    metaLine: `更新于 ${activeCustomPlan.updatedAt}`,
+                    titleNode: editingPlanTitle ? (
+                      <div className="mt-1 flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          value={planTitleDraft}
+                          onChange={(e) => setPlanTitleDraft(e.target.value)}
+                          className="w-full rounded-inner border-[1.5px] border-line bg-paper px-3 py-1.5 text-[15px] font-bold text-ink outline-none focus:border-ink"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const trimmed = planTitleDraft.trim();
+                            if (trimmed) {
+                              persistCustomPlans(
+                                customPlans.map((p) =>
+                                  p.id === activeCustomPlan.id
+                                    ? { ...p, title: trimmed }
+                                    : p,
+                                ),
+                              );
                             }
-                            className="inline-flex items-center gap-1 rounded-full bg-[#234E3E] px-3 py-1.5 text-[11px] font-semibold text-white transition active:scale-95 disabled:opacity-50"
-                          >
-                            <CalendarPlus className="h-3.5 w-3.5" />
-                            <span>导入整日</span>
-                          </button>
-                        </div>
+                            setEditingPlanTitle(false);
+                          }}
+                          className="min-h-[36px] shrink-0 rounded-full border-2 border-ink bg-ink px-3 text-xs font-bold text-white"
+                        >
+                          确定
+                        </button>
                       </div>
+                    ) : (
+                      <h2
+                        onClick={() => {
+                          setPlanTitleDraft(activeCustomPlan.title);
+                          setEditingPlanTitle(true);
+                        }}
+                        className="mt-0.5 cursor-pointer truncate text-[20px] font-black leading-tight tracking-tight text-ink"
+                        title="点击重命名"
+                      >
+                        {activeCustomPlan.title}
+                      </h2>
+                    ),
+                    summary: activeCustomPlan.summary,
+                    meals: activeMeals,
+                    customPlanId: activeCustomPlan.id,
+                    deleteAction: (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteCustomPlan(activeCustomPlan.id)}
+                        aria-label="删除方案"
+                        className="flex h-8 w-8 items-center justify-center rounded-full border-[1.5px] border-stamp/40 bg-ticket text-stamp transition duration-150 active:scale-[0.97]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    ),
+                    secondaryAction: (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPlanTitleDraft(activeCustomPlan.title);
+                          setEditingPlanTitle(true);
+                        }}
+                        className="inline-flex min-h-[48px] shrink-0 items-center justify-center rounded-full border-2 border-ink bg-ticket px-5 py-3 text-[14px] font-bold text-ink transition duration-150 active:scale-[0.97]"
+                      >
+                        编辑
+                      </button>
+                    ),
+                    extraFooter: (
+                      <button
+                        type="button"
+                        onClick={() => handleAddMealToCustomPlan(activeCustomPlan.id)}
+                        className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-inner border-[1.5px] border-dashed border-line bg-paper/50 py-2 text-xs font-bold text-ink transition duration-150 active:scale-[0.97]"
+                      >
+                        <Plus className="h-3.5 w-3.5 text-stamp" strokeWidth={2.5} />
+                        <span>给该方案加一餐</span>
+                      </button>
+                    ),
+                    importLabel: '导入今日',
+                    onImportAll: () =>
+                      void handleImportFullDay(activeMeals, activeCustomPlan.title),
+                  })}
 
-                      <p className="mt-1.5 text-xs leading-relaxed text-stone-500">
-                        {activeCustomPlan.summary}
-                      </p>
-                      {renderCalorieScaleBar()}
-                    </div>
-
-                    {renderMealList(activeMeals, activeCustomPlan.id)}
-
-                    <button
-                      type="button"
-                      onClick={() => handleAddMealToCustomPlan(activeCustomPlan.id)}
-                      className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-stone-300 bg-white/60 py-2.5 text-xs font-semibold text-stone-600 transition active:scale-[0.99]"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      <span>给该方案加一餐</span>
-                    </button>
-                  </>
-                )}
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={handleSaveTodayLogsAsPlan}
+                    className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-inner border-2 border-ink bg-ticket px-3 py-2.5 text-xs font-bold text-ink transition duration-150 active:scale-[0.97]"
+                  >
+                    <BookmarkPlus className="h-4 w-4" />
+                    <span>存今日流水</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCreateBlankCustomPlan}
+                    className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-inner border-2 border-ink bg-ink px-3 py-2.5 text-xs font-bold text-white transition duration-150 active:scale-[0.97]"
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span>新建空白方案</span>
+                  </button>
+                </div>
               </>
             )}
           </>
@@ -1031,20 +1165,23 @@ export function DietPage({
 
         {section === 'ai' && (
           <>
-            <div className="space-y-3 rounded-[24px] border border-[#E5E5E5] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
+            {/* AI Wizard Ticket */}
+            <div className="rounded-ticket border-2 border-ink bg-ticket p-4 shadow-ticket">
               <button
                 type="button"
                 onClick={() => setWizardOpen((v) => !v)}
-                className="flex w-full items-center justify-between text-left"
+                className="flex w-full items-center justify-between gap-2 text-left"
               >
-                <div className="flex items-center gap-1.5">
-                  <Sparkles className="h-4 w-4 text-[#234E3E]" />
-                  <span className="text-sm font-bold text-stone-900">AI 定制提问向导</span>
+                <div className="flex items-center gap-2.5">
+                  <span className="shrink-0 rotate-[4deg] rounded-stamp border-2 border-stamp bg-ticket px-2 py-0.5 text-xs font-extrabold text-stamp">
+                    AI 定制
+                  </span>
+                  <span className="text-[16px] font-black text-ink">定制一日餐单</span>
                 </div>
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-stone-400">
-                  <span>{wizardOpen ? '收起' : '调整条件重生成'}</span>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted">
+                  <span>{wizardOpen ? '收起' : '调整条件'}</span>
                   <ChevronDown
-                    className={`h-3.5 w-3.5 transition-transform ${
+                    className={`h-4 w-4 transition-transform ${
                       wizardOpen ? 'rotate-180' : ''
                     }`}
                   />
@@ -1052,19 +1189,19 @@ export function DietPage({
               </button>
 
               {wizardOpen && (
-                <div className="space-y-3.5 pt-1">
-                  <div className="space-y-1.5">
-                    <p className="text-[11px] font-semibold text-stone-600">1. 当前核心目标</p>
-                    <div className="flex flex-wrap gap-1.5">
+                <div className="mt-4 space-y-4 border-t-[1.5px] border-line pt-4">
+                  <div className="space-y-2">
+                    <p className="text-xs font-bold text-muted">1. 当前核心目标</p>
+                    <div className="flex flex-wrap gap-2">
                       {GOAL_OPTIONS.map((opt) => (
                         <button
                           key={opt}
                           type="button"
                           onClick={() => setGoalChoice(opt)}
-                          className={`rounded-full px-3 py-1 text-[11px] font-medium transition ${
+                          className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition duration-150 active:scale-[0.97] ${
                             goalChoice === opt
-                              ? 'bg-[#234E3E] text-white'
-                              : 'bg-[#EDEDED] text-stone-600'
+                              ? 'border-[1.5px] border-ink bg-ink text-white'
+                              : 'border-[1.5px] border-line bg-ticket text-ink'
                           }`}
                         >
                           {opt}
@@ -1073,11 +1210,11 @@ export function DietPage({
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <p className="text-[11px] font-semibold text-stone-600">
+                  <div className="space-y-2">
+                    <p className="text-xs font-bold text-muted">
                       2. 就餐与能买到的条件（可多选）
                     </p>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-2">
                       {SCENE_OPTIONS.map((opt) => {
                         const active = sceneChoices.includes(opt);
                         return (
@@ -1087,10 +1224,10 @@ export function DietPage({
                             onClick={() =>
                               setSceneChoices((prev) => toggleMultiOption(prev, opt))
                             }
-                            className={`rounded-full px-3 py-1 text-[11px] font-medium transition ${
+                            className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition duration-150 active:scale-[0.97] ${
                               active
-                                ? 'bg-[#234E3E] text-white'
-                                : 'bg-[#EDEDED] text-stone-600'
+                                ? 'border-[1.5px] border-ink bg-ink text-white'
+                                : 'border-[1.5px] border-line bg-ticket text-ink'
                             }`}
                           >
                             {opt}
@@ -1100,18 +1237,18 @@ export function DietPage({
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <p className="text-[11px] font-semibold text-stone-600">3. 餐次与作息习惯</p>
-                    <div className="flex flex-wrap gap-1.5">
+                  <div className="space-y-2">
+                    <p className="text-xs font-bold text-muted">3. 餐次与作息习惯</p>
+                    <div className="flex flex-wrap gap-2">
                       {SCHEDULE_OPTIONS.map((opt) => (
                         <button
                           key={opt}
                           type="button"
                           onClick={() => setScheduleChoice(opt)}
-                          className={`rounded-full px-3 py-1 text-[11px] font-medium transition ${
+                          className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition duration-150 active:scale-[0.97] ${
                             scheduleChoice === opt
-                              ? 'bg-[#234E3E] text-white'
-                              : 'bg-[#EDEDED] text-stone-600'
+                              ? 'border-[1.5px] border-ink bg-ink text-white'
+                              : 'border-[1.5px] border-line bg-ticket text-ink'
                           }`}
                         >
                           {opt}
@@ -1120,18 +1257,18 @@ export function DietPage({
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <p className="text-[11px] font-semibold text-stone-600">4. 今日训练安排</p>
-                    <div className="flex flex-wrap gap-1.5">
+                  <div className="space-y-2">
+                    <p className="text-xs font-bold text-muted">4. 今日训练安排</p>
+                    <div className="flex flex-wrap gap-2">
                       {TRAINING_OPTIONS.map((opt) => (
                         <button
                           key={opt}
                           type="button"
                           onClick={() => setTrainingChoice(opt)}
-                          className={`rounded-full px-3 py-1 text-[11px] font-medium transition ${
+                          className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition duration-150 active:scale-[0.97] ${
                             trainingChoice === opt
-                              ? 'bg-[#D97745] text-white'
-                              : 'bg-[#EDEDED] text-stone-600'
+                              ? 'border-[1.5px] border-ink bg-ink text-white'
+                              : 'border-[1.5px] border-line bg-ticket text-ink'
                           }`}
                         >
                           {opt}
@@ -1140,11 +1277,11 @@ export function DietPage({
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <p className="text-[11px] font-semibold text-stone-600">
+                  <div className="space-y-2">
+                    <p className="text-xs font-bold text-muted">
                       5. 忌口与口味限制（可多选）
                     </p>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-2">
                       {AVOID_OPTIONS.map((opt) => {
                         const active = avoidChoices.includes(opt);
                         return (
@@ -1154,10 +1291,10 @@ export function DietPage({
                             onClick={() =>
                               setAvoidChoices((prev) => toggleMultiOption(prev, opt))
                             }
-                            className={`rounded-full px-3 py-1 text-[11px] font-medium transition ${
+                            className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition duration-150 active:scale-[0.97] ${
                               active
-                                ? 'bg-[#5B8291] text-white'
-                                : 'bg-[#EDEDED] text-stone-600'
+                                ? 'border-[1.5px] border-ink bg-ink text-white'
+                                : 'border-[1.5px] border-line bg-ticket text-ink'
                             }`}
                           >
                             {opt}
@@ -1172,26 +1309,20 @@ export function DietPage({
                     value={extraNote}
                     onChange={(e) => setExtraNote(e.target.value)}
                     placeholder="其他补充（可选），如：预算25元内、不爱吃水煮鸡胸"
-                    className="w-full rounded-2xl bg-[#EDEDED] px-3.5 py-2.5 text-xs text-stone-800 placeholder:text-stone-400 outline-none"
+                    className="w-full rounded-inner border-[1.5px] border-line bg-ticket px-3.5 py-2.5 text-[14px] text-ink placeholder:text-muted outline-none focus:border-ink"
                   />
 
-                  {aiError && <p className="text-xs text-[#C85A32]">{aiError}</p>}
-
-                  {generating && elapsedSec >= 5 && (
-                    <div className="rounded-2xl bg-[#EEF4F1] px-3.5 py-2.5 text-[11px] leading-relaxed text-[#234E3E]">
-                      AI 正在后台搭配中（已等待 {elapsedSec}s），你可以直接切回「今日」或「周报」先用其他功能，生成完成后会自动保存并提醒你。
-                    </div>
-                  )}
+                  {aiError && <p className="text-xs font-semibold text-stamp">{aiError}</p>}
 
                   <button
                     type="button"
                     disabled={generating}
                     onClick={handleTriggerGenerate}
-                    className="flex w-full items-center justify-center gap-1.5 rounded-2xl bg-[#234E3E] py-3 text-xs font-semibold text-white transition active:scale-[0.99] disabled:opacity-60"
+                    className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border-2 border-ink bg-stamp py-3 text-[15px] font-extrabold text-white shadow-btn transition duration-150 active:scale-[0.97] disabled:opacity-60"
                   >
                     {generating ? (
                       <>
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        <Loader2 className="h-4 w-4 animate-spin" />
                         <span>
                           {elapsedSec > 0
                             ? `后台定制中（${elapsedSec}s）...`
@@ -1208,101 +1339,108 @@ export function DietPage({
               )}
             </div>
 
-            {aiPlan && (
-              <>
-                <div className="rounded-[24px] border border-[#E5E5E5] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.025)]">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <span className="text-[11px] font-semibold text-[#5B8291]">
-                        {aiPlan.macroNote} · {aiPlan.generatedAt}
-                      </span>
-                      <p className="mt-1 text-xs leading-relaxed text-stone-600">
-                        {aiPlan.summary}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleSaveAsCustomPlan(
-                            `AI 定制 (${aiPlan.generatedAt.slice(5)})`,
-                            aiPlan.summary,
-                            activeMeals,
-                          )
-                        }
-                        className="inline-flex items-center gap-1 rounded-full bg-[#EDEDED] px-2.5 py-1.5 text-[11px] font-semibold text-stone-600"
-                      >
-                        <BookmarkPlus className="h-3.5 w-3.5" />
-                        <span>另存</span>
-                      </button>
-                      <button
-                        type="button"
-                        disabled={importing}
-                        onClick={() => void handleImportFullDay(activeMeals, 'AI 定制餐单')}
-                        className="inline-flex items-center gap-1 rounded-full bg-[#234E3E] px-3 py-1.5 text-[11px] font-semibold text-white transition active:scale-95 disabled:opacity-50"
-                      >
-                        <CalendarPlus className="h-3.5 w-3.5" />
-                        <span>导入整日</span>
-                      </button>
-                    </div>
+            {/* Generating perforated ticket with breathing red stamp */}
+            {generating && (
+              <div className="rounded-ticket border-2 border-ink bg-ticket shadow-ticket">
+                <div className="flex flex-col items-center px-6 py-7 text-center">
+                  <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-dashed border-stamp animate-[stamp-pulse_1.8s_ease-in-out_infinite]">
+                    <span className="text-xs font-extrabold tracking-widest text-stamp">
+                      搭配中
+                    </span>
                   </div>
-                  {renderCalorieScaleBar()}
+                  <p className="mt-4 text-[18px] font-black text-ink">
+                    正在为你排布今日食票
+                  </p>
                 </div>
-
-                {renderMealList(activeMeals)}
-              </>
+                <TicketPerforation />
+                <div className="px-5 py-4 text-center text-xs font-medium text-muted">
+                  已等待 {elapsedSec}s · 切回「今日」不影响后台生成，完成后自动保存并提醒。
+                </div>
+              </div>
             )}
+
+            {aiPlan &&
+              !generating &&
+              renderPlanTicket({
+                badgeLabel: 'AI 定制',
+                metaLine: `${aiPlan.macroNote} · ${aiPlan.generatedAt}`,
+                titleNode: (
+                  <h2 className="mt-0.5 text-[20px] font-black leading-tight tracking-tight text-ink">
+                    AI 专属一日餐单
+                  </h2>
+                ),
+                summary: aiPlan.summary,
+                meals: activeMeals,
+                secondaryAction: (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleSaveAsCustomPlan(
+                        `AI 定制 (${aiPlan.generatedAt.slice(5)})`,
+                        aiPlan.summary,
+                        activeMeals,
+                      )
+                    }
+                    className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-1.5 rounded-full border-2 border-ink bg-ticket px-4 py-3 text-[14px] font-bold text-ink transition duration-150 active:scale-[0.97]"
+                  >
+                    <BookmarkPlus className="h-4 w-4" />
+                    <span>存为我的方案</span>
+                  </button>
+                ),
+                importLabel: '导入今日',
+                onImportAll: () => void handleImportFullDay(activeMeals, 'AI 定制餐单'),
+              })}
           </>
         )}
       </main>
 
-      {/* Editable Meal Sheet (add/remove foods, adjust grams, save to custom plan or log today) */}
+      {/* Editable Meal Sheet */}
       {editingMeal && (
         <div
           onClick={() => setEditingMeal(null)}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-stone-950/25 backdrop-blur-xs sm:items-center"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-3 sm:items-center"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[28px] bg-[#EDEDED] text-stone-900 shadow-2xl sm:rounded-[28px]"
+            className="flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-ticket border-2 border-ink bg-ticket text-ink shadow-ticket animate-[modal-slide-up_220ms_cubic-bezier(0.2,0.8,0.2,1)_both]"
           >
-            <div className="flex items-center justify-between px-5 pt-4 pb-2">
+            <div className="flex items-center justify-between border-b-[1.5px] border-line px-4 pt-4 pb-3">
               <div className="min-w-0 flex-1 pr-3">
-                <p className="text-[11px] text-stone-400">可删减/新增食材并修改份量</p>
+                <p className="text-xs font-medium text-muted">可删减/新增食材并修改份量</p>
                 <input
                   type="text"
                   value={draftTitle}
                   onChange={(e) => setDraftTitle(e.target.value)}
-                  className="mt-0.5 w-full bg-transparent text-base font-bold text-stone-900 outline-none"
+                  className="mt-0.5 w-full bg-transparent text-[18px] font-black text-ink outline-none"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => setEditingMeal(null)}
                 aria-label="关闭"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-stone-500 shadow-xs"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-ticket text-ink transition duration-150 active:scale-[0.97]"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4 stroke-[2.4]" />
               </button>
             </div>
 
-            <div className="flex-1 space-y-2 overflow-y-auto px-4 py-2">
+            <div className="flex-1 space-y-2.5 overflow-y-auto px-4 py-3">
               {draftItems.map((item, idx) => {
                 const scaled = calcDietItemMacros(item, item.defaultAmount);
                 return (
                   <div
                     key={`${item.name}-${idx}`}
-                    className="flex items-center justify-between gap-2 rounded-2xl bg-white px-3.5 py-2.5 shadow-[0_1px_8px_rgba(35,40,32,0.03)]"
+                    className="flex items-center justify-between gap-2 rounded-inner border-[1.5px] border-line bg-ticket px-3.5 py-2.5"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-stone-900">{item.name}</p>
-                      <p className="mt-0.5 text-[11px] tabular-nums text-stone-400">
+                      <p className="truncate text-[14px] font-bold text-ink">{item.name}</p>
+                      <p className="mt-0.5 text-xs tabular-nums text-muted">
                         {scaled.calories} kcal · 碳{scaled.carbs} 蛋{scaled.protein} 脂{scaled.fat}
                       </p>
                     </div>
 
                     <div className="flex shrink-0 items-center gap-1.5">
-                      <div className="flex items-center gap-1 rounded-xl bg-[#EDEDED] px-2 py-1">
+                      <div className="flex items-center gap-1 rounded-inner border-[1.5px] border-line bg-paper/60 px-2 py-1">
                         <input
                           type="number"
                           min="0"
@@ -1318,9 +1456,9 @@ export function DietPage({
                               ),
                             );
                           }}
-                          className="w-12 bg-transparent text-right text-sm font-bold tabular-nums text-stone-900 outline-none"
+                          className="w-12 bg-transparent text-right text-[14px] font-bold tabular-nums text-ink outline-none"
                         />
-                        <span className="text-[11px] text-stone-500">{item.unitLabel}</span>
+                        <span className="text-xs font-medium text-muted">{item.unitLabel}</span>
                       </div>
                       <button
                         type="button"
@@ -1328,7 +1466,7 @@ export function DietPage({
                           setDraftItems((prev) => prev.filter((_, i) => i !== idx))
                         }
                         aria-label="移除食材"
-                        className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FDF3EC] text-[#C85A32]"
+                        className="flex h-8 w-8 items-center justify-center rounded-full border-[1.5px] border-stamp/40 bg-ticket text-stamp transition duration-150 active:scale-[0.97]"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -1338,26 +1476,25 @@ export function DietPage({
               })}
 
               {/* Add food toggle & quick picker */}
-              <div className="rounded-2xl bg-white p-3 shadow-[0_1px_8px_rgba(35,40,32,0.03)]">
+              <div className="rounded-inner border-[1.5px] border-line bg-paper/40 p-3">
                 <button
                   type="button"
                   onClick={() => setAddFoodOpen((v) => !v)}
-                  className="flex w-full items-center justify-between text-xs font-semibold text-[#234E3E]"
+                  className="flex min-h-[36px] w-full items-center justify-between text-xs font-extrabold text-ink"
                 >
                   <span className="inline-flex items-center gap-1">
-                    <Plus className="h-3.5 w-3.5" />
+                    <Plus className="h-4 w-4 text-stamp" strokeWidth={2.5} />
                     <span>向本餐添加其他食材</span>
                   </span>
                   <ChevronDown
-                    className={`h-3.5 w-3.5 transition-transform ${
+                    className={`h-4 w-4 text-muted transition-transform ${
                       addFoodOpen ? 'rotate-180' : ''
                     }`}
                   />
                 </button>
 
                 {addFoodOpen && (
-                  <div className="mt-2.5 space-y-3 border-t border-[#ECECEC] pt-2.5">
-                    {/* Photo AI quick add */}
+                  <div className="mt-2.5 space-y-3 border-t-[1.5px] border-line pt-2.5">
                     <div className="space-y-1.5">
                       <input
                         ref={mealPhotoInputRef}
@@ -1370,27 +1507,26 @@ export function DietPage({
                         type="button"
                         disabled={photoLoading}
                         onClick={() => mealPhotoInputRef.current?.click()}
-                        className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#EEF4F1] py-2 text-xs font-semibold text-[#234E3E] transition active:scale-[0.99] disabled:opacity-60"
+                        className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-inner border-[1.5px] border-ink bg-ticket py-2 text-xs font-bold text-ink transition duration-150 active:scale-[0.97] disabled:opacity-60"
                       >
                         {photoLoading ? (
                           <>
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            <Loader2 className="h-3.5 w-3.5 animate-spin text-stamp" />
                             <span>AI 识图中...</span>
                           </>
                         ) : (
                           <>
-                            <Camera className="h-3.5 w-3.5" />
+                            <Camera className="h-3.5 w-3.5 text-stamp" />
                             <span>拍照 / 选图识餐加入本餐</span>
                           </>
                         )}
                       </button>
-                      {photoErr && <p className="text-[11px] text-[#C85A32]">{photoErr}</p>}
+                      {photoErr && <p className="text-xs font-semibold text-stamp">{photoErr}</p>}
                     </div>
 
-                    {/* Recent foods from '记一笔' */}
                     {recentFoods.length > 0 && (
                       <div className="space-y-1.5">
-                        <p className="text-[10px] font-medium text-stone-400">最近常吃</p>
+                        <p className="text-xs font-semibold text-muted">最近常吃</p>
                         <div className="flex flex-wrap gap-1.5">
                           {recentFoods.map((rf) => (
                             <button
@@ -1415,7 +1551,7 @@ export function DietPage({
                                   },
                                 ]);
                               }}
-                              className="rounded-full bg-[#FDF3EC] px-2.5 py-1 text-[11px] font-medium text-[#D97745] transition active:scale-95"
+                              className="rounded-full border-[1.5px] border-stamp/40 bg-ticket px-2.5 py-1 text-xs font-bold text-stamp transition duration-150 active:scale-[0.97]"
                             >
                               + {rf.name} ({Math.round(rf.calories)})
                             </button>
@@ -1425,13 +1561,13 @@ export function DietPage({
                     )}
 
                     <div className="relative">
-                      <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-stone-400" />
+                      <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
                       <input
                         type="text"
                         value={foodQuery}
                         onChange={(e) => setFoodQuery(e.target.value)}
                         placeholder="搜索食卡库添加（如：鸡蛋、米饭、牛肉）"
-                        className="w-full rounded-xl bg-[#EDEDED] py-2 pr-3 pl-8 text-xs text-stone-900 placeholder:text-stone-400 outline-none"
+                        className="w-full rounded-inner border-[1.5px] border-line bg-ticket py-2 pr-3 pl-8 text-xs text-ink placeholder:text-muted outline-none focus:border-ink"
                       />
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -1442,22 +1578,22 @@ export function DietPage({
                           onClick={() => {
                             setDraftItems((prev) => [...prev, presetToDietItem(preset)]);
                           }}
-                          className="rounded-full bg-[#EEF4F1] px-2.5 py-1 text-[11px] font-medium text-[#234E3E] transition active:scale-95"
+                          className="rounded-full border-[1.5px] border-line bg-ticket px-2.5 py-1 text-xs font-semibold text-ink transition duration-150 active:scale-[0.97]"
                         >
                           + {preset.name}
                         </button>
                       ))}
                     </div>
 
-                    <div className="space-y-2 border-t border-[#ECECEC] pt-2.5">
-                      <p className="text-[10px] font-medium text-stone-400">或手写自添一项</p>
+                    <div className="space-y-2 border-t-[1.5px] border-line pt-2.5">
+                      <p className="text-xs font-semibold text-muted">或手写自添一项</p>
                       <div className="grid grid-cols-5 gap-1.5">
                         <input
                           type="text"
                           value={manualName}
                           onChange={(e) => setManualName(e.target.value)}
-                          placeholder="食物名称（如：鸡腿饭）"
-                          className="col-span-3 rounded-xl bg-[#EDEDED] px-2.5 py-2 text-[11px] outline-none"
+                          placeholder="食物名称"
+                          className="col-span-3 rounded-inner border-[1.5px] border-line bg-ticket px-2.5 py-2 text-xs text-ink placeholder:text-muted outline-none focus:border-ink"
                         />
                         <input
                           type="number"
@@ -1465,7 +1601,7 @@ export function DietPage({
                           value={manualKcal}
                           onChange={(e) => setManualKcal(e.target.value)}
                           placeholder="热量 kcal"
-                          className="col-span-2 rounded-xl bg-[#EDEDED] px-2.5 py-2 text-[11px] outline-none"
+                          className="col-span-2 rounded-inner border-[1.5px] border-line bg-ticket px-2.5 py-2 text-xs text-ink placeholder:text-muted outline-none focus:border-ink"
                         />
                       </div>
                       <div className="grid grid-cols-4 gap-1.5">
@@ -1475,7 +1611,7 @@ export function DietPage({
                           value={manualCarbs}
                           onChange={(e) => setManualCarbs(e.target.value)}
                           placeholder="碳水 g"
-                          className="rounded-xl bg-[#EDEDED] px-2 py-2 text-[11px] outline-none"
+                          className="rounded-inner border-[1.5px] border-line bg-ticket px-2.5 py-2 text-xs text-ink placeholder:text-muted outline-none focus:border-ink"
                         />
                         <input
                           type="number"
@@ -1483,7 +1619,7 @@ export function DietPage({
                           value={manualProtein}
                           onChange={(e) => setManualProtein(e.target.value)}
                           placeholder="蛋白 g"
-                          className="rounded-xl bg-[#EDEDED] px-2 py-2 text-[11px] outline-none"
+                          className="rounded-inner border-[1.5px] border-line bg-ticket px-2.5 py-2 text-xs text-ink placeholder:text-muted outline-none focus:border-ink"
                         />
                         <input
                           type="number"
@@ -1491,7 +1627,7 @@ export function DietPage({
                           value={manualFat}
                           onChange={(e) => setManualFat(e.target.value)}
                           placeholder="脂肪 g"
-                          className="rounded-xl bg-[#EDEDED] px-2 py-2 text-[11px] outline-none"
+                          className="rounded-inner border-[1.5px] border-line bg-ticket px-2.5 py-2 text-xs text-ink placeholder:text-muted outline-none focus:border-ink"
                         />
                         <button
                           type="button"
@@ -1520,7 +1656,7 @@ export function DietPage({
                             setManualProtein('');
                             setManualFat('');
                           }}
-                          className="rounded-xl bg-[#234E3E] text-[11px] font-semibold text-white transition active:scale-95"
+                          className="rounded-inner border-2 border-ink bg-ink text-xs font-bold text-white transition duration-150 active:scale-[0.97]"
                         >
                           加入
                         </button>
@@ -1531,7 +1667,7 @@ export function DietPage({
               </div>
             </div>
 
-            <div className="space-y-3 border-t border-stone-200/70 bg-white px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <div className="space-y-3 border-t-[1.5px] border-line bg-ticket px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <MealTimeBar
                 mealType={draftMealType}
                 onChangeMealType={setDraftMealType}
@@ -1539,12 +1675,12 @@ export function DietPage({
                 onChangeTime={setDraftTime}
               />
 
-              <div className="flex gap-2">
+              <div className="flex gap-2.5">
                 {editingCustomPlanId && (
                   <button
                     type="button"
                     onClick={handleSaveMealBackToCustomPlan}
-                    className="flex-1 rounded-2xl bg-[#EEF4F1] py-3.5 text-xs font-semibold text-[#234E3E] transition active:scale-[0.99]"
+                    className="min-h-[48px] flex-1 rounded-full border-2 border-ink bg-ticket py-3 text-xs font-bold text-ink transition duration-150 active:scale-[0.97]"
                   >
                     保存修改到方案
                   </button>
@@ -1553,9 +1689,9 @@ export function DietPage({
                   type="button"
                   disabled={importing || draftItems.length === 0}
                   onClick={() => void handleConfirmMealImport()}
-                  className="flex flex-[1.4] items-center justify-center gap-1.5 rounded-2xl bg-[#234E3E] py-3.5 text-sm font-semibold text-white transition active:scale-[0.99] disabled:opacity-50"
+                  className="inline-flex min-h-[48px] flex-[1.4] items-center justify-center gap-1.5 rounded-full border-2 border-ink bg-stamp py-3 text-[15px] font-extrabold text-white shadow-btn transition duration-150 active:scale-[0.97] disabled:opacity-40"
                 >
-                  <Check className="h-4 w-4" />
+                  <Check className="h-4 w-4" strokeWidth={2.5} />
                   <span>{importing ? '记入中...' : '确认记入今日'}</span>
                 </button>
               </div>
