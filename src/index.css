@@ -1,32 +1,32 @@
 @import "tailwindcss";
 
 @theme {
-  /* Brand & semantic color tokens (A+C) */
-  --color-ink: #1A2420;
-  --color-pine: #234E3E;
-  --color-pine-deep: #17362B;
-  --color-pine-soft: #EEF4F1;
-  --color-caramel: #D97745;
-  --color-over: #C85A32;
-  --color-paper: #F3EFE6;
-  --color-surface: #FFFFFF;
-  --color-line: #E3E7E1;
-  --color-muted: #66706A;
-  --color-carbs: #D9A441;
-  --color-protein: #234E3E;
-  --color-fat: #5B8291;
+  /* 今日食票 design tokens */
+  --color-paper: #F7F2E7;
+  --color-ticket: #FFFDF8;
+  --color-ink: #171512;
+  --color-stamp: #E8482F;
+  --color-yolk: #F0B429;
+  --color-protein: #E8482F;
+  --color-fat: #5E7A8A;
+  --color-line: #E0D6BF;
+  --color-muted: #7A7264;
+  --color-track: #EDE5D3;
+  --color-dash: #D8CFBB;
 
   /* Typography */
   --font-sans: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
 
-  /* Radius: strictly 3 tiers (card 24 / inner 16 / pill full) */
-  --radius-card: 24px;
+  /* Radius: ticket 22 / meal 20 / inner 16 / stamp 6 / pill full */
+  --radius-ticket: 22px;
+  --radius-meal: 20px;
   --radius-inner: 16px;
+  --radius-stamp: 6px;
   --radius-pill: 9999px;
 
-  /* Shadows: strictly 2 tiers (card / float) */
-  --shadow-card: 0 2px 12px rgba(23, 54, 43, 0.05);
-  --shadow-float: 0 12px 32px -8px rgba(23, 54, 43, 0.14), 0 2px 8px rgba(23, 54, 43, 0.05);
+  /* Hard offset shadows (no SaaS soft blur) */
+  --shadow-ticket: 4px 4px 0 #171512;
+  --shadow-btn: 3px 3px 0 #171512;
 }
 
 @layer base {

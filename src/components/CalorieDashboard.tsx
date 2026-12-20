@@ -1,5 +1,4 @@
 ﻿import { useEffect, useRef, useState } from 'react';
-import { ChevronRight, Droplets } from 'lucide-react';
 import { formatNum } from '../lib/nutrition';
 import type { MacroTargets } from '../types';
 
@@ -13,7 +12,6 @@ interface CalorieDashboardProps {
   totalSodium: number;
   waterMl: number;
   onOpenDetail: () => void;
-  onQuickDrink: () => void;
 }
 
 function useAnimatedNumber(target: number, durationMs = 420): number {
@@ -43,7 +41,6 @@ function useAnimatedNumber(target: number, durationMs = 420): number {
     const step = (now: number) => {
       const elapsed = now - startTime;
       const progress = Math.min(1, elapsed / durationMs);
-      // easeOutCubic
       const eased = 1 - Math.pow(1 - progress, 3);
       const next = startVal + (target - startVal) * eased;
       setDisplay(next);
@@ -63,6 +60,13 @@ function useAnimatedNumber(target: number, durationMs = 420): number {
   return display;
 }
 
+function formatKcalHero(val: number): string {
+  const rounded = Math.abs(val) % 1 === 0 ? Math.round(val) : Math.round(val * 10) / 10;
+  return rounded.toLocaleString('en-US', {
+    maximumFractionDigits: rounded % 1 === 0 ? 0 : 1,
+  });
+}
+
 interface MacroSlotProps {
   label: string;
   current: number;
@@ -78,33 +82,24 @@ function MacroSlot({ label, current, target, dotClass, barClass }: MacroSlotProp
 
   return (
     <div className="min-w-0">
-      <div className="flex items-center justify-between text-xs">
-        <span className="inline-flex items-center gap-1.5 font-medium text-muted">
-          <span aria-hidden="true" className={`h-2 w-2 rounded-full ${dotClass}`} />
-          <span>{label}</span>
-        </span>
-        <span
-          className={`tabular-nums ${
-            isOver ? 'font-bold text-over' : 'font-medium text-muted'
-          }`}
-        >
-          {rawPct}%
-        </span>
+      <div className="flex items-center gap-1.5 text-xs font-semibold text-muted">
+        <span aria-hidden="true" className={`h-2 w-2 rounded-full ${dotClass}`} />
+        <span>{label}</span>
       </div>
-      <div className="mt-1.5 flex items-baseline gap-0.5 tabular-nums">
+      <div className="mt-1.5 flex items-baseline gap-1 tabular-nums">
         <span
-          className={`text-[18px] font-bold leading-none tracking-tight ${
-            isOver ? 'text-over' : 'text-ink'
+          className={`text-[19px] font-black leading-none tracking-tight ${
+            isOver ? 'text-stamp' : 'text-ink'
           }`}
         >
           {formatNum(current)}
         </span>
-        <span className="text-xs text-muted">/{target}g</span>
+        <span className="text-xs font-medium text-muted">/{target}g</span>
       </div>
-      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-paper">
+      <div className="mt-2 h-[5px] w-full overflow-hidden rounded-full bg-track">
         <div
           className={`h-full rounded-full transition-all duration-300 ${
-            isOver ? 'bg-over' : barClass
+            isOver ? 'bg-stamp' : barClass
           }`}
           style={{ width: `${barPct}%` }}
         />
@@ -123,7 +118,6 @@ export function CalorieDashboard({
   totalSodium,
   waterMl,
   onOpenDetail,
-  onQuickDrink,
 }: CalorieDashboardProps) {
   const netCalories = totalIntake - totalBurn;
   const remaining = targets.calories - netCalories;
@@ -142,7 +136,6 @@ export function CalorieDashboard({
   const netPct = Math.min(100, Math.max(0, (netCalories / denom) * 100));
   const burnBonusPct =
     totalBurn > 0 ? Math.min(100 - netPct, (totalBurn / denom) * 100) : 0;
-  const displayPct = targets.calories > 0 ? Math.round((netCalories / denom) * 100) : 0;
 
   return (
     <div
@@ -156,87 +149,51 @@ export function CalorieDashboard({
         }
       }}
       aria-label="查看微营养与饮水详情"
-      className="relative block w-full cursor-pointer overflow-hidden rounded-card border border-line bg-surface text-left text-ink shadow-card transition duration-150 active:scale-[0.985]"
+      className="relative block w-full cursor-pointer rounded-ticket border-2 border-ink bg-ticket text-left text-ink shadow-ticket transition duration-150 active:scale-[0.985]"
     >
-      {/* Upper ticket: Hero remaining calories */}
-      <div className="px-5 pt-4 pb-5">
-        <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="inline-flex items-center gap-1 font-medium text-muted">
-            {isSodiumOver && (
-              <span aria-hidden="true" className="mr-0.5 h-1.5 w-1.5 rounded-full bg-caramel" />
-            )}
-            <span>{isSodiumOver ? '高钠提醒 · 建议补水' : '微营养与饮水'}</span>
-            <ChevronRight className="h-3.5 w-3.5 text-muted/60" />
+      {/* Upper ticket */}
+      <div className="px-5 pt-4 pb-4">
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-block rounded-full bg-stamp px-3 py-1 text-xs font-extrabold tracking-wide text-white">
+            {isOver ? '已超' : '还能吃'}
           </span>
 
-          <div className="inline-flex items-center overflow-hidden rounded-full border border-line bg-paper/70">
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold tabular-nums text-ink">
-              <Droplets className="h-3.5 w-3.5 text-fat" />
-              <span>{waterMl}ml</span>
-            </span>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onQuickDrink();
-              }}
-              className="border-l border-line bg-surface px-2.5 py-1 text-xs font-bold text-ink transition duration-150 active:bg-paper"
-            >
-              +250
-            </button>
-          </div>
+          <span className="text-xs font-medium tabular-nums text-muted">
+            {isSodiumOver ? (
+              <span className="font-bold text-stamp">高钠 · </span>
+            ) : null}
+            目标 {targets.calories.toLocaleString('en-US')} kcal · 饮水 {waterMl}ml
+          </span>
         </div>
 
-        {/* Poster Hero Number */}
-        <div className="mt-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span
-                className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold tracking-wide text-white ${
-                  isOver ? 'bg-over' : 'bg-caramel'
-                }`}
-              >
-                {isOver ? '已超' : '还能吃'}
-              </span>
-              {isOver && (
-                <span className="text-xs font-medium text-over tabular-nums">
-                  已超 {formatNum(Math.abs(remaining))} kcal
-                </span>
-              )}
-            </div>
-
-            <div className="flex shrink-0 items-center gap-2 tabular-nums">
-              <span className="inline-block rounded-full bg-paper px-2.5 py-0.5 text-xs font-semibold text-ink">
-                已用 {displayPct}%
-              </span>
-              <span className="text-xs text-muted">
-                目标 <strong className="font-semibold text-ink">{targets.calories}</strong>
-              </span>
-            </div>
-          </div>
-
-          <div className="mt-2.5 flex items-baseline gap-2 tabular-nums">
-            <span
-              className={`text-[64px] font-extrabold leading-[0.95] tracking-tight ${
-                isOver ? 'text-over' : 'text-ink'
-              }`}
-            >
-              {formatNum(displayRemaining)}
-            </span>
-            <span className="text-sm font-semibold uppercase tracking-wider text-muted">
-              kcal
-            </span>
-          </div>
+        {/* Hero Number */}
+        <div className="mt-4 flex items-baseline gap-2 tabular-nums">
+          <span
+            className={`text-[64px] font-black leading-[0.92] tracking-tight sm:text-[72px] ${
+              isOver ? 'text-stamp' : 'text-ink'
+            }`}
+          >
+            {formatKcalHero(displayRemaining)}
+          </span>
+          <span className="text-[16px] font-bold text-muted">
+            {isOver ? 'kcal 超标' : 'kcal'}
+          </span>
         </div>
 
-        {/* Segmented Energy Bar (pine + caramel) */}
-        <div className="mt-5 space-y-2">
-          <div className="flex h-2.5 w-full gap-1 overflow-hidden rounded-full bg-paper p-0.5">
+        {isOver && (
+          <p className="mt-1.5 text-xs font-bold text-stamp tabular-nums">
+            已超 {formatNum(Math.abs(remaining))} kcal
+          </p>
+        )}
+
+        {/* 12px Energy Bar */}
+        <div className="mt-4 space-y-2.5">
+          <div className="flex h-3 w-full gap-0.5 overflow-hidden rounded-full bg-track">
             {netPct > 0 && (
               <div
                 style={{ width: `${netPct}%` }}
-                className={`h-full rounded-full transition-all duration-500 ${
-                  isOver ? 'bg-over' : 'bg-pine'
+                className={`h-full transition-all duration-500 ${
+                  isOver ? 'bg-stamp' : 'bg-ink'
                 }`}
               />
             )}
@@ -244,35 +201,35 @@ export function CalorieDashboard({
               <div
                 style={{ width: `${burnBonusPct}%` }}
                 title="运动抵扣额度"
-                className="h-full rounded-full bg-caramel/70 transition-all duration-500"
+                className="h-full bg-stamp transition-all duration-500"
               />
             )}
           </div>
 
-          <div className="flex items-center justify-between text-xs text-muted tabular-nums">
+          <div className="flex items-center justify-between text-xs tabular-nums text-muted">
             <span>
-              摄入 <strong className="font-semibold text-ink">{formatNum(totalIntake)}</strong>
+              已摄入 <strong className="font-bold text-ink">{formatNum(totalIntake)}</strong>
             </span>
             <span>
-              运动 <strong className="font-semibold text-ink">{formatNum(totalBurn)}</strong>
+              运动抵扣 <strong className="font-bold text-ink">{formatNum(totalBurn)}</strong>
             </span>
             <span>
-              净摄入 <strong className="font-semibold text-ink">{formatNum(netCalories)}</strong>
+              净摄入 <strong className="font-bold text-ink">{formatNum(netCalories)}</strong>
             </span>
           </div>
         </div>
       </div>
 
-      {/* Ticket perforation divider */}
-      <div className="relative flex items-center">
+      {/* Perforated dashed divider + semicircular notches */}
+      <div className="relative flex items-center py-0.5">
         <span
           aria-hidden="true"
-          className="h-4 w-2 rounded-r-full border-y border-r border-line bg-paper"
+          className="absolute -left-[11px] h-5 w-5 rounded-full border-2 border-ink bg-paper"
         />
-        <div className="flex-1 border-t border-dashed border-line" />
+        <div className="mx-3 flex-1 border-t-2 border-dashed border-dash" />
         <span
           aria-hidden="true"
-          className="h-4 w-2 rounded-l-full border-y border-l border-line bg-paper"
+          className="absolute -right-[11px] h-5 w-5 rounded-full border-2 border-ink bg-paper"
         />
       </div>
 
@@ -282,8 +239,8 @@ export function CalorieDashboard({
           label="碳水"
           current={totalCarbs}
           target={targets.carbs}
-          dotClass="bg-carbs"
-          barClass="bg-carbs"
+          dotClass="bg-yolk"
+          barClass="bg-yolk"
         />
         <MacroSlot
           label="蛋白"

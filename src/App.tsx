@@ -1,5 +1,5 @@
 ﻿import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
-import { BarChart3, Camera, Droplets, Flame, Home, Image as ImageIcon, PenLine, Plus, Scale, User, UtensilsCrossed } from 'lucide-react';
+import { Camera, Flame, Image as ImageIcon, Plus, Scale, UtensilsCrossed } from 'lucide-react';
 import { AIChatView } from './components/AIChatView';
 import { CalorieDashboard } from './components/CalorieDashboard';
 import { DateNav } from './components/DateNav';
@@ -297,61 +297,40 @@ export default function App() {
         <>
           <header className="px-5 pt-[max(1rem,calc(0.5rem+env(safe-area-inset-top)))] pb-3">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5">
-                <span aria-hidden="true" className="h-2 w-2 bg-caramel" />
-                <span className="text-xs font-bold tracking-wider text-ink">
-                  拍卡 CalSnap
-                </span>
+              <div className="flex items-center gap-1.5 text-xs font-extrabold tracking-[0.14em]">
+                <span className="text-ink">拍卡</span>
+                <span className="text-stamp">CAL-SNAP</span>
               </div>
 
-              <div className="flex shrink-0 items-center gap-1.5">
-                <button
-                  type="button"
-                  aria-label="查看周报"
-                  onClick={() => setActiveTab('report')}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-card transition duration-150 active:scale-[0.97]"
-                >
-                  <BarChart3 className="h-4 w-4" />
-                </button>
-
-                <button
-                  type="button"
-                  aria-label="连续打卡记录"
-                  onClick={() => setActiveTab('me')}
-                  className={`inline-flex h-8 items-center gap-1 rounded-full border px-2.5 text-xs font-bold tabular-nums shadow-card transition duration-150 active:scale-[0.97] ${
-                    streakSummary.todayChecked
-                      ? 'border-caramel/40 bg-surface text-caramel'
-                      : 'border-line bg-surface text-muted'
-                  }`}
-                >
-                  <Flame
-                    className={`h-3.5 w-3.5 ${
-                      streakSummary.currentStreak > 0 ? 'fill-caramel/20 text-caramel' : 'text-muted'
-                    }`}
-                  />
-                  <span>{streakSummary.currentStreak}</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                aria-label="连续打卡记录"
+                onClick={() => setActiveTab('me')}
+                className="inline-flex rotate-[4deg] items-center rounded-stamp border-2 border-stamp bg-ticket px-2.5 py-0.5 text-xs font-extrabold tabular-nums text-stamp transition duration-150 active:scale-[0.97]"
+              >
+                连胜 {streakSummary.currentStreak} 天
+              </button>
             </div>
 
-            <div className="mt-2 flex items-end justify-between gap-3">
-              <div className="flex min-w-0 items-baseline gap-2 whitespace-nowrap">
-                <h1 className="text-[30px] font-extrabold leading-none tracking-tight text-ink tabular-nums">
+            <div className="mt-2.5 flex items-end justify-between gap-2">
+              <div className="min-w-0">
+                <h1 className="whitespace-nowrap text-[34px] font-black leading-none tracking-tight text-ink tabular-nums">
                   {headerDateInfo.dateText}
+                  <span className="text-stamp">。</span>
                 </h1>
-                <span className="text-xs font-medium text-muted">
-                  {headerDateInfo.weekdayText}
-                </span>
+                <p className="mt-1.5 text-[13px] font-medium text-muted">
+                  今天还能吃多少，一眼看清。
+                </p>
               </div>
 
-              <div className="shrink-0">
+              <div className="shrink-0 pb-0.5">
                 <DateNav selectedDate={selectedDate} onChangeDate={setSelectedDate} />
               </div>
             </div>
           </header>
 
           <main className="flex-1 space-y-5 px-5 pt-1 pb-28">
-            <div className="space-y-3">
+            <div className="space-y-4">
               <CalorieDashboard
                 targets={targets}
                 totalIntake={totals.totalIntake}
@@ -362,34 +341,30 @@ export default function App() {
                 totalSodium={totals.totalSodium}
                 waterMl={waterMl}
                 onOpenDetail={() => setDetailOpen(true)}
-                onQuickDrink={() => void handleAdjustWater(250)}
               />
 
               {/* Quick Actions Row */}
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-3 gap-2.5">
                 <button
                   type="button"
                   onClick={() => setEntryModal({ mode: 'food' })}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-1 whitespace-nowrap rounded-inner border border-line bg-surface px-1.5 py-2.5 text-[14px] font-semibold text-ink shadow-card transition duration-150 active:scale-[0.97]"
+                  className="inline-flex min-h-[46px] items-center justify-center whitespace-nowrap rounded-inner border-2 border-ink bg-ticket px-2 py-2.5 text-[14px] font-bold text-ink transition duration-150 active:scale-[0.97]"
                 >
-                  <PenLine className="h-4 w-4 shrink-0 text-pine" strokeWidth={2} />
-                  <span>记一笔</span>
+                  + 记一笔
                 </button>
                 <button
                   type="button"
                   onClick={() => void handleAdjustWater(250)}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-1 whitespace-nowrap rounded-inner border border-line bg-surface px-1.5 py-2.5 text-[14px] font-semibold text-ink shadow-card transition duration-150 active:scale-[0.97]"
+                  className="inline-flex min-h-[46px] items-center justify-center whitespace-nowrap rounded-inner border-2 border-ink bg-ink px-2 py-2.5 text-[14px] font-bold text-white transition duration-150 active:scale-[0.97]"
                 >
-                  <Droplets className="h-4 w-4 shrink-0 text-fat" strokeWidth={2} />
-                  <span>喝水 +250</span>
+                  喝水 +250ml
                 </button>
                 <button
                   type="button"
                   onClick={() => setEntryModal({ mode: 'weight' })}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-1 whitespace-nowrap rounded-inner border border-line bg-surface px-1.5 py-2.5 text-[14px] font-semibold text-ink shadow-card transition duration-150 active:scale-[0.97]"
+                  className="inline-flex min-h-[46px] items-center justify-center whitespace-nowrap rounded-inner border-2 border-ink bg-ticket px-2 py-2.5 text-[14px] font-bold text-ink transition duration-150 active:scale-[0.97]"
                 >
-                  <Scale className="h-4 w-4 shrink-0 text-muted" strokeWidth={2} />
-                  <span>记体重</span>
+                  记体重
                 </button>
               </div>
             </div>
@@ -409,10 +384,10 @@ export default function App() {
           {fabOpen && (
             <div
               onClick={() => setFabOpen(false)}
-              className="fixed inset-0 z-30 bg-ink/15 backdrop-blur-[1px]"
+              className="fixed inset-0 z-30 bg-ink/15"
             />
           )}
-          <div className="pointer-events-none fixed inset-x-0 bottom-[max(6.5rem,calc(6rem+env(safe-area-inset-bottom)))] z-40 mx-auto flex max-w-md flex-col items-end gap-2.5 px-5">
+          <div className="pointer-events-none fixed inset-x-0 bottom-[max(6.25rem,calc(5.75rem+env(safe-area-inset-bottom)))] z-40 mx-auto flex max-w-md flex-col items-end gap-2.5 px-5">
             {fabOpen && (
               <div className="pointer-events-auto flex flex-col items-end gap-2 animate-[splash-rise_180ms_cubic-bezier(0.2,0.8,0.2,1)_both]">
                 <button
@@ -421,7 +396,7 @@ export default function App() {
                     setFabOpen(false);
                     setEntryModal({ mode: 'weight' });
                   }}
-                  className="inline-flex min-h-[44px] items-center gap-2.5 rounded-inner border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-ink shadow-float transition duration-150 active:scale-[0.97]"
+                  className="inline-flex min-h-[44px] items-center gap-2.5 rounded-inner border-2 border-ink bg-ticket px-3.5 py-2 text-xs font-bold text-ink shadow-btn transition duration-150 active:scale-[0.97]"
                 >
                   <span>记体重</span>
                   <span className="flex h-7 w-7 items-center justify-center rounded-inner bg-paper text-ink">
@@ -435,10 +410,10 @@ export default function App() {
                     setFabOpen(false);
                     setEntryModal({ mode: 'exercise' });
                   }}
-                  className="inline-flex min-h-[44px] items-center gap-2.5 rounded-inner border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-ink shadow-float transition duration-150 active:scale-[0.97]"
+                  className="inline-flex min-h-[44px] items-center gap-2.5 rounded-inner border-2 border-ink bg-ticket px-3.5 py-2 text-xs font-bold text-ink shadow-btn transition duration-150 active:scale-[0.97]"
                 >
                   <span>记运动</span>
-                  <span className="flex h-7 w-7 items-center justify-center rounded-inner bg-caramel/12 text-caramel">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-inner bg-stamp text-white">
                     <Flame className="h-3.5 w-3.5" />
                   </span>
                 </button>
@@ -449,10 +424,10 @@ export default function App() {
                     setFabOpen(false);
                     setEntryModal({ mode: 'food' });
                   }}
-                  className="inline-flex min-h-[44px] items-center gap-2.5 rounded-inner border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-ink shadow-float transition duration-150 active:scale-[0.97]"
+                  className="inline-flex min-h-[44px] items-center gap-2.5 rounded-inner border-2 border-ink bg-ticket px-3.5 py-2 text-xs font-bold text-ink shadow-btn transition duration-150 active:scale-[0.97]"
                 >
                   <span>记饮食</span>
-                  <span className="flex h-7 w-7 items-center justify-center rounded-inner bg-pine-soft text-pine">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-inner bg-ink text-white">
                     <UtensilsCrossed className="h-3.5 w-3.5" />
                   </span>
                 </button>
@@ -463,15 +438,13 @@ export default function App() {
               type="button"
               aria-label={fabOpen ? '收起快捷记录' : '快捷记录'}
               onClick={() => setFabOpen((v) => !v)}
-              className={`group pointer-events-auto relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border transition duration-150 active:scale-[0.97] ${
-                fabOpen
-                  ? 'border-ink bg-ink text-white shadow-float'
-                  : 'border-line bg-surface text-pine shadow-float'
+              className={`pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full border-2 border-ink shadow-btn transition duration-150 active:scale-[0.97] ${
+                fabOpen ? 'bg-ink text-white' : 'bg-ticket text-ink'
               }`}
             >
               <Plus
-                className={`relative z-10 h-5 w-5 stroke-[2.2] transition-transform duration-150 ${
-                  fabOpen ? 'rotate-45 text-white' : 'text-pine'
+                className={`h-5 w-5 stroke-[2.4] transition-transform duration-150 ${
+                  fabOpen ? 'rotate-45 text-white' : 'text-ink'
                 }`}
               />
             </button>
@@ -564,7 +537,7 @@ export default function App() {
       )}
 
       {toast && (
-        <div className="fixed bottom-24 left-1/2 z-40 -translate-x-1/2 rounded-full bg-ink px-4 py-2 text-xs font-medium text-white shadow-float">
+        <div className="fixed bottom-24 left-1/2 z-40 -translate-x-1/2 rounded-full border-2 border-ink bg-ink px-4 py-2 text-xs font-bold text-white shadow-btn">
           {toast}
         </div>
       )}
@@ -587,49 +560,47 @@ export default function App() {
         className="hidden"
       />
 
-      <footer className="pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto max-w-md px-4">
-        <div className="pointer-events-auto grid grid-cols-5 items-center gap-1 rounded-card border border-white/90 bg-surface/90 px-2 py-1.5 shadow-float backdrop-blur-2xl">
+      <footer className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md border-t-2 border-ink bg-ticket pb-[env(safe-area-inset-bottom)]">
+        <div className="grid grid-cols-5 items-end px-2 pt-1.5 pb-2">
           <button
             type="button"
             onClick={() => setActiveTab('today')}
-            className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-inner px-1 py-1.5 text-[11px] transition duration-150 active:scale-[0.97] ${
-              activeTab === 'today'
-                ? 'font-bold text-ink'
-                : 'font-medium text-muted hover:text-ink'
-            }`}
+            className="flex min-h-[44px] flex-col items-center justify-end gap-1.5 pb-1 text-xs transition duration-150 active:scale-[0.97]"
           >
-            <Home
-              className={`h-[19px] w-[19px] ${
-                activeTab === 'today' ? 'stroke-[2.2] text-ink' : 'stroke-[1.7] text-muted'
+            <span
+              aria-hidden="true"
+              className={`h-1.5 w-1.5 rounded-full ${
+                activeTab === 'today' ? 'bg-stamp' : 'bg-transparent'
               }`}
             />
-            <span>今日</span>
+            <span className={activeTab === 'today' ? 'font-extrabold text-ink' : 'font-semibold text-muted'}>
+              今日
+            </span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('diet')}
-            className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-inner px-1 py-1.5 text-[11px] transition duration-150 active:scale-[0.97] ${
-              activeTab === 'diet'
-                ? 'font-bold text-ink'
-                : 'font-medium text-muted hover:text-ink'
-            }`}
+            className="flex min-h-[44px] flex-col items-center justify-end gap-1.5 pb-1 text-xs transition duration-150 active:scale-[0.97]"
           >
-            <UtensilsCrossed
-              className={`h-[19px] w-[19px] ${
-                activeTab === 'diet' ? 'stroke-[2.2] text-ink' : 'stroke-[1.7] text-muted'
+            <span
+              aria-hidden="true"
+              className={`h-1.5 w-1.5 rounded-full ${
+                activeTab === 'diet' ? 'bg-stamp' : 'bg-transparent'
               }`}
             />
-            <span>饮食</span>
+            <span className={activeTab === 'diet' ? 'font-extrabold text-ink' : 'font-semibold text-muted'}>
+              饮食
+            </span>
           </button>
 
           <button
             type="button"
             onClick={() => setSnapSheetOpen(true)}
-            className="flex min-h-[48px] flex-col items-center justify-center gap-0.5 py-0.5 text-[11px] font-semibold text-ink transition duration-150 active:scale-[0.97]"
+            className="flex flex-col items-center justify-end gap-1 text-xs font-extrabold text-ink transition duration-150 active:scale-[0.97]"
           >
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-ink text-white shadow-card">
-              <Camera className="h-[19px] w-[19px] stroke-[2.1]" />
+            <span className="-mt-7 flex h-14 w-14 items-center justify-center rounded-full border-2 border-ink bg-stamp text-xl font-black text-white shadow-btn">
+              拍
             </span>
             <span>拍一餐</span>
           </button>
@@ -637,56 +608,37 @@ export default function App() {
           <button
             type="button"
             onClick={() => setAiChatOpen(true)}
-            className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-inner px-1 py-1.5 text-[11px] transition duration-150 active:scale-[0.97] ${
-              aiChatOpen
-                ? 'font-bold text-ink'
-                : 'font-medium text-muted hover:text-ink'
-            }`}
+            className="flex min-h-[44px] flex-col items-center justify-end gap-1.5 pb-1 text-xs transition duration-150 active:scale-[0.97]"
           >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              className={`h-[19px] w-[19px] ${
-                aiChatOpen ? 'text-ink' : 'text-muted'
+            <span
+              aria-hidden="true"
+              className={`h-1.5 w-1.5 rounded-full ${
+                aiChatOpen ? 'bg-stamp' : 'bg-transparent'
               }`}
-            >
-              <path
-                d="M12 3.5L13.7 8.3L18.5 10L13.7 11.7L12 16.5L10.3 11.7L5.5 10L10.3 8.3L12 3.5Z"
-                stroke="currentColor"
-                strokeWidth="1.9"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M18.5 15.5L19.3 17.7L21.5 18.5L19.3 19.3L18.5 21.5L17.7 19.3L15.5 18.5L17.7 17.7L18.5 15.5Z"
-                fill="currentColor"
-              />
-            </svg>
-            <span>问 AI</span>
+            />
+            <span className={aiChatOpen ? 'font-extrabold text-ink' : 'font-semibold text-muted'}>
+              问 AI
+            </span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('me')}
-            className={`relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-inner px-1 py-1.5 text-[11px] transition duration-150 active:scale-[0.97] ${
-              activeTab === 'me'
-                ? 'font-bold text-ink'
-                : 'font-medium text-muted hover:text-ink'
-            }`}
+            className="relative flex min-h-[44px] flex-col items-center justify-end gap-1.5 pb-1 text-xs transition duration-150 active:scale-[0.97]"
           >
-            <span className="relative">
-              <User
-                className={`h-[19px] w-[19px] ${
-                  activeTab === 'me' ? 'stroke-[2.2] text-ink' : 'stroke-[1.7] text-muted'
-                }`}
-              />
-              {!aiSettings.apiKey.trim() && (
-                <span
-                  aria-hidden="true"
-                  className="absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-caramel ring-2 ring-surface"
-                />
-              )}
+            <span
+              aria-hidden="true"
+              className={`h-1.5 w-1.5 rounded-full ${
+                activeTab === 'me'
+                  ? 'bg-stamp'
+                  : !aiSettings.apiKey.trim()
+                    ? 'bg-stamp/60'
+                    : 'bg-transparent'
+              }`}
+            />
+            <span className={activeTab === 'me' ? 'font-extrabold text-ink' : 'font-semibold text-muted'}>
+              我的
             </span>
-            <span>我的</span>
           </button>
         </div>
       </footer>
@@ -695,14 +647,14 @@ export default function App() {
       {snapSheetOpen && (
         <div
           onClick={() => setSnapSheetOpen(false)}
-          className="fixed inset-0 z-40 flex items-end justify-center bg-ink/30 backdrop-blur-xs"
+          className="fixed inset-0 z-40 flex items-end justify-center bg-ink/30"
         >
           <div
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-md space-y-2.5 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
           >
             {!aiSettings.apiKey.trim() && (
-              <div className="flex items-center justify-between rounded-inner border border-line bg-surface px-4 py-3 text-xs text-ink shadow-float">
+              <div className="flex items-center justify-between rounded-inner border-2 border-ink bg-ticket px-4 py-3 text-xs text-ink shadow-btn">
                 <span className="text-muted">尚未填 API Key，识图需先配置</span>
                 <button
                   type="button"
@@ -710,18 +662,18 @@ export default function App() {
                     setSnapSheetOpen(false);
                     setActiveTab('me');
                   }}
-                  className="font-bold text-pine transition duration-150 active:scale-[0.97]"
+                  className="font-extrabold text-stamp transition duration-150 active:scale-[0.97]"
                 >
                   去设置
                 </button>
               </div>
             )}
 
-            <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-float">
+            <div className="divide-y divide-line overflow-hidden rounded-ticket border-2 border-ink bg-ticket shadow-ticket">
               <button
                 type="button"
                 onClick={() => cameraInputRef.current?.click()}
-                className="flex min-h-[52px] w-full items-center justify-center gap-2 py-4 text-base font-bold text-pine transition duration-150 active:bg-pine-soft active:scale-[0.985]"
+                className="flex min-h-[52px] w-full items-center justify-center gap-2 py-4 text-base font-extrabold text-stamp transition duration-150 active:bg-paper active:scale-[0.985]"
               >
                 <Camera className="h-5 w-5" />
                 <span>拍照识别</span>
@@ -730,7 +682,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => galleryInputRef.current?.click()}
-                className="flex min-h-[52px] w-full items-center justify-center gap-2 py-4 text-base font-semibold text-ink transition duration-150 active:bg-paper active:scale-[0.985]"
+                className="flex min-h-[52px] w-full items-center justify-center gap-2 py-4 text-base font-bold text-ink transition duration-150 active:bg-paper active:scale-[0.985]"
               >
                 <ImageIcon className="h-5 w-5 text-muted" />
                 <span>从相册选取</span>
@@ -740,7 +692,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setSnapSheetOpen(false)}
-              className="min-h-[48px] w-full rounded-card border border-line bg-surface py-3.5 text-base font-semibold text-muted shadow-float transition duration-150 active:bg-paper active:scale-[0.985]"
+              className="min-h-[48px] w-full rounded-ticket border-2 border-ink bg-ticket py-3.5 text-base font-bold text-muted shadow-btn transition duration-150 active:bg-paper active:scale-[0.985]"
             >
               取消
             </button>

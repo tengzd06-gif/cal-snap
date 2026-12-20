@@ -67,7 +67,7 @@ export function DateNav({ selectedDate, onChangeDate }: DateNavProps) {
 
   return (
     <>
-      <div className="inline-flex h-9 items-center gap-0.5 rounded-full border border-line bg-surface px-1 shadow-card">
+      <div className="inline-flex h-9 items-center gap-0.5 rounded-full border-[1.5px] border-line bg-ticket px-1">
         <button
           type="button"
           aria-label="前一天"
@@ -80,7 +80,7 @@ export function DateNav({ selectedDate, onChangeDate }: DateNavProps) {
         <button
           type="button"
           onClick={openPicker}
-          className="flex items-center gap-1 px-1.5 py-1 text-xs font-semibold text-ink transition duration-150 active:opacity-70"
+          className="flex items-center gap-1 px-1.5 py-1 text-xs font-bold text-ink transition duration-150 active:opacity-70"
         >
           <Calendar className="h-3.5 w-3.5 text-muted" />
           <span>{formatDateLabel(selectedDate, todayStr)}</span>
