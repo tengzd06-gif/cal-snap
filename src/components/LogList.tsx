@@ -409,7 +409,7 @@ export function LogList({
                 type="button"
                 onClick={() => toggleGroup(slotKey)}
                 aria-expanded={!isCollapsed}
-                className={`flex w-full items-center justify-between px-4 py-3 text-left transition duration-150 active:bg-paper/60 ${
+                className={`flex min-h-[44px] w-full items-center justify-between px-4 py-2.5 text-left transition duration-150 active:bg-paper/60 ${
                   !isCollapsed ? 'border-b border-line' : ''
                 }`}
               >
@@ -454,7 +454,7 @@ export function LogList({
                 type="button"
                 onClick={() => toggleGroup('exercise')}
                 aria-expanded={!isCollapsed}
-                className={`flex w-full items-center justify-between px-4 py-3 text-left transition duration-150 active:bg-paper/60 ${
+                className={`flex min-h-[44px] w-full items-center justify-between px-4 py-2.5 text-left transition duration-150 active:bg-paper/60 ${
                   !isCollapsed ? 'border-b border-line' : ''
                 }`}
               >

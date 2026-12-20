@@ -409,10 +409,10 @@ export default function App() {
           {fabOpen && (
             <div
               onClick={() => setFabOpen(false)}
-              className="fixed inset-0 z-30 bg-stone-950/15 backdrop-blur-[1px]"
+              className="fixed inset-0 z-30 bg-ink/15 backdrop-blur-[1px]"
             />
           )}
-          <div className="pointer-events-none fixed inset-x-0 bottom-[max(6.25rem,calc(5.75rem+env(safe-area-inset-bottom)))] z-40 mx-auto flex max-w-md flex-col items-end gap-2.5 px-5">
+          <div className="pointer-events-none fixed inset-x-0 bottom-[max(6.5rem,calc(6rem+env(safe-area-inset-bottom)))] z-40 mx-auto flex max-w-md flex-col items-end gap-2.5 px-5">
             {fabOpen && (
               <div className="pointer-events-auto flex flex-col items-end gap-2 animate-[splash-rise_180ms_cubic-bezier(0.2,0.8,0.2,1)_both]">
                 <button
@@ -421,10 +421,10 @@ export default function App() {
                     setFabOpen(false);
                     setEntryModal({ mode: 'weight' });
                   }}
-                  className="inline-flex items-center gap-2.5 rounded-2xl border border-[#E5E5E5] bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 shadow-lg transition active:scale-95"
+                  className="inline-flex min-h-[44px] items-center gap-2.5 rounded-inner border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-ink shadow-float transition duration-150 active:scale-[0.97]"
                 >
                   <span>记体重</span>
-                  <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#F7F7F7] text-stone-700">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-inner bg-paper text-ink">
                     <Scale className="h-3.5 w-3.5" />
                   </span>
                 </button>
@@ -435,10 +435,10 @@ export default function App() {
                     setFabOpen(false);
                     setEntryModal({ mode: 'exercise' });
                   }}
-                  className="inline-flex items-center gap-2.5 rounded-2xl border border-[#E5E5E5] bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 shadow-lg transition active:scale-95"
+                  className="inline-flex min-h-[44px] items-center gap-2.5 rounded-inner border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-ink shadow-float transition duration-150 active:scale-[0.97]"
                 >
                   <span>记运动</span>
-                  <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#FDF3EC] text-[#D97745]">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-inner bg-caramel/12 text-caramel">
                     <Flame className="h-3.5 w-3.5" />
                   </span>
                 </button>
@@ -449,10 +449,10 @@ export default function App() {
                     setFabOpen(false);
                     setEntryModal({ mode: 'food' });
                   }}
-                  className="inline-flex items-center gap-2.5 rounded-2xl border border-[#E5E5E5] bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 shadow-lg transition active:scale-95"
+                  className="inline-flex min-h-[44px] items-center gap-2.5 rounded-inner border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-ink shadow-float transition duration-150 active:scale-[0.97]"
                 >
                   <span>记饮食</span>
-                  <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#F7F7F7] text-[#234E3E]">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-inner bg-pine-soft text-pine">
                     <UtensilsCrossed className="h-3.5 w-3.5" />
                   </span>
                 </button>
@@ -463,21 +463,15 @@ export default function App() {
               type="button"
               aria-label={fabOpen ? '收起快捷记录' : '快捷记录'}
               onClick={() => setFabOpen((v) => !v)}
-              className={`group pointer-events-auto relative flex h-[54px] w-[54px] items-center justify-center overflow-hidden rounded-full transition duration-200 active:scale-90 ${
+              className={`group pointer-events-auto relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border transition duration-150 active:scale-[0.97] ${
                 fabOpen
-                  ? 'border border-stone-700 bg-stone-900 text-white shadow-[0_12px_28px_-6px_rgba(28,25,23,0.45)]'
-                  : 'border border-white/90 bg-white/85 text-[#234E3E] shadow-[0_10px_28px_-6px_rgba(0,0,0,0.16),0_2px_6px_rgba(0,0,0,0.06)] backdrop-blur-xl'
+                  ? 'border-ink bg-ink text-white shadow-float'
+                  : 'border-line bg-surface text-pine shadow-float'
               }`}
             >
-              {!fabOpen && (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-[1px] rounded-full bg-gradient-to-b from-white via-white/30 to-[#E5E5E5]/40"
-                />
-              )}
               <Plus
-                className={`relative z-10 h-[22px] w-[22px] stroke-[2.2] transition-transform duration-200 ${
-                  fabOpen ? 'rotate-45 text-white' : 'text-[#234E3E]'
+                className={`relative z-10 h-5 w-5 stroke-[2.2] transition-transform duration-150 ${
+                  fabOpen ? 'rotate-45 text-white' : 'text-pine'
                 }`}
               />
             </button>
@@ -570,7 +564,7 @@ export default function App() {
       )}
 
       {toast && (
-        <div className="fixed bottom-24 left-1/2 z-40 -translate-x-1/2 rounded-full bg-zinc-900 px-4 py-2 text-xs text-white shadow-lg">
+        <div className="fixed bottom-24 left-1/2 z-40 -translate-x-1/2 rounded-full bg-ink px-4 py-2 text-xs font-medium text-white shadow-float">
           {toast}
         </div>
       )}
@@ -594,19 +588,19 @@ export default function App() {
       />
 
       <footer className="pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto max-w-md px-4">
-        <div className="pointer-events-auto grid grid-cols-5 items-center gap-1 rounded-[26px] border border-white/90 bg-white/88 px-2 py-1.5 shadow-[0_12px_32px_-8px_rgba(35,40,32,0.14),0_2px_8px_rgba(35,40,32,0.04)] backdrop-blur-2xl">
+        <div className="pointer-events-auto grid grid-cols-5 items-end gap-1 rounded-card border border-white/90 bg-surface/88 px-2 py-1.5 shadow-float backdrop-blur-2xl">
           <button
             type="button"
             onClick={() => setActiveTab('today')}
-            className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 text-[10px] transition active:scale-95 ${
+            className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-inner px-1 py-1.5 text-[11px] transition duration-150 active:scale-[0.97] ${
               activeTab === 'today'
-                ? 'font-bold text-stone-900'
-                : 'font-medium text-stone-400 hover:text-stone-600'
+                ? 'bg-pine-soft font-bold text-pine'
+                : 'font-medium text-muted hover:text-ink'
             }`}
           >
             <Home
               className={`h-[19px] w-[19px] ${
-                activeTab === 'today' ? 'stroke-[2.3] text-stone-900' : 'stroke-[1.7] text-stone-400'
+                activeTab === 'today' ? 'stroke-[2.2] text-pine' : 'stroke-[1.7] text-muted'
               }`}
             />
             <span>今日</span>
@@ -615,15 +609,15 @@ export default function App() {
           <button
             type="button"
             onClick={() => setActiveTab('diet')}
-            className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 text-[10px] transition active:scale-95 ${
+            className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-inner px-1 py-1.5 text-[11px] transition duration-150 active:scale-[0.97] ${
               activeTab === 'diet'
-                ? 'font-bold text-stone-900'
-                : 'font-medium text-stone-400 hover:text-stone-600'
+                ? 'bg-pine-soft font-bold text-pine'
+                : 'font-medium text-muted hover:text-ink'
             }`}
           >
             <UtensilsCrossed
               className={`h-[19px] w-[19px] ${
-                activeTab === 'diet' ? 'stroke-[2.3] text-stone-900' : 'stroke-[1.7] text-stone-400'
+                activeTab === 'diet' ? 'stroke-[2.2] text-pine' : 'stroke-[1.7] text-muted'
               }`}
             />
             <span>饮食</span>
@@ -632,10 +626,10 @@ export default function App() {
           <button
             type="button"
             onClick={() => setSnapSheetOpen(true)}
-            className="flex flex-col items-center justify-center gap-0.5 py-0.5 text-[10px] font-semibold text-stone-800 transition active:scale-95"
+            className="flex min-h-[48px] flex-col items-center justify-end gap-1 pb-1 text-[11px] font-bold text-pine transition duration-150 active:scale-[0.97]"
           >
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-b from-stone-800 to-stone-950 text-white ring-1 ring-inset ring-white/20 shadow-[0_6px_16px_-2px_rgba(28,25,23,0.38)]">
-              <Camera className="h-[19px] w-[19px] stroke-[2.1]" />
+            <span className="-mt-6 flex h-13 w-13 items-center justify-center rounded-full bg-pine text-white ring-4 ring-paper shadow-float">
+              <Camera className="h-[22px] w-[22px] stroke-[2.1]" />
             </span>
             <span>拍一餐</span>
           </button>
@@ -643,17 +637,17 @@ export default function App() {
           <button
             type="button"
             onClick={() => setAiChatOpen(true)}
-            className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 text-[10px] transition active:scale-95 ${
+            className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-inner px-1 py-1.5 text-[11px] transition duration-150 active:scale-[0.97] ${
               aiChatOpen
-                ? 'font-bold text-stone-900'
-                : 'font-medium text-stone-500 hover:text-stone-700'
+                ? 'bg-pine-soft font-bold text-pine'
+                : 'font-medium text-muted hover:text-ink'
             }`}
           >
             <svg
               viewBox="0 0 24 24"
               fill="none"
               className={`h-[19px] w-[19px] ${
-                aiChatOpen ? 'text-stone-900' : 'text-stone-500'
+                aiChatOpen ? 'text-pine' : 'text-muted'
               }`}
             >
               <path
@@ -673,22 +667,22 @@ export default function App() {
           <button
             type="button"
             onClick={() => setActiveTab('me')}
-            className={`relative flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 text-[10px] transition active:scale-95 ${
+            className={`relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-inner px-1 py-1.5 text-[11px] transition duration-150 active:scale-[0.97] ${
               activeTab === 'me'
-                ? 'font-bold text-stone-900'
-                : 'font-medium text-stone-400 hover:text-stone-600'
+                ? 'bg-pine-soft font-bold text-pine'
+                : 'font-medium text-muted hover:text-ink'
             }`}
           >
             <span className="relative">
               <User
                 className={`h-[19px] w-[19px] ${
-                  activeTab === 'me' ? 'stroke-[2.3] text-stone-900' : 'stroke-[1.7] text-stone-400'
+                  activeTab === 'me' ? 'stroke-[2.2] text-pine' : 'stroke-[1.7] text-muted'
                 }`}
               />
               {!aiSettings.apiKey.trim() && (
                 <span
                   aria-hidden="true"
-                  className="absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-[#D97745] ring-2 ring-white"
+                  className="absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-caramel ring-2 ring-surface"
                 />
               )}
             </span>
@@ -701,33 +695,33 @@ export default function App() {
       {snapSheetOpen && (
         <div
           onClick={() => setSnapSheetOpen(false)}
-          className="fixed inset-0 z-40 flex items-end justify-center bg-black/30 backdrop-blur-xs"
+          className="fixed inset-0 z-40 flex items-end justify-center bg-ink/30 backdrop-blur-xs"
         >
           <div
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-md space-y-2.5 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
           >
             {!aiSettings.apiKey.trim() && (
-              <div className="flex items-center justify-between rounded-2xl bg-white px-4 py-3 text-xs text-amber-600 shadow-lg">
-                <span>尚未填 API Key，识图需先配置</span>
+              <div className="flex items-center justify-between rounded-inner border border-line bg-surface px-4 py-3 text-xs text-ink shadow-float">
+                <span className="text-muted">尚未填 API Key，识图需先配置</span>
                 <button
                   type="button"
                   onClick={() => {
                     setSnapSheetOpen(false);
                     setActiveTab('me');
                   }}
-                  className="font-semibold text-[#007AFF]"
+                  className="font-bold text-pine transition duration-150 active:scale-[0.97]"
                 >
                   去设置
                 </button>
               </div>
             )}
 
-            <div className="divide-y divide-zinc-100 overflow-hidden rounded-2xl bg-white/95 shadow-xl backdrop-blur-xl">
+            <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-float">
               <button
                 type="button"
                 onClick={() => cameraInputRef.current?.click()}
-                className="flex w-full items-center justify-center gap-2 py-4 text-base font-semibold text-[#007AFF] active:bg-zinc-50"
+                className="flex min-h-[52px] w-full items-center justify-center gap-2 py-4 text-base font-bold text-pine transition duration-150 active:bg-pine-soft active:scale-[0.985]"
               >
                 <Camera className="h-5 w-5" />
                 <span>拍照识别</span>
@@ -736,9 +730,9 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => galleryInputRef.current?.click()}
-                className="flex w-full items-center justify-center gap-2 py-4 text-base font-medium text-[#007AFF] active:bg-zinc-50"
+                className="flex min-h-[52px] w-full items-center justify-center gap-2 py-4 text-base font-semibold text-ink transition duration-150 active:bg-paper active:scale-[0.985]"
               >
-                <ImageIcon className="h-5 w-5" />
+                <ImageIcon className="h-5 w-5 text-muted" />
                 <span>从相册选取</span>
               </button>
             </div>
@@ -746,7 +740,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setSnapSheetOpen(false)}
-              className="w-full rounded-2xl bg-white py-3.5 text-base font-semibold text-[#007AFF] shadow-lg active:bg-zinc-50"
+              className="min-h-[48px] w-full rounded-card border border-line bg-surface py-3.5 text-base font-semibold text-muted shadow-float transition duration-150 active:bg-paper active:scale-[0.985]"
             >
               取消
             </button>
