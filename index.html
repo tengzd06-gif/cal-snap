@@ -13,9 +13,27 @@
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+    <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
+    <link
+      href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=swap"
+      rel="stylesheet"
+    />
     <title>拍卡 CalSnap</title>
+    <script>
+      (function () {
+        try {
+          var mode = localStorage.getItem('calsnap_theme_mode_v1') || 'light';
+          var isDark =
+            mode === 'dark' ||
+            (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', isDark ? '#141210' : '#F7F2E7');
+        } catch (e) {}
+      })();
+    </script>
   </head>
-  <body class="bg-[#F7F2E7] text-[#171512] antialiased selection:bg-[#E8482F]/15">
+  <body class="bg-paper text-ink antialiased selection:bg-[#E8482F]/20">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

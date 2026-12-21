@@ -15,7 +15,7 @@
   --color-dash: #D8CFBB;
 
   /* Typography */
-  --font-sans: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-sans: "Satoshi", -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
 
   /* Radius: ticket 22 / meal 20 / inner 16 / stamp 6 / pill full */
   --radius-ticket: 22px;
@@ -29,14 +29,87 @@
   --shadow-btn: 3px 3px 0 #171512;
 }
 
+/* 夜练黑票 (Dark Theme) */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --color-paper: #141210;
+  --color-ticket: #1E1B17;
+  --color-ink: #F3ECE0;
+  --color-stamp: #F05A40;
+  --color-yolk: #F2BE42;
+  --color-protein: #F05A40;
+  --color-fat: #7B9AAB;
+  --color-line: #363029;
+  --color-muted: #A69D8E;
+  --color-track: #2A2620;
+  --color-dash: #4B4339;
+  --shadow-ticket: 4px 4px 0 #080706;
+  --shadow-btn: 3px 3px 0 #080706;
+}
+
+html[data-theme="dark"] body {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' fill='%23ffffff' opacity='0.03'/%3E%3C/svg%3E");
+}
+
+html[data-theme="dark"] * {
+  scrollbar-color: #4B4339 transparent;
+}
+
+html[data-theme="dark"] *::-webkit-scrollbar-thumb {
+  background-color: #4B4339;
+}
+
+/* Ensure inverted ink buttons/chips keep crisp contrast in dark mode */
+html[data-theme="dark"] .bg-ink.text-white,
+html[data-theme="dark"] .bg-ink .text-white {
+  color: var(--color-paper);
+}
+
 @layer base {
   html,
   body {
     font-family: var(--font-sans);
     background-color: var(--color-paper);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.028'/%3E%3C/svg%3E");
     color: var(--color-ink);
     overscroll-behavior-y: contain;
     -webkit-tap-highlight-color: transparent;
+    scrollbar-width: thin;
+    scrollbar-color: #D8CFBB transparent;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #D8CFBB transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: #D8CFBB;
+    border-radius: 9999px;
+  }
+
+  *::-webkit-scrollbar-button {
+    display: none;
+    height: 0;
+    width: 0;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -128,6 +201,18 @@
   }
   50% {
     transform: rotateY(10deg) rotateX(-4deg) translateY(-4px);
+  }
+}
+
+@keyframes stamp-pop {
+  0% {
+    transform: rotate(4deg) scale(1);
+  }
+  45% {
+    transform: rotate(2deg) scale(0.92);
+  }
+  100% {
+    transform: rotate(4deg) scale(1);
   }
 }
 

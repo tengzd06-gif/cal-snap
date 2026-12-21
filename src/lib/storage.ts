@@ -15,7 +15,10 @@ const DIET_PLAN_KEY = 'calsnap_ai_diet_plan_v1';
 const CUSTOM_DIET_PLANS_KEY = 'calsnap_custom_diet_plans_v1';
 const AI_USAGE_KEY = 'calsnap_ai_usage_v1';
 const PRIVACY_LOCK_KEY = 'calsnap_privacy_lock_v1';
+const THEME_MODE_KEY = 'calsnap_theme_mode_v1';
 export const DEFAULT_WEIGHT_KG = 68;
+
+export type ThemeMode = 'light' | 'dark' | 'system';
 
 export interface AIUsageStats {
   todayDate: string;
@@ -341,4 +344,40 @@ export function getTodayDateString(): string {
   const m = String(now.getMonth() + 1).padStart(2, '0');
   const d = String(now.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
+}
+
+export function loadThemeMode(): ThemeMode {
+  try {
+    const raw = localStorage.getItem(THEME_MODE_KEY);
+    if (raw === 'light' || raw === 'dark' || raw === 'system') return raw;
+    return 'light';
+  } catch {
+    return 'light';
+  }
+}
+
+export function saveThemeMode(mode: ThemeMode): void {
+  localStorage.setItem(THEME_MODE_KEY, mode);
+}
+
+export function resolveEffectiveTheme(mode: ThemeMode): 'light' | 'dark' {
+  if (mode === 'system') {
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      return 'dark';
+    }
+    return 'light';
+  }
+  return mode;
+}
+
+export function applyThemeMode(mode: ThemeMode): 'light' | 'dark' {
+  const resolved = resolveEffectiveTheme(mode);
+  if (typeof document !== 'undefined') {
+    document.documentElement.dataset.theme = resolved;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', resolved === 'dark' ? '#141210' : '#F7F2E7');
+    }
+  }
+  return resolved;
 }

@@ -224,8 +224,11 @@ export function AIChatView({
         className="min-h-0 flex-1 space-y-3.5 overflow-y-auto overscroll-contain touch-pan-y px-5 py-4 [-webkit-overflow-scrolling:touch]"
       >
         {!hasApiKey && (
-          <div className="rounded-inner border-[1.5px] border-stamp bg-ticket p-4 text-[14px] leading-relaxed text-ink">
-            <p className="font-extrabold text-ink">尚未配置 AI API Key</p>
+          <div className="rounded-inner border-[1.5px] border-dashed border-stamp/60 bg-ticket p-4 text-[14px] leading-relaxed text-ink">
+            <div className="flex items-center gap-2">
+              <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-stamp" />
+              <p className="font-extrabold text-ink">尚未配置 AI API Key</p>
+            </div>
             <p className="mt-1 text-xs text-muted">
               配置后即可结合你的今日热量、目标规划与饮食方案直接提问。
             </p>
@@ -388,7 +391,7 @@ export function AIChatView({
             }}
             placeholder={hasApiKey ? '问问营养师：晚上吃什么、怎么练...' : '请先配置 API Key'}
             disabled={!hasApiKey || streaming}
-            className="max-h-28 min-h-[46px] flex-1 resize-none rounded-inner border-2 border-ink bg-ticket px-3.5 py-2.5 text-[15px] leading-snug text-ink outline-none placeholder:text-muted disabled:opacity-60"
+            className="no-scrollbar max-h-28 min-h-[46px] flex-1 resize-none overflow-y-auto rounded-inner border-2 border-ink bg-ticket px-3.5 py-2.5 text-[15px] leading-[1.45] text-ink outline-none placeholder:text-muted disabled:opacity-60"
           />
           <button
             type="submit"

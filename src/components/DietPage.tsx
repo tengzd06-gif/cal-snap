@@ -827,15 +827,15 @@ export function DietPage({
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline gap-2">
-                    <p className="truncate text-[15px] font-extrabold text-ink">
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <p className="text-[15px] font-extrabold leading-snug text-ink">
                       {meal.title}
                     </p>
                     <span className="shrink-0 text-xs font-medium tabular-nums text-muted">
                       {meal.time}
                     </span>
                   </div>
-                  <p className="mt-0.5 truncate text-xs text-muted">
+                  <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted">
                     {meal.items.length > 0
                       ? meal.items
                           .map((it) => `${it.name} ${it.defaultAmount}${it.unitLabel}`)

@@ -50,6 +50,7 @@ import {
   saveUserWeight,
   type AIUsageStats,
   type PrivacyLockConfig,
+  type ThemeMode,
 } from '../lib/storage';
 import { calculateGoalBudget } from '../lib/tdee';
 
@@ -59,6 +60,8 @@ interface SettingsModalProps {
   initialTargets: MacroTargets;
   initialWeightKg: number;
   streakSummary: StreakSummary;
+  themeMode: ThemeMode;
+  onChangeThemeMode: (mode: ThemeMode) => void;
   onJumpToDate: (date: string) => void;
   onClose: () => void;
   onSave: (settings: AISettings, targets: MacroTargets, weightKg: number) => void;
@@ -131,6 +134,8 @@ export function SettingsModal({
   initialTargets,
   initialWeightKg,
   streakSummary,
+  themeMode,
+  onChangeThemeMode,
   onJumpToDate,
   onClose,
   onSave,
@@ -548,7 +553,36 @@ export function SettingsModal({
               </div>
             </div>
 
-            {/* Group 3: Help & About */}
+            {/* Group 3: Appearance */}
+            <div className="space-y-3">
+              <SectionHeading title="外观主题" />
+              <div className="rounded-meal border-[1.5px] border-line bg-ticket p-2">
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(
+                    [
+                      { id: 'light', label: '日间食票' },
+                      { id: 'dark', label: '夜练黑票' },
+                      { id: 'system', label: '跟随系统' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => onChangeThemeMode(opt.id)}
+                      className={`min-h-[42px] rounded-inner text-[13px] font-extrabold transition duration-150 active:scale-[0.97] ${
+                        themeMode === opt.id
+                          ? 'border-2 border-ink bg-ink text-white shadow-btn'
+                          : 'border-[1.5px] border-transparent text-muted'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Group 4: Help & About */}
             <div className="space-y-3">
               <SectionHeading title="帮助与关于" />
               <div className="divide-y divide-line overflow-hidden rounded-meal border-[1.5px] border-line bg-ticket">

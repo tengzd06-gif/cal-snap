@@ -31,14 +31,18 @@ import { processFoodImage, type ProcessedImage } from './lib/image';
 import { inferMealTypeFromTimestamp } from './lib/mealTime';
 import { computeStreakSummary, type StreakMilestone, type StreakSummary } from './lib/streak';
 import {
+  applyThemeMode,
   getTodayDateString,
   loadAISettings,
   loadMacroTargets,
   loadPrivacyLock,
   loadSavedDietPlan,
+  loadThemeMode,
   loadUserWeight,
   saveDietPlan,
+  saveThemeMode,
   saveUserWeight,
+  type ThemeMode,
 } from './lib/storage';
 import type {
   AISettings,
@@ -52,6 +56,7 @@ export default function App() {
   const [aiSettings, setAiSettings] = useState<AISettings>(() => loadAISettings());
   const [targets, setTargets] = useState<MacroTargets>(() => loadMacroTargets());
   const [weightKg, setWeightKg] = useState<number>(() => loadUserWeight());
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => loadThemeMode());
   const [selectedDate, setSelectedDate] = useState<string>(() => getTodayDateString());
   const [locked, setLocked] = useState<boolean>(() => loadPrivacyLock().enabled);
 
@@ -129,6 +134,20 @@ export default function App() {
     const timer = setTimeout(() => setToast(null), 2600);
     return () => clearTimeout(timer);
   }, [toast]);
+
+  useEffect(() => {
+    applyThemeMode(themeMode);
+    if (themeMode !== 'system' || typeof window === 'undefined') return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const handler = () => applyThemeMode('system');
+    mq.addEventListener('change', handler);
+    return () => mq.removeEventListener('change', handler);
+  }, [themeMode]);
+
+  const handleChangeThemeMode = (nextMode: ThemeMode) => {
+    saveThemeMode(nextMode);
+    setThemeMode(nextMode);
+  };
 
   useEffect(() => {
     if (!aiDietGenerating) {
@@ -316,7 +335,7 @@ export default function App() {
                   type="button"
                   aria-label="连续打卡记录"
                   onClick={() => setActiveTab('me')}
-                  className="inline-flex rotate-[4deg] items-center rounded-stamp border-2 border-stamp bg-ticket px-2.5 py-0.5 text-xs font-extrabold tabular-nums text-stamp transition duration-150 active:scale-[0.97]"
+                  className="inline-flex rotate-[4deg] items-center rounded-stamp border-2 border-stamp bg-ticket px-2.5 py-0.5 text-xs font-extrabold tabular-nums text-stamp transition duration-150 active:rotate-[2deg] active:scale-[0.94]"
                 >
                   连胜 {streakSummary.currentStreak} 天
                 </button>
@@ -449,8 +468,10 @@ export default function App() {
               type="button"
               aria-label={fabOpen ? '收起快捷记录' : '快捷记录'}
               onClick={() => setFabOpen((v) => !v)}
-              className={`pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full border-2 border-ink shadow-btn transition duration-150 active:scale-[0.97] ${
-                fabOpen ? 'bg-ink text-white' : 'bg-ticket text-ink'
+              className={`pointer-events-auto flex items-center justify-center rounded-full shadow-btn transition duration-150 active:scale-[0.95] ${
+                fabOpen
+                  ? 'h-12 w-12 border-2 border-ink bg-ink text-white'
+                  : 'h-11 w-11 border-[1.5px] border-ink/85 bg-ticket/95 text-ink'
               }`}
             >
               <Plus
@@ -499,6 +520,8 @@ export default function App() {
           initialTargets={targets}
           initialWeightKg={weightKg}
           streakSummary={streakSummary}
+          themeMode={themeMode}
+          onChangeThemeMode={handleChangeThemeMode}
           onJumpToDate={(ymd) => {
             setSelectedDate(ymd);
             setActiveTab('today');
@@ -650,7 +673,7 @@ export default function App() {
               {!aiSettings.apiKey.trim() && (
                 <span
                   aria-label="未配置 API Key"
-                  className="absolute -top-1.5 -right-2.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-ink text-[9px] font-black leading-none text-white"
+                  className="absolute -top-2 -right-3.5 flex h-4 w-4 items-center justify-center rounded-full bg-stamp text-[10px] font-black leading-none text-white ring-2 ring-ticket"
                 >
                   !
                 </span>
